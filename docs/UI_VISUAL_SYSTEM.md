@@ -328,3 +328,6 @@ Se retira el encabezado de costos operativos y se incorpora tercera tarjeta azul
 
 ### Compactación de tarjetas operativas de Caja (2026-12-05)
 Tres tarjetas hermanas con encabezados compactos, botón uniforme Ver detalle con nombre accesible, sin fecha redundante en Consumo de inventario (se conserva en el modal y filtro general). Importes con escala alento-ui-title y sin salto entre símbolo y cifra; barras se reubican en segunda fila cuando falta ancho. Resumen y detalle fijo reducen espacios. Solo presentación, sin cambios de fórmulas, períodos, movimientos, API o persistencia. Validar CI y revisar anchos de escritorio/tableta/móvil.
+
+### Simplificación del resumen de Caja (2026-12-05)
+Se retiran únicamente los bloques inferiores redundantes Reinversión del período y Detalle de gastos fijos. Permanecen las cuatro tarjetas informativas y el resumen operacional; los respectivos botones Ver detalle conservan los modales completos de compras, pagos y gastos fijos. Sin cambios en API, cálculos, períodos, permisos, movimientos de Caja o persistencia. Validar Quality CI y revisión visual después de desplegar.
