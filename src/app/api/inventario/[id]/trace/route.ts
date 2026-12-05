@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
+import { commercialDiscountActive } from "@/lib/inventoryCommercial";
 import { inventoryValuation } from "@/lib/inventoryValuation";
 import { parseInitialCost } from "@/lib/inventoryCostPolicy";
 import { staffAuditActor, writeAuditLog } from "@/lib/auditLog";
@@ -31,11 +32,12 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
     const result=await prisma.$transaction(async tx=>{
       const item=await tx.inventoryItem.findUnique({where:{id:itemId},select:{id:true,name:true,category:true,unit:true,balance:true,minimum:true,beverageLink:{select:{active:true,activatedAt:true}}}});
       if(!item)return null;
-      const [groups,buys,paid,valuation]=await Promise.all([
+      const [groups,buys,paid,valuation,commercialActive]=await Promise.all([
         tx.inventoryMovement.groupBy({by:["kind"],where:{...movementWhere,voidedAt:null},_sum:{quantity:true},_count:{_all:true}}),
         tx.inventoryPurchase.aggregate({where:activePurchaseWhere,_sum:{quantity:true,amount:true},_count:{_all:true}}),
         tx.inventoryPurchase.aggregate({where:{...activePurchaseWhere,paidAt:{not:null}},_sum:{amount:true}}),
-        inventoryValuation(tx,itemId,item.balance)
+        inventoryValuation(tx,itemId,item.balance),
+        commercialDiscountActive(tx,itemId)
       ]);
       const totalFor=(k:string)=>groups.find(g=>g.kind===k)?._sum.quantity?.toString()??"0";
       const bought=buys._sum.amount??new Prisma.Decimal(0);
@@ -50,7 +52,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
       };
       if(view==="PURCHASES"){
         const rows=await tx.inventoryPurchase.findMany({where:purchaseWhere,orderBy:[{receivedAt:"desc"},{id:"desc"}],skip,take,select:{id:true,quantity:true,amount:true,packages:true,supplier:true,condition:true,invoice:true,expiresAt:true,receivedAt:true,paidAt:true,paymentMethod:true,cashExpenseId:true,movement:{select:{voidedAt:true}}}});
-        return {item,summary,view,page,take,total:await tx.inventoryPurchase.count({where:purchaseWhere}),rows:rows.map(p=>({...p,unitCost:p.quantity.gt(0)?p.amount.dividedBy(p.quantity).toDecimalPlaces(12).toString():null}))};
+        return {item:{...item,automaticDiscount:Boolean(item.beverageLink?.active)||commercialActive},summary,view,page,take,total:await tx.inventoryPurchase.count({where:purchaseWhere}),rows:rows.map(p=>({...p,unitCost:p.quantity.gt(0)?p.amount.dividedBy(p.quantity).toDecimalPlaces(12).toString():null}))};
       }
       const where={...movementWhere,...(kind?{kind}:{})};
       const rows=await tx.inventoryMovement.findMany({where,orderBy:[{createdAt:"desc"},{id:"desc"}],skip,take,select:{id:true,kind:true,quantity:true,balanceAfter:true,note:true,actorName:true,orderId:true,createdAt:true,productionBatchId:true,initialUnitCost:true,productionCost:true,voidedAt:true,reversalOfId:true,purchase:{select:{id:true,amount:true,quantity:true,invoice:true,supplier:true,paidAt:true,paymentMethod:true,cashExpense:{select:{source:true,occurredAt:true}}}}}});
@@ -61,7 +63,7 @@ export async function GET(request:NextRequest,{params}:{params:Promise<{id:strin
         tx.inventoryMovement.findFirst({where:{itemId},orderBy:{id:"desc"},select:{id:true}}),
         tx.inventoryCostBasis.findFirst({where:{itemId},orderBy:{id:"desc"}}),
       ]);
-      return {item,summary,view,page,take,total,rows:rows.map(m=>{
+      return {item:{...item,automaticDiscount:Boolean(item.beverageLink?.active)||commercialActive},summary,view,page,take,total,rows:rows.map(m=>{
         let reason=voidBlock(m,latest?.id??null,session,now,basis);
         if(!reason&&!item.balance.eq(m.balanceAfter))reason="El saldo cambió. Actualiza la ficha.";
         if(!reason&&item.balance.minus(m.quantity).lt(0))reason="La anulación dejaría un saldo negativo.";

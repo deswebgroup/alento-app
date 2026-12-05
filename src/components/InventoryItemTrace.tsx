@@ -7,7 +7,7 @@ import { ArrowUpFromLine, Boxes, CalendarDays, ChevronLeft, ChevronRight, Circle
 import { TRACE_KINDS, type TraceView } from "@/lib/inventoryTracePolicy";
 
 type Item={id:number;name:string;category:string;unit:string;balance:string;minimum:string};
-type DetailItem=Item&{beverageLink:{active:boolean;activatedAt:string}|null};
+type DetailItem=Item&{automaticDiscount?:boolean;beverageLink:{active:boolean;activatedAt:string}|null};
 type Summary={boughtQuantity:string;boughtAmount:string;purchaseCount:number;paidAmount:string;pendingAmount:string;salesOut:string;salesReturned:string;manualOut:string;averageCost:string|null;referenceCost?:string|null;inventoryValue:string|null;basisId:number|null;lastMovementId:number|null;canSetCost:boolean};
 type Movement={voidedAt:string|null;reversalOfId:number|null;canVoid:boolean;voidBlock:string|null;id:number;kind:string;quantity:string;balanceAfter:string;note:string;actorName:string;orderId:number|null;createdAt:string;productionBatchId:number|null;productionCost:string|null;initialUnitCost:string|null;purchase:{id:number;amount:string;quantity:string;invoice:string|null;supplier:string;paidAt:string|null;paymentMethod:string|null;cashExpense:{source:string;occurredAt:string}|null}|null};
 type Purchase={movement:{voidedAt:string|null};id:number;quantity:string;amount:string;unitCost:string|null;packages:number|null;supplier:string;condition:string;invoice:string|null;expiresAt:string|null;receivedAt:string;paidAt:string|null;paymentMethod:string|null;cashExpenseId:number|null};
@@ -124,7 +124,8 @@ export function InventoryItemTrace({item,categoryBadge,onCostSaved,onVoided}:{it
     <div className="flex flex-wrap items-center gap-2">
       {categoryBadge}
       {data?.item.beverageLink&&<Tag tone={data.item.beverageLink.active?"bg-emerald-50 text-emerald-800":"bg-amber-50 text-amber-900"}>{data.item.beverageLink.active?<CircleCheck size={14} className="mr-1" aria-hidden="true"/>:null}{data.item.beverageLink.active?"Vinculada al menú":"Vinculación pendiente"}</Tag>}
-      {data&&!data.item.beverageLink&&<Tag>{actual.category==="Preparaciones"?"Elaboración interna":"Control manual"}</Tag>}
+      {data?.item.automaticDiscount&&!data.item.beverageLink&&<Tag tone="bg-emerald-50 text-emerald-800"><CircleCheck size={14} className="mr-1" aria-hidden="true"/>Descuento activo</Tag>}
+      {data&&!data.item.beverageLink&&!data.item.automaticDiscount&&<Tag>{actual.category==="Preparaciones"?"Elaboración interna":"Control manual"}</Tag>}
       <span className="ml-auto alento-ui-label text-neutral-500">Existencia y costo actuales · Compras y salidas según rango</span>
     </div>
     <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">

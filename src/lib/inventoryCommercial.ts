@@ -1,5 +1,5 @@
 import type { Prisma } from "@prisma/client";
-import { commercialRecipeMapping } from "@/lib/inventoryCommercialPolicy";
+import { commercialRecipeMapping, mappedCommercialIds } from "@/lib/inventoryCommercialPolicy";
 type Tx=Prisma.TransactionClient;
 // Lista explícita de especialidades autorizadas; coincidencia exacta normalizada, nunca parcial.
 export const enabledFlavorNames=["Fiesta Pepperoni","Chicharrona","Hawaiana Clásica"] as const;
@@ -19,7 +19,7 @@ export async function commercialCatalog(tx:Tx){
   tx.inventoryItem.findMany({select:{id:true,name:true,category:true,unit:true,autoCommercial:true,beverageLink:{select:{productId:true}}}}),
   tx.pizzaSize.findMany({where:{active:true},select:{id:true}}),
   tx.product.findMany({where:{active:true,type:"STANDARD",category:{slug:"antojos",active:true},variants:{none:{active:true}}},select:{id:true}}),
-  tx.product.findMany({where:{active:true,type:"PIZZA_SINGLE",category:{slug:"pizzas",active:true}},select:{id:true,name:true}}),
+  tx.product.findMany({where:{active:true,type:"PIZZA_SINGLE",category:{slug:"pizzas"}},select:{id:true,name:true}}),
   tx.inventoryProductionRecipe.findUnique({where:{kind:"DOUGH"},select:{config:true}})
  ]);
  const sizeIds=new Set(sizes.map(s=>s.id)),sideIds=new Set(sides.map(s=>s.id));
@@ -29,4 +29,8 @@ export async function commercialCatalog(tx:Tx){
  // Si no están vinculadas las masas, no activar especialidades sin su protección estructural.
  if(!doughIds.length)allowed.clear();
  return {items,eligible:commercialRecipeMapping(recipes,items,sizeIds,sideIds,false),active:commercialRecipeMapping(recipes,items,sizeIds,sideIds,true,allowed,doughIds)};
+}
+
+export async function commercialDiscountActive(tx:Tx,itemId:number){
+ return mappedCommercialIds((await commercialCatalog(tx)).active).includes(itemId);
 }
