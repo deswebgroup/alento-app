@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { commercialRecipeMapping } from "@/lib/inventoryCommercialPolicy";
 type Tx=Prisma.TransactionClient;
 // Lista explícita de especialidades autorizadas; coincidencia exacta normalizada, nunca parcial.
-export const enabledFlavorNames=["Fiesta Pepperoni","Chicharrona"] as const;
+export const enabledFlavorNames=["Fiesta Pepperoni","Chicharrona","Hawaiana Clásica"] as const;
 const normalize=(name:string)=>name.normalize("NFC").trim().toLocaleLowerCase("es-CO");
 // Misma selección para configuración, indicador y captura de pedidos.
 export async function commercialCatalog(tx:Tx){
