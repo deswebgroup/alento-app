@@ -28,9 +28,9 @@ export function eligibleRecipeItem(item:RecipeReference){
   return ["Ingredientes","Suministros","Empaques","Preparaciones","Otros insumos"].includes(item.category)&&["g","ml","unidad"].includes(item.unit);
 }
 // La base del tamaño es la única fuente de sus cantidades. Una especialidad
-// puede agregar únicamente ingredientes/preparaciones culinarias no heredados.
-export function eligibleFlavorItem(item:RecipeReference,base:RecipeLine[],doughIds:number[]){
-  return eligibleRecipeItem(item)&&["Ingredientes","Preparaciones"].includes(item.category)&&!doughIds.includes(item.id)&&!base.some(r=>r.itemId===item.id);
+// puede sumar ingredientes/preparaciones culinarias, incluso los heredados.
+export function eligibleFlavorItem(item:RecipeReference,_base:RecipeLine[],doughIds:number[]){
+  return eligibleRecipeItem(item)&&["Ingredientes","Preparaciones"].includes(item.category)&&!doughIds.includes(item.id);
 }
 export function flavorLineConflict(line:Pick<RecipeLine,"itemId"|"mode">,base:RecipeLine[],items:RecipeReference[],doughIds:number[]){
   const item=items.find(i=>i.id===line.itemId);
@@ -48,7 +48,7 @@ export function readPizzaRecipeLines(kind:PizzaRecipeKind,raw:unknown,items:Reci
     seen.add(itemId);
     if(r.mode!=="ADD")throw new PizzaRecipeError("No se pueden sustituir las cantidades de la base. Modifica Bases por tamaño.");
     const mode="ADD" as const;
-    if(kind==="FLAVOR"&&!eligibleFlavorItem(item,base,doughIds))throw new PizzaRecipeError("La especialidad solo admite ingredientes propios del sabor, no masas, empaques, suministros ni referencias de la base: "+item.name+".");
+    if(kind==="FLAVOR"&&!eligibleFlavorItem(item,base,doughIds))throw new PizzaRecipeError("La especialidad solo admite ingredientes propios del sabor, no masas, empaques ni suministros: "+item.name+".");
     if(doughIds.includes(itemId)&&kind!=="SIDE"&&(kind!=="BASE"||itemId!==expectedDoughId))throw new PizzaRecipeError("La masa del tamaño se configura exclusivamente en su base.");
     const condition=CONDITIONS.find(c=>c===r.condition);
     const phase=r.phase==="PRODUCTION"||r.phase==="PACKAGING"?r.phase:null;

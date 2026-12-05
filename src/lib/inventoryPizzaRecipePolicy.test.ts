@@ -24,14 +24,18 @@ describe("recetas administrativas de pizza",()=>{
   expect(effectiveRecipe(base,[],"PICKUP")).toEqual(base);
   expect(effectiveRecipe(base,[],"STORE")).toEqual([base[0],base[3]]);
  });
- it("protege cantidades heredadas y admite únicamente ingredientes propios del sabor",()=>{
+ it("protege cantidades heredadas y admite cantidades culinarias adicionales",()=>{
   const extra=validate("FLAVOR",[line(7,60,"g")]);
   expect(effectiveRecipe(base,extra,"DELIVERY")).toEqual([...base,...extra]);
-  for(const rows of [[line(4,180,"g","ALL","PRODUCTION","REPLACE")],[line(4,30,"g")],[line(4,0,"g","ALL","PRODUCTION","REPLACE")],[line(2,1,"unidad")],[line(5,1,"unidad")],[line(6,1,"unidad")]])expect(()=>validate("FLAVOR",rows)).toThrow();
+  for(const rows of [[line(4,180,"g","ALL","PRODUCTION","REPLACE")],[line(4,0,"g","ALL","PRODUCTION","REPLACE")],[line(2,1,"unidad")],[line(5,1,"unidad")],[line(6,1,"unidad")]])expect(()=>validate("FLAVOR",rows)).toThrow();
   expect(eligibleFlavorItem({id:8,name:"Porta pizza",category:"Suministros",unit:"unidad"},base,[1,5])).toBe(false);
   expect(eligibleFlavorItem({id:9,name:"Preparación de pollo",category:"Preparaciones",unit:"g"},base,[1,5])).toBe(true);
   expect(flavorLineConflict(line(7,60,"g"),base,items,[1,5])).toBe(false);
-  expect(flavorLineConflict(line(4,30,"g"),base,items,[1,5])).toBe(true);
+  expect(flavorLineConflict(line(4,30,"g"),base,items,[1,5])).toBe(false);
+  const cheese=validate("FLAVOR",[line(4,30,"g")]);
+  expect(effectiveCommercialRecipe(base,cheese,items).find(r=>r.itemId===4)?.quantity).toBe(180);
+  expect(base.find(r=>r.itemId===4)?.quantity).toBe(150);
+  expect(()=>validate("FLAVOR",[line(4,30,"g"),line(4,20,"g")])).toThrow();
   expect(flavorLineConflict(line(7,60,"g","ALL","PRODUCTION","REPLACE"),base,items,[1,5])).toBe(true);
  });
  it("protege masa, unidades, bebidas y duplicados",()=>{
@@ -87,7 +91,7 @@ describe("estado visual de especialidades por tamaño",()=>{
   expect(flavorRecipeStatus(recipe,{...baseRecipe,confirmed:false},items)).toBe("REVIEW");
   expect(flavorRecipeStatus(recipe,{...baseRecipe,lines:base},items)).toBe("REVIEW");
   expect(flavorRecipeStatus({...recipe,lines:[line(7,20,"g","STORE")]},baseRecipe,items)).toBe("REVIEW");
-  expect(flavorRecipeStatus({...recipe,lines:[line(4,20,"g")]},baseRecipe,items,[1,5])).toBe("REVIEW");
+  expect(flavorRecipeStatus({...recipe,lines:[line(4,20,"g")]},baseRecipe,items,[1,5])).toBe("CONFIRMED");
   expect(flavorRecipeStatus({...recipe,lines:[line(4,20,"g","ALL","PRODUCTION","REPLACE")]},baseRecipe,items,[1,5])).toBe("REVIEW");
   expect(flavorRecipeStatus({...recipe,lines:[line(5,1,"unidad")]},baseRecipe,items,[1,5])).toBe("REVIEW");
  });

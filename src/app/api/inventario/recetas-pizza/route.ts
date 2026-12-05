@@ -101,9 +101,20 @@ export async function POST(request:NextRequest){
       });
       const complete=rows.every(r=>r.cost!==null)&&(identity.kind!=="FLAVOR"||Boolean(base?.confirmed&&!baseReview))&&(identity.kind!=="BASE"||Boolean(size?.doughId&&lines.some(r=>r.itemId===size.doughId)))&&(identity.kind==="FLAVOR"?lines.length>0||confirmed:rows.length>0||confirmed)&&!previousReview;
       const sumCosts=(group:typeof rows)=>group.every(r=>r.cost!==null)?group.reduce((sum,r)=>sum.plus(r.cost??0),new Prisma.Decimal(0)).toFixed(2):null;
-      const baseIds=new Set(inherited.map(r=>r.itemId));
-      const baseCost=identity.kind==="FLAVOR"&&base?.confirmed&&!baseReview?sumCosts(rows.filter(r=>baseIds.has(r.itemId))):null;
-      const flavorCost=identity.kind==="FLAVOR"&&(lines.length>0||confirmed)?sumCosts(rows.filter(r=>!baseIds.has(r.itemId))):null;
+      // Una referencia puede estar en ambas recetas: atribuir por cantidad, no por ID.
+      const subtotal=(group:RecipeLine[])=>{
+        let sum=new Prisma.Decimal(0);
+        for(const row of group){
+          const unitCost=costs.get(row.itemId);
+          if(unitCost==null)return null;
+          sum=sum.plus(new Prisma.Decimal(unitCost).times(row.quantity));
+        }
+        return sum;
+      };
+      const baseAmount=identity.kind==="FLAVOR"&&base?.confirmed&&!baseReview?subtotal(normalizedBase):null;
+      const flavorAmount=identity.kind==="FLAVOR"&&(lines.length>0||confirmed)?subtotal(lines):null;
+      const baseCost=baseAmount?.toFixed(2)??null;
+      const flavorCost=flavorAmount?.toFixed(2)??null;
       return {rows,total:complete?sumCosts(rows):null,baseCost,flavorCost};
     },{timeout:30000});
     return json(result);
