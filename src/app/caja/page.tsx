@@ -1967,7 +1967,7 @@ export default function CashPage() {
               </section>
             )}
 
-            {tab === "SUMMARY" && <CashOperatingCosts key={summary.startDate+":"+summary.endDate} report={summary.operatingCosts} sales={summary.salesTotal} payroll={summary.payrollTotal} paid={summary.payrollPaidTotal} pending={summary.payrollPendingTotal} period={summary.startDate===summary.endDate?shortDateLabel(summary.startDate):shortDateLabel(summary.startDate)+" — "+shortDateLabel(summary.endDate)}/>}
+            {tab === "SUMMARY" && <CashOperatingCosts key={summary.startDate+":"+summary.endDate} startDate={summary.startDate} endDate={summary.endDate} report={summary.operatingCosts} sales={summary.salesTotal} payroll={summary.payrollTotal} paid={summary.payrollPaidTotal} pending={summary.payrollPendingTotal} period={summary.startDate===summary.endDate?shortDateLabel(summary.startDate):shortDateLabel(summary.startDate)+" — "+shortDateLabel(summary.endDate)}/>}
 
             {tab === "SUMMARY" ? null : tab === "INCOMES" ? (
               <section className="rounded-[24px] border border-neutral-200 bg-white p-4 shadow-sm md:p-5">

@@ -1,19 +1,22 @@
 "use client";
 import {useState} from "react";
-import {Package,Users,ChartNoAxesCombined,ChartPie,ChevronRight,TrendingDown,TrendingUp} from "lucide-react";
+import {Package,Users,Layers3,ChartPie,ChevronRight,TrendingDown,TrendingUp} from "lucide-react";
 import {InventoryDialog} from "@/components/InventoryOverlays";
 import {inventoryMoney,inventoryQuantity} from "@/lib/inventoryPresentation";
+import {fixedCostsForRange,fixedDailyTotal} from "@/lib/fixedOperatingCosts";
 import type {OperatingCosts} from "@/lib/operatingCostReport";
 const pct=(cost:number|null,sales:number)=>cost===null||sales<=0?"—":(cost/sales*100).toLocaleString("es-CO",{maximumFractionDigits:1})+"%";
 const money=(v:number|string|null)=>v===null?"Pendiente":inventoryMoney(v);
 const button="min-h-10 rounded-xl border border-neutral-200 bg-white px-3 alento-ui-control hover:bg-neutral-50";
 const roleLabels:Record<string,string>={ADMIN:"Administración",CASHIER:"Caja",POS:"Ventas",KITCHEN:"Cocina",DRIVER:"Reparto"};
-export function CashOperatingCosts({report,sales,payroll,paid,pending,period}:{report?:OperatingCosts;sales:number;payroll:number;paid:number;pending:number;period:string}){
- const [modal,setModal]=useState<"inventory"|"payroll"|null>(null);
+export function CashOperatingCosts({report,sales,payroll,paid,pending,period,startDate,endDate}:{report?:OperatingCosts;sales:number;payroll:number;paid:number;pending:number;period:string;startDate:string;endDate:string}){
+ const [modal,setModal]=useState<"inventory"|"payroll"|"fixed"|null>(null);
  const [category,setCategory]=useState("");
  const inv=report?.inventory;
  const cost=inv?.total==null?null:Number(inv.total);
- const margin=cost===null?null:sales-cost-payroll;
+ const fixed=fixedCostsForRange(startDate,endDate);
+ const fixedTotal=fixed?.total??null;
+ const margin=cost===null||fixedTotal===null?null:sales-cost-payroll-fixedTotal;
  const categories=[...new Set(inv?.rows.map(r=>r.category)??[])].sort();
  const rows=(inv?.rows??[]).filter(r=>!category||r.category===category);
  const max=Math.max(1,...rows.map(r=>Number(r.cost??0)));
@@ -21,14 +24,11 @@ export function CashOperatingCosts({report,sales,payroll,paid,pending,period}:{r
  const bar=(n:number|null,tone:string)=><div className="min-w-0"><div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-neutral-200"><div className={"h-full rounded-full "+tone} style={{width:(n===null||sales<=0?0:Math.max(0,Math.min(100,n/sales*100)))+"%"}}/></div><p className="mt-1 alento-ui-label text-neutral-600">{n===null||sales<=0?"Sin porcentaje disponible":n>sales?"Supera las ventas":pct(n,sales)+" de ventas"}</p></div>;
  const cards=[
   {key:"inventory" as const,title:"Consumo de inventario",subtitle:"Informativo · "+period,label:"Consumo estimado",amount:cost,display:inv?money(cost):"No disponible",Icon:Package,surface:"border-amber-200 bg-amber-50/50",icon:"bg-amber-100 text-amber-800",valueTone:"text-amber-900",barTone:"bg-amber-400",detail:"Ver detalle del consumo"},
-  {key:"payroll" as const,title:"Nómina del período",subtitle:"Informativo · Todos los estados de pago",label:"Costo laboral",amount:payroll,display:money(payroll),Icon:Users,surface:"border-violet-200 bg-violet-50/50",icon:"bg-violet-100 text-violet-700",valueTone:"text-violet-800",barTone:"bg-violet-600",detail:"Ver detalle de nómina"}
+  {key:"payroll" as const,title:"Nómina del período",subtitle:"Informativo · Todos los estados de pago",label:"Costo laboral",amount:payroll,display:money(payroll),Icon:Users,surface:"border-violet-200 bg-violet-50/50",icon:"bg-violet-100 text-violet-700",valueTone:"text-violet-800",barTone:"bg-violet-600",detail:"Ver detalle de nómina"},
+  {key:"fixed" as const,title:"Gastos fijos prorrateados",subtitle:"Informativo · Arriendo, equipos y servicios",label:"Costo del período",amount:fixedTotal,display:money(fixedTotal),Icon:Layers3,surface:"border-sky-200 bg-sky-50/50",icon:"bg-sky-100 text-sky-700",valueTone:"text-sky-800",barTone:"bg-sky-600",detail:"Ver detalle de gastos fijos"}
  ];
- return <section aria-label="Costos operativos informativos" className="space-y-3 border-t border-neutral-200 pt-4">
-  <header className="flex items-start gap-3 px-1">
-   <ChartNoAxesCombined size={28} className="mt-1 shrink-0 text-amber-500" aria-hidden="true"/>
-   <div><h2 className="alento-ui-title">Costos operativos del período</h2><p className="alento-ui-body text-neutral-600">Información de operación, no utilidad neta. Excluye costos no sincronizados, arriendo, servicios y otros gastos. No afecta Caja.</p></div>
-  </header>
-  <div className="grid gap-3 xl:grid-cols-2">
+ return <section aria-label="Costos operativos informativos" className="space-y-3">
+  <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
    {cards.map(c=><article key={c.key} className={"flex min-w-0 flex-col overflow-hidden rounded-2xl border shadow-sm "+c.surface}>
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 px-4 py-3">
      <div className="flex min-w-0 items-center gap-3"><span className={"shrink-0 rounded-xl p-3 "+c.icon}><c.Icon size={24} aria-hidden="true"/></span><div className="min-w-0"><h3 className="alento-ui-title">{c.title}</h3><p className="alento-ui-body text-neutral-600">{c.subtitle}</p></div></div>
@@ -40,20 +40,21 @@ export function CashOperatingCosts({report,sales,payroll,paid,pending,period}:{r
       <div className="min-w-0 border-l border-neutral-200 pl-3"><p className="alento-ui-control text-neutral-600">% sobre ventas</p><p className={"break-words alento-ui-title tabular-nums "+c.valueTone}>{pct(c.amount,sales)}</p></div>
       <div className="col-span-2 min-w-0 sm:col-span-1">{bar(c.amount,c.barTone)}</div>
      </div>
-     <p className={"alento-ui-label "+(c.key==="inventory"?"text-amber-900":"text-neutral-600")}>{c.key==="inventory"?(inv?"Costeo parcial · "+inv.unknown+" referencias sin costo · "+inv.untrackedOrders+" pedidos sin movimientos.":"Consulta de consumo no disponible."):"Costo bruto de los turnos del período, independiente del pago."}</p>
+     <p className={"alento-ui-label "+(c.key==="inventory"?"text-amber-900":"text-neutral-600")}>{c.key==="fixed"?(fixed?money(fixedDailyTotal)+" / día · "+fixed.days+" día(s) del período.":"Período no válido."):c.key==="inventory"?(inv?"Costeo parcial · "+inv.unknown+" referencias sin costo · "+inv.untrackedOrders+" pedidos sin movimientos.":"Consulta de consumo no disponible."):"Costo bruto de los turnos del período, independiente del pago."}</p>
     </div>
    </article>)}
   </div>
-  <div className={"grid min-w-0 items-center gap-4 rounded-2xl border p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_minmax(0,1.7fr)] "+(margin!==null&&margin<0?"border-red-200 bg-red-50/40":"border-neutral-200 bg-white")}>
-   <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-1"><span className="shrink-0 rounded-full bg-red-100 p-3 text-red-700"><ChartPie size={26} aria-hidden="true"/></span><div><h2 className="alento-ui-title">Resumen operacional</h2><p className="alento-ui-body text-neutral-600">Principales cifras del período.</p></div></div>
-   {[["Ventas",sales],["Inventario",cost],["Nómina",payroll]].map(([label,value])=><div key={String(label)} className="min-w-0 xl:border-l xl:border-neutral-200 xl:pl-4"><p className="alento-ui-control text-neutral-600">{label}</p><p className="break-words alento-ui-title tabular-nums">{money(value)}</p></div>)}
+  <div className={"grid min-w-0 items-center gap-4 rounded-2xl border p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))_minmax(0,1.7fr)] "+(margin!==null&&margin<0?"border-red-200 bg-red-50/40":"border-neutral-200 bg-white")}>
+   <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-1"><span className="shrink-0 rounded-full bg-red-100 p-3 text-red-700"><ChartPie size={26} aria-hidden="true"/></span><div><h2 className="alento-ui-title">Resumen operacional</h2><p className="alento-ui-body text-neutral-600">Resultado informativo · parcial.</p></div></div>
+   {[["Ventas",sales],["Inventario",cost],["Nómina",payroll],["Gastos fijos",fixedTotal]].map(([label,value])=><div key={String(label)} className="min-w-0 xl:border-l xl:border-neutral-200 xl:pl-4"><p className="alento-ui-control text-neutral-600">{label}</p><p className="break-words alento-ui-title tabular-nums">{money(value)}</p></div>)}
    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-200 bg-amber-100/80 p-3">
     {margin!==null&&(margin<0?<TrendingDown className="shrink-0 text-red-700" aria-hidden="true"/>:<TrendingUp className="shrink-0 text-emerald-800" aria-hidden="true"/>)}
     <div className="min-w-0"><p className="alento-ui-control">Margen parcial estimado</p><p className={"break-words alento-ui-title tabular-nums "+marginTone}>{money(margin)}</p><p className={"alento-ui-control "+marginTone}>{pct(margin,sales)}</p></div>
    </div>
   </div>
-  {modal&&<InventoryDialog title={modal==="inventory"?"Consumo de inventario":"Nómina del período"} description={period+" · Información sin efecto en Caja"} wide full busy={false} error="" onClose={()=>setModal(null)}>
-   {modal==="inventory"?<div className="space-y-4">
+  {fixed&&<section className="rounded-2xl border border-sky-100 bg-white p-4 shadow-sm space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="rounded-xl bg-sky-100 p-3 text-sky-700"><Layers3 size={24}/></span><div><h3 className="alento-ui-title">Detalle de gastos fijos</h3><p className="alento-ui-body text-neutral-600">Promedio diario · {fixed.days} día(s) · {money(fixed.total)} del período</p></div></div><button type="button" className={button} onClick={()=>setModal("fixed")}>Ver detalle completo</button></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-7">{fixed.rows.map(r=><div key={r.name} className="rounded-xl border border-neutral-200 bg-neutral-50 p-3"><p className="alento-ui-control">{r.name}</p><p className="alento-ui-status tabular-nums">{money(r.daily)} / día</p></div>)}</div></section>}
+  {modal&&<InventoryDialog title={modal==="fixed"?"Gastos fijos prorrateados":modal==="inventory"?"Consumo de inventario":"Nómina del período"} description={period+" · Información sin efecto en Caja"} wide full busy={false} error="" onClose={()=>setModal(null)}>
+   {modal==="fixed"?<div className="space-y-4"><div className="grid gap-2 sm:grid-cols-3">{[["Promedio diario",money(fixedDailyTotal)],["Días del período",String(fixed?.days??"—")],["Total prorrateado",money(fixedTotal)]].map(([label,value])=><div key={label} className="rounded-xl border border-sky-100 bg-sky-50/40 p-3"><p className="alento-ui-label">{label}</p><p className="alento-ui-title">{value}</p></div>)}</div><div className="overflow-x-auto"><table className="w-full text-left alento-ui-control"><thead className="bg-neutral-100"><tr>{["Concepto","Promedio diario","Mensual de referencia","Costo del período"].map(t=><th key={t} className="p-3">{t}</th>)}</tr></thead><tbody>{fixed?.rows.map(r=><tr key={r.name} className="border-b border-neutral-100"><td className="p-3">{r.name}</td><td className="p-3">{money(r.daily)}</td><td className="p-3">{money(r.monthly)}</td><td className="p-3">{money(r.total)}</td></tr>)}</tbody></table></div><p className="alento-ui-body text-neutral-600">Promedios diarios aprobados multiplicados por días calendario del período, incluidos días sin ventas. Los importes mensuales son referencias; el redondeo diario puede producir diferencias. No registra pagos ni salidas de Caja. Otros costos aún no incluidos.</p></div>:modal==="inventory"?<div className="space-y-4">
     <div className="grid gap-2 sm:grid-cols-3">{[["Consumo estimado",money(cost)],["Sobre ventas",pct(cost,sales)],["Sin costo",String(inv?.unknown??"—")]].map(([label,value])=><div key={label} className="rounded-xl border border-neutral-200 p-3"><p className="alento-ui-label">{label}</p><p className="alento-ui-title">{value}</p></div>)}</div>
     <p className="alento-ui-body text-amber-900">Se utilizan movimientos netos por pedido del período de venta, valorados al costo promedio o último costo conocido actual. Los importes históricos pueden variar al actualizar costos. No incluye producción interna ni compras. {inv?.untrackedOrders??"—"} pedidos sin movimientos.</p>
     <label className="block alento-ui-control">Categoría <select className="ml-2 rounded-lg border border-neutral-200 p-2" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Todas las categorías</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
