@@ -1,6 +1,6 @@
 "use client";
 import {useState} from "react";
-import {Package,Users,ChartNoAxesCombined} from "lucide-react";
+import {Package,Users,ChartNoAxesCombined,ChartPie,ChevronRight,TrendingDown,TrendingUp} from "lucide-react";
 import {InventoryDialog} from "@/components/InventoryOverlays";
 import {inventoryMoney,inventoryQuantity} from "@/lib/inventoryPresentation";
 import type {OperatingCosts} from "@/lib/operatingCostReport";
@@ -17,28 +17,40 @@ export function CashOperatingCosts({report,sales,payroll,paid,pending,period}:{r
  const categories=[...new Set(inv?.rows.map(r=>r.category)??[])].sort();
  const rows=(inv?.rows??[]).filter(r=>!category||r.category===category);
  const max=Math.max(1,...rows.map(r=>Number(r.cost??0)));
- const bar=(n:number|null,tone:string)=><div className="min-w-24"><div className="h-2 overflow-hidden rounded-full bg-neutral-200"><div className={"h-full rounded-full "+tone} style={{width:(n===null||sales<=0?0:Math.max(0,Math.min(100,n/sales*100)))+"%"}}/></div><p className="mt-1 alento-ui-label text-neutral-600">{pct(n,sales)} de ventas</p></div>;
- return <section aria-label="Costos operativos informativos" className="space-y-3">
-  <div className="grid items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4 shadow-sm lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto]">
-   <div className="flex items-center gap-3"><span className="rounded-xl bg-amber-100 p-3 text-amber-800"><Package size={24}/></span><div><h2 className="alento-ui-title">Consumo de inventario</h2><p className="alento-ui-body text-neutral-600">Informativo · {period}</p></div></div>
-   <div><p className="alento-ui-label uppercase">Consumo estimado</p><p className="alento-ui-title tabular-nums">{inv?money(cost):"No disponible"}</p></div>
-   <div><p className="alento-ui-label uppercase">% sobre ventas</p><p className="alento-ui-title text-amber-900">{pct(cost,sales)}</p></div>{bar(cost,"bg-amber-500")}
-   <button type="button" className={button} onClick={()=>{setCategory("");setModal("inventory");}}>Ver detalle del consumo</button>
-   <p className="alento-ui-body text-amber-900 lg:col-span-5">Costeo parcial: solo descuentos registrados. {inv?inv.unknown+" referencias sin costo · "+inv.untrackedOrders+" pedidos sin movimientos.":"Consulta de consumo no disponible."} No afecta Caja.</p>
+ const marginTone=margin===null?"text-amber-900":margin<0?"text-red-700":"text-emerald-800";
+ const bar=(n:number|null,tone:string)=><div className="min-w-0"><div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-neutral-200"><div className={"h-full rounded-full "+tone} style={{width:(n===null||sales<=0?0:Math.max(0,Math.min(100,n/sales*100)))+"%"}}/></div><p className="mt-1 alento-ui-label text-neutral-600">{n===null||sales<=0?"Sin porcentaje disponible":n>sales?"Supera las ventas":pct(n,sales)+" de ventas"}</p></div>;
+ const cards=[
+  {key:"inventory" as const,title:"Consumo de inventario",subtitle:"Informativo · "+period,label:"Consumo estimado",amount:cost,display:inv?money(cost):"No disponible",Icon:Package,surface:"border-amber-200 bg-amber-50/50",icon:"bg-amber-100 text-amber-800",valueTone:"text-amber-900",barTone:"bg-amber-400",detail:"Ver detalle del consumo"},
+  {key:"payroll" as const,title:"Nómina del período",subtitle:"Informativo · Todos los estados de pago",label:"Costo laboral",amount:payroll,display:money(payroll),Icon:Users,surface:"border-violet-200 bg-violet-50/50",icon:"bg-violet-100 text-violet-700",valueTone:"text-violet-800",barTone:"bg-violet-600",detail:"Ver detalle de nómina"}
+ ];
+ return <section aria-label="Costos operativos informativos" className="space-y-3 border-t border-neutral-200 pt-4">
+  <header className="flex items-start gap-3 px-1">
+   <ChartNoAxesCombined size={28} className="mt-1 shrink-0 text-amber-500" aria-hidden="true"/>
+   <div><h2 className="alento-ui-title">Costos operativos del período</h2><p className="alento-ui-body text-neutral-600">Información de operación, no utilidad neta. Excluye costos no sincronizados, arriendo, servicios y otros gastos. No afecta Caja.</p></div>
+  </header>
+  <div className="grid gap-3 xl:grid-cols-2">
+   {cards.map(c=><article key={c.key} className={"flex min-w-0 flex-col overflow-hidden rounded-2xl border shadow-sm "+c.surface}>
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 px-4 py-3">
+     <div className="flex min-w-0 items-center gap-3"><span className={"shrink-0 rounded-xl p-3 "+c.icon}><c.Icon size={24} aria-hidden="true"/></span><div className="min-w-0"><h3 className="alento-ui-title">{c.title}</h3><p className="alento-ui-body text-neutral-600">{c.subtitle}</p></div></div>
+     <button type="button" className={button+" inline-flex items-center gap-2"} onClick={()=>{setCategory("");setModal(c.key);}}>{c.detail}<ChevronRight size={16} aria-hidden="true"/></button>
+    </header>
+    <div className="flex flex-1 flex-col justify-between gap-3 bg-white/35 px-4 py-4">
+     <div className="grid min-w-0 grid-cols-2 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)]">
+      <div className="min-w-0"><p className="alento-ui-control text-neutral-600">{c.label}</p><p className="break-words alento-ui-hero-title tabular-nums">{c.display}</p></div>
+      <div className="min-w-0 border-l border-neutral-200 pl-3"><p className="alento-ui-control text-neutral-600">% sobre ventas</p><p className={"break-words alento-ui-title tabular-nums "+c.valueTone}>{pct(c.amount,sales)}</p></div>
+      <div className="col-span-2 min-w-0 sm:col-span-1">{bar(c.amount,c.barTone)}</div>
+     </div>
+     <p className={"alento-ui-label "+(c.key==="inventory"?"text-amber-900":"text-neutral-600")}>{c.key==="inventory"?(inv?"Costeo parcial · "+inv.unknown+" referencias sin costo · "+inv.untrackedOrders+" pedidos sin movimientos.":"Consulta de consumo no disponible."):"Costo bruto de los turnos del período, independiente del pago."}</p>
+    </div>
+   </article>)}
   </div>
-  <div className="grid items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50/60 p-4 shadow-sm lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto]">
-   <div className="flex items-center gap-3"><span className="rounded-xl bg-violet-100 p-3 text-violet-700"><Users size={24}/></span><div><h2 className="alento-ui-title">Nómina del período</h2><p className="alento-ui-body text-neutral-600">Informativo · Todos los estados de pago</p></div></div>
-   <div><p className="alento-ui-label uppercase">Costo laboral</p><p className="alento-ui-title tabular-nums">{money(payroll)}</p></div>
-   <div><p className="alento-ui-label uppercase">% sobre ventas</p><p className="alento-ui-title text-violet-800">{pct(payroll,sales)}</p></div>{bar(payroll,"bg-violet-600")}
-   <button type="button" className={button} onClick={()=>setModal("payroll")}>Ver detalle de nómina</button>
-  </div>
-  <div className="grid items-center gap-3 rounded-2xl bg-neutral-950 p-4 text-white sm:grid-cols-2 xl:grid-cols-5">
-   <div className="flex items-center gap-2"><ChartNoAxesCombined className="shrink-0 text-[#ffcc00]"/><div><h2 className="alento-ui-status">Resumen de costos operativos</h2><p className="alento-ui-label text-neutral-300">Informativo · parcial estimado</p></div></div>
-   <div><p className="alento-ui-label uppercase text-neutral-300">Ventas</p><p className="alento-ui-title">{money(sales)}</p></div>
-   <div><p className="alento-ui-label uppercase text-neutral-300">Inventario</p><p className="alento-ui-title">{money(cost)}</p></div>
-   <div><p className="alento-ui-label uppercase text-neutral-300">Nómina</p><p className="alento-ui-title">{money(payroll)}</p></div>
-   <div className="rounded-xl bg-[#ffcc00] p-3 text-neutral-950"><p className="alento-ui-label uppercase">Margen parcial</p><p className="alento-ui-title">{money(margin)} · {pct(margin,sales)}</p></div>
-   <p className="alento-ui-body text-neutral-300 sm:col-span-2 xl:col-span-5">No es utilidad neta. Excluye costos no sincronizados, arriendo, servicios y otros gastos. Las cifras no modifican el efectivo.</p>
+  <div className={"grid min-w-0 items-center gap-4 rounded-2xl border p-4 shadow-sm sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_minmax(0,1.7fr)] "+(margin!==null&&margin<0?"border-red-200 bg-red-50/40":"border-neutral-200 bg-white")}>
+   <div className="flex items-center gap-3 sm:col-span-2 xl:col-span-1"><span className="shrink-0 rounded-full bg-red-100 p-3 text-red-700"><ChartPie size={26} aria-hidden="true"/></span><div><h2 className="alento-ui-title">Resumen operacional</h2><p className="alento-ui-body text-neutral-600">Principales cifras del período.</p></div></div>
+   {[["Ventas",sales],["Inventario",cost],["Nómina",payroll]].map(([label,value])=><div key={String(label)} className="min-w-0 xl:border-l xl:border-neutral-200 xl:pl-4"><p className="alento-ui-control text-neutral-600">{label}</p><p className="break-words alento-ui-title tabular-nums">{money(value)}</p></div>)}
+   <div className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-200 bg-amber-100/80 p-3">
+    {margin!==null&&(margin<0?<TrendingDown className="shrink-0 text-red-700" aria-hidden="true"/>:<TrendingUp className="shrink-0 text-emerald-800" aria-hidden="true"/>)}
+    <div className="min-w-0"><p className="alento-ui-control">Margen parcial estimado</p><p className={"break-words alento-ui-title tabular-nums "+marginTone}>{money(margin)}</p><p className={"alento-ui-control "+marginTone}>{pct(margin,sales)}</p></div>
+   </div>
   </div>
   {modal&&<InventoryDialog title={modal==="inventory"?"Consumo de inventario":"Nómina del período"} description={period+" · Información sin efecto en Caja"} wide full busy={false} error="" onClose={()=>setModal(null)}>
    {modal==="inventory"?<div className="space-y-4">
