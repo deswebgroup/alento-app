@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireStaffSession } from "@/lib/auth";
+import { reportOperationalIncident } from "@/lib/observability";
+import { inventoryConsumptionReport, payrollCostRows, type ConsumptionReport } from "@/lib/operatingCostReport";
+import { Prisma } from "@prisma/client";
 import { scheduledBusinessDate } from "@/lib/orderScheduling";
 import { orderNetReceived } from "@/lib/orderPaymentFinancials";
 import {
@@ -76,6 +80,8 @@ function payrollMonthContext(startDate: string, endDate: string) {
 
 export async function GET(request: NextRequest) {
   try {
+    const includeOperatingCosts=request.nextUrl.searchParams.get("operatingCosts")==="1";
+    if(includeOperatingCosts){try{await requireStaffSession(["ADMIN","CASHIER"]);}catch(e){return NextResponse.json({error:"Sin acceso."},{status:e instanceof Error&&e.message==="FORBIDDEN"?403:401});}}
     const legacyDate = request.nextUrl.searchParams.get("date");
     const requestedStart =
       request.nextUrl.searchParams.get("startDate") ?? legacyDate;
@@ -337,6 +343,7 @@ export async function GET(request: NextRequest) {
           userId: true,
           amount: true,
           status: true,
+          user: { select: { name:true, roles:true } },
         },
       }),
       // Para nómina solo interesa la cartera asignada a ese mes.
@@ -505,7 +512,13 @@ export async function GET(request: NextRequest) {
       return sum + Math.max(0, principal - recovered);
     }, 0);
 
+    let inventory:ConsumptionReport|null=null;
+    if(includeOperatingCosts){
+      try{inventory=await prisma.$transaction(tx=>inventoryConsumptionReport(tx,salesOrders.map(o=>o.id)),{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,timeout:15000});}
+      catch{try{await reportOperationalIncident({level:"ERROR",category:"INVENTORY",code:"CASH_OPERATING_COST_READ_FAILED",message:"No fue posible consultar consumo informativo.",source:"api/caja/summary"});}catch{/* El resumen de efectivo conserva disponibilidad. */}}
+    }
     return NextResponse.json({
+      ...(includeOperatingCosts?{operatingCosts:{inventory,payroll:payrollCostRows(payrollShifts)}}:{}),
       startDate,
       endDate,
       scope:

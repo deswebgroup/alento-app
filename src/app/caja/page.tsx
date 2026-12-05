@@ -15,7 +15,6 @@ import {
   RefreshCcw,
   Search,
   Trash2,
-  Users,
   WalletCards,
 } from "lucide-react";
 import { orderCode } from "@/lib/orderCode";
@@ -23,6 +22,8 @@ import { CASH_EXPENSE_CATEGORIES, isInventoryExpenseCategory } from "@/lib/cashE
 import { CASH_INCOME_CATEGORIES } from "@/lib/cashIncomeCatalog";
 import CashLoansPanel from "@/components/CashLoansPanel";
 import CashRegisterControl from "@/components/CashRegisterControl";
+import { CashOperatingCosts } from "@/components/CashOperatingCosts";
+import type { OperatingCosts } from "@/lib/operatingCostReport";
 
 type MethodSummary = {
   method: string;
@@ -228,6 +229,7 @@ type Summary = {
   expensesTotal: number;
   expenseCount: number;
   netTotal: number;
+  operatingCosts?:OperatingCosts;
   payrollTotal: number;
   payrollPaidTotal: number;
   payrollPendingTotal: number;
@@ -591,7 +593,7 @@ export default function CashPage() {
     if (!silent) setLoading(true);
 
     try {
-      const params = new URLSearchParams({ startDate, endDate });
+      const params = new URLSearchParams({ startDate, endDate, operatingCosts:"1" });
       const response = await fetch(
         `/api/caja/summary?${params.toString()}`,
         { cache: "no-store" },
@@ -1965,54 +1967,7 @@ export default function CashPage() {
               </section>
             )}
 
-            {tab === "SUMMARY" && (
-              <section className="overflow-hidden rounded-[24px] border border-violet-100 bg-white shadow-[0_8px_24px_rgba(28,23,20,.04)]">
-                <div className="flex items-center gap-3 border-b border-violet-100 bg-[linear-gradient(135deg,#fbf9ff,#ffffff)] px-4 py-3.5 sm:px-5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-violet-100 text-violet-700">
-                    <Users className="h-5 w-5" strokeWidth={2} />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="alento-ui-label uppercase tracking-[0.13em] text-violet-500">
-                      Nómina del período
-                    </p>
-                    <h2 className="mt-0.5 text-[16px] font-black tracking-[-0.02em] text-neutral-950">
-                      {startDate === endDate
-                        ? `Costo laboral · ${shortDateLabel(startDate)}`
-                        : `Costo laboral · ${shortDateLabel(startDate)} — ${shortDateLabel(endDate)}`}
-                    </h2>
-                  </div>
-                </div>
-
-                <div className="grid gap-2 p-3 sm:grid-cols-3 sm:p-4">
-                  <div className="rounded-[18px] border border-neutral-200 bg-[#fbfbfa] p-3.5">
-                    <span className="alento-ui-micro uppercase tracking-[0.1em] text-neutral-400">
-                      Nómina programada
-                    </span>
-                    <b className="mt-2 block text-[22px] font-black tracking-[-0.03em] text-neutral-950">
-                      {formatCOP(summary.payrollTotal)}
-                    </b>
-                  </div>
-
-                  <div className="rounded-[18px] border border-emerald-100 bg-emerald-50/45 p-3.5">
-                    <span className="alento-ui-micro uppercase tracking-[0.1em] text-emerald-600">
-                      Ya pagado
-                    </span>
-                    <b className="mt-2 block text-[22px] font-black tracking-[-0.03em] text-emerald-700">
-                      {formatCOP(summary.payrollPaidTotal)}
-                    </b>
-                  </div>
-
-                  <div className="rounded-[18px] border border-amber-100 bg-amber-50/55 p-3.5">
-                    <span className="alento-ui-micro uppercase tracking-[0.1em] text-amber-600">
-                      Pendiente por pagar
-                    </span>
-                    <b className="mt-2 block text-[22px] font-black tracking-[-0.03em] text-amber-700">
-                      {formatCOP(summary.payrollPendingTotal)}
-                    </b>
-                  </div>
-                </div>
-              </section>
-            )}
+            {tab === "SUMMARY" && <CashOperatingCosts key={summary.startDate+":"+summary.endDate} report={summary.operatingCosts} sales={summary.salesTotal} payroll={summary.payrollTotal} paid={summary.payrollPaidTotal} pending={summary.payrollPendingTotal} period={summary.startDate===summary.endDate?shortDateLabel(summary.startDate):shortDateLabel(summary.startDate)+" — "+shortDateLabel(summary.endDate)}/>}
 
             {tab === "SUMMARY" ? null : tab === "INCOMES" ? (
               <section className="rounded-[24px] border border-neutral-200 bg-white p-4 shadow-sm md:p-5">
