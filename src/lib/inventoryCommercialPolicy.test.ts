@@ -29,3 +29,26 @@ describe("descuento comercial por pedido",()=>{
   expect(commercialReturnsStock("PREPARED")).toBe(false);
  });
 });
+
+describe("especialidades autorizadas",()=>{
+ const flavor={kind:"FLAVOR",sizeId:10,targetId:31,confirmed:true,lines:[row(2,30,"g"),row(4,60,"g")]};
+ const second={...flavor,targetId:32,lines:[row(4,40,"g")]};
+ const build=(recipes=[base,flavor,second])=>commercialRecipeMapping(recipes,items,new Set([10]),new Set(),true,new Set([31,32]),[1]);
+ const pizza=(flavors:{productId:number;portion:number}[])=>({kind:"PIZZA",size:{id:10},flavors});
+ it("suma queso extra y referencias nuevas sin duplicar la base",()=>{
+  expect(commercialTotals([{quantity:1,productId:31,configuration:pizza([{productId:31,portion:1}])}],build())).toEqual({"1":1000,"2":110125,"3":1000,"4":60000});
+ });
+ it("dos mitades y combos aplican fracciones y base una vez",()=>{
+  const config=pizza([{productId:31,portion:.5},{productId:32,portion:.5}]);
+  expect(commercialTotals([{quantity:2,productId:99,configuration:{kind:"COMBO",pizzas:[config],groups:[]}}],build())).toEqual({"1":2000,"2":190250,"3":2000,"4":100000});
+ });
+ it("no activa sabores no autorizados, borradores o sin base confirmada",()=>{
+  expect(build([base,{...flavor,targetId:99}])["FLAVOR:10:99"]).toBeUndefined();
+  expect(build([base,{...flavor,confirmed:false}])["FLAVOR:10:31"]).toBeUndefined();
+  expect(build([flavor])["FLAVOR:10:31"]).toBeUndefined();
+  expect(build([base,{...flavor,lines:[row(1,1,"unidad")]}])["FLAVOR:10:31"]).toBeUndefined();
+ });
+ it("mapa histórico sin especialidades no agrega consumos nuevos",()=>{
+  expect(commercialTotals([{quantity:1,productId:31,configuration:pizza([{productId:31,portion:1}])}],mapping())).toEqual({"1":1000,"2":80125,"3":1000});
+ });
+});
