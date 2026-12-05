@@ -52,3 +52,19 @@ describe("especialidades autorizadas",()=>{
   expect(commercialTotals([{quantity:1,productId:31,configuration:pizza([{productId:31,portion:1}])}],mapping())).toEqual({"1":1000,"2":80125,"3":1000});
  });
 });
+
+describe("regresión de pizza grande con una mitad autorizada",()=>{
+ it("descuenta jamón y piña al 50% aunque el otro sabor no esté habilitado",()=>{
+  const refs=[...items,{id:5,name:"Jamón",unit:"g",category:"Ingredientes",autoCommercial:false},{id:6,name:"Piña",unit:"g",category:"Ingredientes",autoCommercial:false}];
+  const large={...base,sizeId:36};
+  const hawaiian={kind:"FLAVOR",sizeId:36,targetId:51,confirmed:true,lines:[row(5,100,"g"),row(6,120,"g")]};
+  const chicken={...hawaiian,targetId:52,lines:[row(4,90,"g")]};
+  const map=commercialRecipeMapping([large,hawaiian,chicken],refs,new Set([36]),new Set(),true,new Set([51]),[1]);
+  const halves=[{productId:51,portion:.5},{productId:52,portion:.5}];
+  for(const flavors of [halves,[...halves].reverse()]){
+   const configuration={kind:"PIZZA",size:{id:36},flavors};
+   expect(commercialTotals([{productId:99,quantity:1,configuration}],map)).toEqual({"1":1000,"2":80125,"3":1000,"5":50000,"6":60000});
+  }
+  expect(commercialTotals([{productId:99,quantity:1,configuration:{kind:"COMBO",pizzas:[{size:{id:36},flavors:halves}],groups:[]}}],map)).toEqual({"1":1000,"2":80125,"3":1000,"5":50000,"6":60000});
+ });
+});

@@ -10,17 +10,20 @@ const ledger=[
 ];
 describe("valoración agrupada",()=>{
  it("reutiliza las reglas de ficha individual con base de costo y movimientos posteriores",async()=>{
-  const findBases=vi.fn(async()=>[basis]),findMovements=vi.fn(async()=>ledger);
+  const referenceRows=[{...ledger[1]}, {itemId:3,quantity:d("100"),initialUnitCost:d("20"),purchase:null,productionCost:null},{itemId:4,quantity:d("50"),initialUnitCost:null,purchase:{amount:d("1500")},productionCost:null}];
+  const findBases=vi.fn(async()=>[basis]),findMovements=vi.fn(async(args:{distinct?:string[]})=>args.distinct?referenceRows:ledger);
   const tx={inventoryCostBasis:{findMany:findBases,findFirst:vi.fn(async()=>basis)},inventoryMovement:{findMany:findMovements}} as unknown as Prisma.TransactionClient;
   const values=await inventoryValuations(tx,[{id:1,balance:d("10")},{id:2,balance:d("3")},{id:3,balance:d("0")},{id:4,balance:d("-1")}]);
-  expect(findBases).toHaveBeenCalledTimes(1);
+  expect(findBases).toHaveBeenCalledTimes(2);
+  expect(findMovements).toHaveBeenCalledTimes(2);
+  expect(findMovements).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({itemId:{in:[1,2,3,4]},voidedAt:null}),distinct:["itemId"]}));
   expect(findMovements).toHaveBeenCalledWith(expect.objectContaining({where:{OR:[{itemId:1,id:{gt:2}},{itemId:2}]}}));
-  expect(values.get(1)).toEqual({averageCost:"5400.000000000000",inventoryValue:"54000.00"});
-  expect(values.get(2)).toEqual({averageCost:null,inventoryValue:null});
-  expect(values.get(3)).toEqual({averageCost:null,inventoryValue:"0.00"});
-  expect(values.get(4)).toEqual({averageCost:null,inventoryValue:null});
-  const individual={inventoryCostBasis:{findFirst:vi.fn(async()=>basis)},inventoryMovement:{findMany:vi.fn(async()=>ledger.filter(r=>r.itemId===1))}} as unknown as Prisma.TransactionClient;
+  expect(values.get(1)).toEqual({averageCost:"5400.000000000000",inventoryValue:"54000.00",referenceCost:"6000.000000000000"});
+  expect(values.get(2)).toEqual({averageCost:null,inventoryValue:null,referenceCost:null});
+  expect(values.get(3)).toEqual({averageCost:null,inventoryValue:"0.00",referenceCost:"20.000000000000"});
+  expect(values.get(4)).toEqual({averageCost:null,inventoryValue:null,referenceCost:"30.000000000000"});
+  const individual={inventoryCostBasis:{findFirst:vi.fn(async()=>basis)},inventoryMovement:{findMany:vi.fn(async(args:{distinct?:string[]})=>args.distinct?referenceRows.filter(r=>r.itemId===1):ledger.filter(r=>r.itemId===1))}} as unknown as Prisma.TransactionClient;
   const single=await inventoryValuation(individual,1,d("10"));
-  expect(values.get(1)).toEqual({averageCost:single.averageCost,inventoryValue:single.inventoryValue});
+  expect(values.get(1)).toEqual({averageCost:single.averageCost,inventoryValue:single.inventoryValue,referenceCost:single.referenceCost});
  });
 });

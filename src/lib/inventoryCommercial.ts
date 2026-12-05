@@ -3,7 +3,15 @@ import { commercialRecipeMapping } from "@/lib/inventoryCommercialPolicy";
 type Tx=Prisma.TransactionClient;
 // Lista explícita de especialidades autorizadas; coincidencia exacta normalizada, nunca parcial.
 export const enabledFlavorNames=["Fiesta Pepperoni","Chicharrona","Hawaiana Clásica"] as const;
-const normalize=(name:string)=>name.normalize("NFC").trim().toLocaleLowerCase("es-CO");
+const normalize=(name:string)=>name.normalize("NFD").replace(/\p{M}/gu,"").trim().replace(/\s+/g," ").toLocaleLowerCase("es-CO");
+export function authorizedFlavorIds(flavors:{id:number;name:string}[]){
+ const allowed=new Set<number>();
+ for(const name of enabledFlavorNames){
+  const matches=flavors.filter(f=>normalize(f.name)===normalize(name));
+  if(matches.length===1)allowed.add(matches[0].id);
+ }
+ return allowed;
+}
 // Misma selección para configuración, indicador y captura de pedidos.
 export async function commercialCatalog(tx:Tx){
  const [recipes,items,sizes,sides,flavors,dough]=await Promise.all([
@@ -15,11 +23,7 @@ export async function commercialCatalog(tx:Tx){
   tx.inventoryProductionRecipe.findUnique({where:{kind:"DOUGH"},select:{config:true}})
  ]);
  const sizeIds=new Set(sizes.map(s=>s.id)),sideIds=new Set(sides.map(s=>s.id));
- const allowed=new Set<number>();
- for(const name of enabledFlavorNames){
-  const matches=flavors.filter(f=>normalize(f.name)===normalize(name));
-  if(matches.length===1)allowed.add(matches[0].id);
- }
+ const allowed=authorizedFlavorIds(flavors);
  const outputs=(dough?.config as {outputs?:{itemId:number}[]}|null)?.outputs??[];
  const doughIds=outputs.map(o=>o.itemId);
  // Si no están vinculadas las masas, no activar especialidades sin su protección estructural.
