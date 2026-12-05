@@ -4,6 +4,7 @@ import { requireStaffSession } from "@/lib/auth";
 import { reportOperationalIncident } from "@/lib/observability";
 import { inventoryConsumptionReport, payrollCostRows, type ConsumptionReport } from "@/lib/operatingCostReport";
 import { Prisma } from "@prisma/client";
+import { inventoryAcquisitionReport, type AcquisitionReport } from "@/lib/inventoryAcquisitionReport";
 import { scheduledBusinessDate } from "@/lib/orderScheduling";
 import { orderNetReceived } from "@/lib/orderPaymentFinancials";
 import {
@@ -513,12 +514,17 @@ export async function GET(request: NextRequest) {
     }, 0);
 
     let inventory:ConsumptionReport|null=null;
+    let acquisitions:AcquisitionReport|null=null;
     if(includeOperatingCosts){
       try{inventory=await prisma.$transaction(tx=>inventoryConsumptionReport(tx,salesOrders.map(o=>o.id)),{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,timeout:15000});}
       catch{try{await reportOperationalIncident({level:"ERROR",category:"INVENTORY",code:"CASH_OPERATING_COST_READ_FAILED",message:"No fue posible consultar consumo informativo.",source:"api/caja/summary"});}catch{/* El resumen de efectivo conserva disponibilidad. */}}
     }
+    if(includeOperatingCosts){
+      try{acquisitions=await prisma.$transaction(tx=>inventoryAcquisitionReport(tx,start,endExclusive),{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,timeout:15000});}
+      catch{try{await reportOperationalIncident({level:"ERROR",category:"INVENTORY",code:"CASH_ACQUISITION_READ_FAILED",message:"No fue posible consultar compras informativas.",source:"api/caja/summary"});}catch{/* Mantener disponible Caja. */}}
+    }
     return NextResponse.json({
-      ...(includeOperatingCosts?{operatingCosts:{inventory,payroll:payrollCostRows(payrollShifts)}}:{}),
+      ...(includeOperatingCosts?{operatingCosts:{inventory,acquisitions,payroll:payrollCostRows(payrollShifts)}}:{}),
       startDate,
       endDate,
       scope:

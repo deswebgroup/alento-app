@@ -3,7 +3,8 @@ import { inventoryValuations } from "./inventoryValuation";
 export type ConsumptionRow={itemId:number;name:string;category:string;unit:string;quantity:string;cost:string|null;estimated:boolean};
 export type ConsumptionReport={rows:ConsumptionRow[];total:string|null;unknown:number;estimated:number;untrackedOrders:number};
 export type PayrollCostRow={userId:number;name:string;roles:string[];shifts:number;total:number;paid:number;pending:number};
-export type OperatingCosts={inventory:ConsumptionReport|null;payroll:PayrollCostRow[]};
+import type { AcquisitionReport } from "./inventoryAcquisitionReport";
+export type OperatingCosts={inventory:ConsumptionReport|null;payroll:PayrollCostRow[];acquisitions?:AcquisitionReport|null};
 type Movement={itemId:number;orderId:number|null;quantity:Prisma.Decimal};
 export function netSaleQuantities(movements:Movement[]){
  const perOrder=new Map<string,{itemId:number;quantity:Prisma.Decimal}>();
