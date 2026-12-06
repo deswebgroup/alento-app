@@ -331,3 +331,6 @@ Tres tarjetas hermanas con encabezados compactos, botón uniforme Ver detalle co
 
 ### Simplificación del resumen de Caja (2026-12-05)
 Se retiran únicamente los bloques inferiores redundantes Reinversión del período y Detalle de gastos fijos. Permanecen las cuatro tarjetas informativas y el resumen operacional; los respectivos botones Ver detalle conservan los modales completos de compras, pagos y gastos fijos. Sin cambios en API, cálculos, períodos, permisos, movimientos de Caja o persistencia. Validar Quality CI y revisión visual después de desplegar.
+
+### Simplificación de indicadores de Caja (2026-12-05)
+Por aprobación del usuario se retira la tarjeta Inventario adquirido y su modal de Caja > Resumen. Se distribuyen las tres tarjetas restantes (consumo, nómina y gastos fijos) en columnas iguales en escritorio y apiladas en pantallas menores. Se conserva el resumen operacional, sus fórmulas y los modales restantes. La API y el reporte de adquisiciones se conservan por compatibilidad; compras y pagos siguen disponibles en Inventario y Caja > Salidas. No se alteran registros, movimientos ni descuentos de inventario. La conciliación retroactiva de especialidades sigue pendiente, fuera de este cambio visual.
