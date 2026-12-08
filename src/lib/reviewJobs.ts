@@ -1,25 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { orderCode } from "@/lib/orderCode";
 import { dispatchReviewNotification } from "@/lib/notifier";
 import {
   logInfo,
   reportOperationalIncident,
-  requestIdFromHeaders,
 } from "@/lib/observability";
 
-export async function POST(request: NextRequest) {
-  const requestId = requestIdFromHeaders(request.headers);
-  const secret = process.env.N8N_WEBHOOK_SECRET?.trim()||"";
-  const provided=request.headers.get("x-alento-n8n-secret")||"";
-  if (secret.length<32 || Buffer.byteLength(secret)!==Buffer.byteLength(provided) || !timingSafeEqual(Buffer.from(secret),Buffer.from(provided))) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const now = new Date();
+// El servidor de Alentó ejecuta esta cola; no necesita solicitudes entrantes.
+export async function processDueReviewJobs(now = new Date()) {
+  const requestId = undefined;
   const jobs = await prisma.notificationJob.findMany({
     where: {
+      kind: "GOOGLE_REVIEW",
       status: "PENDING",
       runAt: { lte: now },
       attempts: { lt: 5 },
@@ -58,7 +50,10 @@ export async function POST(request: NextRequest) {
     const claimed = await prisma.notificationJob.updateMany({
       where: {
         id: job.id,
+        kind: "GOOGLE_REVIEW",
         status: "PENDING",
+        runAt: { lte: now },
+        attempts: { lt: 5 },
         OR: [
           { lockedAt: null },
           { lockedAt: { lt: new Date(now.getTime() - 5 * 60_000) } },
@@ -75,7 +70,11 @@ export async function POST(request: NextRequest) {
       }
 
       const order = job.order;
-      if (order.status !== "COMPLETED") { await prisma.notificationJob.update({where:{id:job.id},data:{status:"CANCELLED",lockedAt:null,lastError:"Pedido no finalizado."}}); continue; }
+      if (order.status !== "COMPLETED") {
+        await prisma.notificationJob.update({where:{id:job.id},data:{status:"CANCELLED",lockedAt:null,lastError:"Pedido no finalizado."}});
+        results.push({id:job.id,ok:false,reason:"Pedido no finalizado."});
+        continue;
+      }
       if (!order.customerId || !order.customer?.phone) {
         throw new Error("El pedido no tiene cliente con teléfono.");
       }
@@ -128,10 +127,10 @@ export async function POST(request: NextRequest) {
       });
       logInfo(
         "NOTIFICATION_JOB_SENT",
-        `Trabajo de notificación #${job.id} enviado correctamente.`,
+        `Webhook de reseña #${job.id} confirmado por n8n.`,
         {
           requestId,
-          source: "api/internal/notification-jobs/run",
+          source: "lib/reviewJobs",
           entityType: "NOTIFICATION_JOB",
           entityId: job.id,
           metadata: {
@@ -172,11 +171,11 @@ export async function POST(request: NextRequest) {
           attempt: attempts,
           maxAttempts: 5,
         },
-      });
+      }).catch(()=>undefined);
 
       results.push({ id: job.id, ok: false, reason });
     }
   }
 
-  return NextResponse.json({ ok: true, processed: results.length, results });
+  return { ok: true, processed: results.length, results };
 }

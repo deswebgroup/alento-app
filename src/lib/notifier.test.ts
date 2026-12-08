@@ -1,13 +1,14 @@
 import { beforeEach,describe,expect,it,vi } from "vitest";
-const mocks=vi.hoisted(()=>({deliver:vi.fn(),settings:vi.fn(),order:vi.fn()}));
+const mocks=vi.hoisted(()=>({deliver:vi.fn(),settings:vi.fn(),order:vi.fn(),incident:vi.fn()}));
 vi.mock("@/lib/prisma",()=>({prisma:{appSetting:{findUnique:mocks.settings},order:{findUniqueOrThrow:mocks.order}}}));
 vi.mock("@/lib/n8nDispatch",()=>({deliverN8n:mocks.deliver}));
-vi.mock("@/lib/observability",()=>({logInfo:vi.fn(),reportOperationalIncident:vi.fn().mockResolvedValue(undefined)}));
+vi.mock("@/lib/observability",()=>({logInfo:vi.fn(),reportOperationalIncident:mocks.incident}));
 import { DEFAULT_NOTIFICATION_TEMPLATES } from "./notificationTemplates";
 import { dispatchOrderCreatedNotification,dispatchOrderStatusNotification,dispatchDriverAssignedNotification,dispatchReviewNotification } from "./notifier";
 const base={orderId:1234,orderCode:"WEB-1234",customerId:7,customerName:"Cliente prueba",phone:"+573001234567",total:39900,fulfillmentType:"DELIVERY"};
 const configured=DEFAULT_NOTIFICATION_TEMPLATES.map(t=>({...t,active:true,webhookUrl:"https://app-alento-n8n.ofjkyi.easypanel.host/webhook/"+t.id,headerImageUrl:"/api/notification-images/cm123"}));
 beforeEach(()=>{
+ mocks.incident.mockResolvedValue(null);
  vi.stubEnv("ORDER_TRACKING_SECRET","ci-only-tracking-secret-0000000000000000000000");
  mocks.settings.mockImplementation(async({where})=>{if(where.key!=="notification_templates")throw Error("Consulta no prevista");return {value:configured};});
  mocks.order.mockResolvedValue({createdAt:new Date("2026-12-08T12:00:00Z"),driverAssignedAt:new Date("2026-12-08T12:01:00Z"),driverId:9});
@@ -46,5 +47,6 @@ describe("webhooks de operación independientes de WhatsApp",()=>{
  it("fallo del webhook no propaga excepción a la operación",async()=>{
  mocks.deliver.mockRejectedValueOnce(new Error("n8n caído"));
  expect(await dispatchOrderCreatedNotification(base)).toMatchObject({ok:false,status:"failed"});
+ expect(mocks.incident).toHaveBeenCalledWith(expect.objectContaining({code:"N8N_NOTIFICATION_FAILED"}));
  });
 });
