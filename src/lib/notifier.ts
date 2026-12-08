@@ -1,3 +1,5 @@
+import { prisma } from "@/lib/prisma";
+import { orderCreatedWebhookPayload,sendOrderCreatedWebhook } from "@/lib/n8nOrderNotification";
 import { createOrderTrackingToken } from "@/lib/orderTracking";
 import { createDriverOrderToken } from "@/lib/driverTracking";
 import {
@@ -53,6 +55,21 @@ async function dispatchEvent(
 
   if (!template) {
     return { ok: false, status: "skipped", reason: "No hay una plantilla activa para este evento y modalidad." };
+  }
+
+  // Piloto exclusivo de pedido recibido: una sola ruta de envío; nunca fallback tras intentar n8n.
+  if(event==="order.created"&&process.env.N8N_ORDER_CREATED_ENABLED==="true"){
+    try{
+      const order=await prisma.order.findUniqueOrThrow({where:{id:data.orderId},select:{createdAt:true}});
+      const payload=orderCreatedWebhookPayload(data,template,order.createdAt);
+      await sendOrderCreatedWebhook(process.env.N8N_ORDER_CREATED_WEBHOOK_URL?.trim()??"",process.env.N8N_WEBHOOK_SECRET?.trim()??"",payload);
+      logInfo("N8N_ORDER_CREATED_ACCEPTED","Meta aceptó la plantilla de pedido recibido.",{source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,metadata:{event,eventId:payload.eventId}});
+      return {ok:true,status:"sent"};
+    }catch{
+      const reason="No se confirmó el envío de pedido recibido por n8n. Revisa la ejecución antes de reenviar.";
+      try{await reportOperationalIncident({level:"WARNING",category:"INTEGRATION",code:"N8N_ORDER_CREATED_FAILED",message:reason,source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,fingerprintKey:event});}catch{/* No interrumpir la venta. */}
+      return {ok:false,status:"failed",reason};
+    }
   }
 
   if (!webhookUrl || !secret) {
