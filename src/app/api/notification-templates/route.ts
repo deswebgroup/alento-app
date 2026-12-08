@@ -19,7 +19,6 @@ export async function PATCH(request:NextRequest){
  if(!current||typeof body?.active!=="boolean"||typeof body?.webhookUrl!=="string")return NextResponse.json({error:"Configuración inválida."},{status:400});
  const webhookUrl=body.webhookUrl.trim();
  try{if(webhookUrl)validateWebhook(webhookUrl);if(body.active&&(!webhookUrl||(current.requiresImage!==false&&!current.headerImageUrl)))throw new Error("Configura webhook e imagen antes de activar.");
- if(body.active&&current.id==="google_review")throw new Error("Pendiente registro de consentimiento comercial WhatsApp; solo pruebas manuales.");
  await saveNotificationTemplates(templates.map(t=>t.id===current.id?{...t,webhookUrl,active:body.active}:t));
  return NextResponse.json({ok:true});
  }catch(e){return NextResponse.json({error:e instanceof Error?e.message:"No fue posible guardar."},{status:400});}

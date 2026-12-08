@@ -18,7 +18,7 @@ export function phoneDigits(phone:string) {
  if(!/^[1-9]\d{7,14}$/.test(digits)||(!phone.startsWith("+")&&digits.length===10)||(digits.startsWith("57")&&digits.length!==12))throw new Error("Teléfono internacional inválido.");
  return digits;
 }
-type Data={orderId:number;orderCode:string;customerName?:string;driverName?:string;recipientName:string;phone:string;total:number;fulfillmentType:string;trackingPath?:string;driverTrackingPath?:string;existingRecipientOnly?:boolean;recipientId?:number;recipientKind?:"CUSTOMER"|"DRIVER";assignmentVersion?:string};
+type Data={orderId:number;orderCode:string;customerName?:string;driverName?:string;recipientName:string;phone:string;total:number;fulfillmentType:string;trackingPath?:string;driverTrackingPath?:string;existingRecipientOnly?:boolean;recipientId?:number;recipientKind?:"CUSTOMER"|"DRIVER";assignmentVersion?:string;status?:string;previousStatus?:string};
 export function buildWebhookPayload(event:string,data:Data,template:NotificationTemplateConfig,createdAt:Date,test=false){
  const digits=phoneDigits(data.phone);
  const image=template.requiresImage!==false;
@@ -29,7 +29,7 @@ export function buildWebhookPayload(event:string,data:Data,template:Notification
  if(tracking&&!/^seguimiento\/[1-9]\d*\.[A-Za-z0-9_-]+$/.test(data.trackingPath||""))throw new Error("Enlace de cliente inválido.");
  if(driver&&(!data.driverName||!/^repartidor\/pedido\/[1-9]\d*\.[1-9]\d*\.[A-Za-z0-9_-]+$/.test(data.driverTrackingPath||"")))throw new Error("Enlace de repartidor inválido.");
  const eventId=test?"test:"+template.id+":"+randomUUID():data.existingRecipientOnly?event+":"+data.orderId+":resend:"+randomUUID():event+":"+data.orderId+(driver?":"+data.recipientId+":"+data.assignmentVersion:"");
- return {event,eventId,orderId:data.orderId,orderCode:data.orderCode,customerName:driver?undefined:data.customerName||data.recipientName,driverName:driver?data.driverName:undefined,phone:"+"+digits,phoneDigits:digits,createdAt:createdAt.toISOString(),dateBogota:new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"}).format(createdAt),total:data.total,fulfillmentType:data.fulfillmentType,imageUrl:image?origin+template.headerImageUrl:undefined,trackingPath:tracking?data.trackingPath:undefined,trackingUrl:tracking?origin+"/"+data.trackingPath:undefined,driverTrackingPath:driver?data.driverTrackingPath:undefined,manualResend:Boolean(data.existingRecipientOnly),test};
+ return {event,eventId,orderId:data.orderId,orderCode:data.orderCode,customerName:driver?undefined:data.customerName||data.recipientName,driverName:driver?data.driverName:undefined,phone:"+"+digits,phoneDigits:digits,createdAt:createdAt.toISOString(),dateBogota:new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",dateStyle:"medium",timeStyle:"short"}).format(createdAt),total:data.total,fulfillmentType:data.fulfillmentType,status:data.status,previousStatus:data.previousStatus,imageUrl:image?origin+template.headerImageUrl:undefined,trackingPath:tracking?data.trackingPath:undefined,trackingUrl:tracking?origin+"/"+data.trackingPath:undefined,driverTrackingPath:driver?data.driverTrackingPath:undefined,manualResend:Boolean(data.existingRecipientOnly),test};
 }
 export async function sendOrderCreatedWebhook(url:string,secret:string,payload:ReturnType<typeof buildWebhookPayload>){
  const endpoint=validateWebhook(url);
@@ -37,6 +37,6 @@ export async function sendOrderCreatedWebhook(url:string,secret:string,payload:R
  const response=await fetch(endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(10000),headers:{"Content-Type":"application/json","x-alento-n8n-secret":secret},body:JSON.stringify(payload)});
  if(!response.ok)throw new Error("n8n respondió HTTP "+response.status+".");
  const result:unknown=await response.json().catch(()=>null);
- if(!result||typeof result!=="object"||!("ok" in result)||result.ok!==true||!("messageId" in result)||typeof result.messageId!=="string"||!result.messageId.startsWith("wamid."))throw new Error("n8n no confirmó un identificador de mensaje de Meta.");
- return result.messageId;
+ if(!result||typeof result!=="object"||!("ok" in result)||result.ok!==true)throw new Error("n8n no confirmó la ejecución del webhook.");
+ return "messageId" in result && typeof result.messageId==="string" && result.messageId.length<=512 ? result.messageId : null;
 }

@@ -15,7 +15,7 @@ export async function deliverN8n(template:NotificationTemplateConfig,payload:Pay
  catch(e){if((e as {code?:string}).code!=="P2002")throw e;
  const existing=await prisma.appSetting.findUnique({where:{key}});
  const value=existing?.value as {state?:string;messageId?:string}|null;
- if(value?.state==="ACCEPTED"&&value.messageId)return {ok:true as const,messageId:value.messageId};
+ if(value?.state==="ACCEPTED")return {ok:true as const,messageId:value.messageId??null};
  throw new Error("Evento ya registrado; revisa su ejecución antes de reenviar.");}
  let result:{state:string;startedAt:string;finishedAt:string;messageId:string|null;test:boolean;reason:string|null};
  try{
@@ -28,7 +28,7 @@ export async function deliverN8n(template:NotificationTemplateConfig,payload:Pay
  prisma.appSetting.update({where:{key},data:{value:result}}),
  prisma.appSetting.upsert({where:{key:lastKey(template.id)},create:{key:lastKey(template.id),value:result},update:{value:result}})
  ]);
- if(!result.messageId){
+ if(result.state!=="ACCEPTED"){
  await reportOperationalIncident({level:"WARNING",category:"INTEGRATION",code:"N8N_NOTIFICATION_UNCONFIRMED",message:result.reason||"Envío no confirmado.",source:"lib/n8nDispatch",fingerprintKey:template.id}).catch(()=>undefined);
  throw new Error(result.reason||"Envío no confirmado.");
  }

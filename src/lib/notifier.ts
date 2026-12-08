@@ -5,8 +5,7 @@ import { createOrderTrackingToken } from "@/lib/orderTracking";
 import { createDriverOrderToken } from "@/lib/driverTracking";
 import {
   findTemplateForEvent,
-  getNotificationTemplates,
-  type NotificationTemplateConfig,
+  getNotificationTemplates ,
 } from "@/lib/notificationTemplates";
 import {
   logInfo,
@@ -43,27 +42,25 @@ type NotifierPayload = {
   previousStatus?: string;
   trackingPath?: string;
   driverTrackingPath?: string;
-  template: NotificationTemplateConfig;
 };
 
 async function dispatchEvent(
   event: string,
-  data: Omit<NotifierPayload, "template">,
-  template: NotificationTemplateConfig | null,
+  data: NotifierPayload,
 ): Promise<NotificationDispatchResult> {
-  if (!template) return {ok:false,status:"skipped",reason:"Automatización desactivada o no configurada."};
-  // No se infiere consentimiento comercial de una compra ni de Push.
-  if(event==="order.review") {
-    const consent=await prisma.appSetting.findUnique({where:{key:"whatsapp.marketing.consent."+data.recipientId}});
-    const value=consent?.value as {granted?:boolean;phone?:string}|null;
-    if(value?.granted!==true||value.phone!==data.phone) return {ok:false,status:"skipped",reason:"No hay consentimiento comercial WhatsApp verificado."};
-  }
   try {
+    const template=await templateFor(event,data.fulfillmentType);
+    if(!template)return {ok:false,status:"skipped",reason:"Automatización desactivada o no configurada."};
     const order=await prisma.order.findUniqueOrThrow({where:{id:data.orderId},select:{createdAt:true,driverAssignedAt:true,driverId:true}});
     if(data.recipientKind==="DRIVER"&&order.driverId!==data.recipientId)return {ok:false,status:"skipped",reason:"La asignación ya cambió."};
-    const payload=buildWebhookPayload(event,{...data,assignmentVersion:order.driverAssignedAt?.toISOString()},template,order.createdAt);
+    const payload=buildWebhookPayload(event,{
+      ...data,
+      trackingPath:event==="order.created"||event==="order.status.OUT_FOR_DELIVERY" ? `seguimiento/${createOrderTrackingToken(data.orderId)}` : undefined,
+      driverTrackingPath:event==="order.driver_assigned" ? `repartidor/pedido/${createDriverOrderToken(data.orderId,data.recipientId)}` : undefined,
+      assignmentVersion:order.driverAssignedAt?.toISOString()
+    },template,order.createdAt);
     await deliverN8n(template,payload);
-    logInfo("N8N_NOTIFICATION_ACCEPTED","Meta aceptó la notificación.",{source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,metadata:{event}});
+    logInfo("N8N_NOTIFICATION_ACCEPTED","n8n confirmó la ejecución del webhook.",{source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,metadata:{event}});
     return {ok:true,status:"sent"};
   } catch {
     const reason="No se confirmó el envío por n8n. Revisa la ejecución antes de reenviar.";
@@ -99,7 +96,6 @@ function customerPayload(input: BaseOrderEvent) {
     recipientName: input.customerName,
     customerName: input.customerName,
     phone: input.phone,
-    trackingPath: `seguimiento/${createOrderTrackingToken(input.orderId)}`,
   };
 }
 
@@ -114,14 +110,13 @@ export async function dispatchOrderCreatedNotification(
       ...customerPayload(input),
       existingRecipientOnly: options.existingRecipientOnly === true,
     },
-    await templateFor(event, input.fulfillmentType),
   );
 }
 
 export async function dispatchOrderStatusNotification(
   input: BaseOrderEvent & { status: string; previousStatus: string },
 ): Promise<NotificationDispatchResult> {
-  if (!customerStatusShouldNotify(input.fulfillmentType, input.status)) {
+  if (input.previousStatus===input.status || !customerStatusShouldNotify(input.fulfillmentType, input.status)) {
     return {
       ok: false,
       status: "skipped",
@@ -133,7 +128,6 @@ export async function dispatchOrderStatusNotification(
   return dispatchEvent(
     event,
     { ...customerPayload(input), status: input.status, previousStatus: input.previousStatus },
-    await templateFor(event, input.fulfillmentType),
   );
 }
 
@@ -159,9 +153,7 @@ export async function dispatchDriverAssignedNotification(input: {
       recipientName: input.driverName,
       driverName: input.driverName,
       phone: input.driverPhone,
-      driverTrackingPath: `repartidor/pedido/${createDriverOrderToken(input.orderId, input.driverId)}`,
     },
-    await templateFor(event, input.fulfillmentType),
   );
 }
 
@@ -169,5 +161,5 @@ export async function dispatchReviewNotification(
   input: BaseOrderEvent,
 ): Promise<NotificationDispatchResult> {
   const event = "order.review";
-  return dispatchEvent(event, customerPayload(input), await templateFor(event, input.fulfillmentType));
+  return dispatchEvent(event, customerPayload(input));
 }
