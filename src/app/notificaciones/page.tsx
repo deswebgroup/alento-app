@@ -6,10 +6,10 @@ import WhatsAppMarketingManager from "@/components/WhatsAppMarketingManager";
 import {
   BellRing, MessageCircle, Workflow, Settings, Image as ImageIcon, Send, X,
   Link as LinkIcon, Clock, CheckCircle2, AlertCircle, Copy, Upload,
-  ShoppingBag, Pizza, Bike, Truck, MapPin, PackageCheck, Star,
+  ShoppingBag, Pizza, Bike, Truck, MapPin, PackageCheck, Star, Layers, PauseCircle,
 } from "lucide-react";
 import {
-  automationCounts, automationResult, canActivateAutomation, canTestAutomation,
+  automationCounts, automationEnabledPercent, automationResult, canActivateAutomation, canTestAutomation,
   hasAutomationChanges, webhookPath, type AutomationConfig,
 } from "@/lib/notificationUi";
 
@@ -115,6 +115,8 @@ export default function NotificationsPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const counts = automationCounts(templates);
+  const statsReady = !loading && !(error && !templates.length);
+  const enabledPercent = statsReady ? automationEnabledPercent(counts) : null;
   const dirty = selected ? hasAutomationChanges(selected, webhook, active) : false;
 
   async function reload() {
@@ -206,27 +208,61 @@ export default function NotificationsPage() {
   return <main className="w-full min-w-0 space-y-4 p-3 sm:p-4 lg:p-5">
     <NotificationAreaTabs value={area} onChange={setArea} />
     {area === "PUSH" ? <PushCampaignManager /> : area === "CAMPAIGNS" ? <WhatsAppMarketingManager /> : <>
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {[
-          { label: "Automatizaciones", value: counts.total, color: "text-neutral-900", border: "border-l-neutral-800" },
-          { label: "Activas", value: counts.active, color: "text-emerald-800", border: "border-l-emerald-600" },
-          { label: "Inactivas", value: counts.inactive, color: "text-neutral-600", border: "border-l-neutral-400" },
-        ].map(metric => <div key={metric.label} className={"min-w-0 rounded-xl border border-neutral-200 border-l-4 bg-white px-2 py-3 sm:px-4 " + metric.border}>
-          <p className="alento-ui-label break-words text-neutral-600">{metric.label}</p>
-          <p className={"alento-ui-title mt-1 tabular-nums " + metric.color}>{loading || (error && !templates.length) ? "—" : metric.value}</p>
-        </div>)}
-      </div>
       <section aria-label="Automatizaciones WhatsApp" className="space-y-2">
-        <header className="flex flex-wrap items-center justify-between gap-2 py-1">
-          <div><h2 className="alento-ui-title">Automatizaciones WhatsApp</h2><p className="alento-ui-body text-neutral-600">Gestiona los eventos de tus pedidos.</p></div>
-          <span className="alento-ui-control inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2"><Workflow size={18} className="text-red-600" />Proveedor: n8n</span>
+        <header className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-[#ffcc00]">
+                <Workflow size={24} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="alento-ui-title">Automatizaciones WhatsApp</h2>
+                <p className="alento-ui-body text-neutral-600">Gestión de eventos y envíos automáticos</p>
+              </div>
+            </div>
+            <span className="alento-ui-control inline-flex shrink-0 items-center gap-2 rounded-lg border border-neutral-200 px-3 py-1.5 text-neutral-800">
+              <Workflow size={17} className="text-red-600" aria-hidden="true" />n8n
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 border-t border-neutral-200 pt-3 sm:gap-4">
+            {[
+              { label: "Total", value: counts.total, Icon: Layers, iconClass: "bg-[#fff5cf] text-amber-800", valueClass: "text-neutral-900" },
+              { label: "Activas", value: counts.active, Icon: CheckCircle2, iconClass: "bg-emerald-50 text-emerald-700", valueClass: "text-emerald-800" },
+              { label: "Inactivas", value: counts.inactive, Icon: PauseCircle, iconClass: "bg-neutral-100 text-neutral-600", valueClass: "text-neutral-600" },
+            ].map(({ label, value, Icon, iconClass, valueClass }) => (
+              <div key={label} className="flex min-w-0 flex-col items-center gap-1 text-center sm:flex-row sm:gap-3 sm:text-left">
+                <span className={"flex h-9 w-9 shrink-0 items-center justify-center rounded-lg " + iconClass}>
+                  <Icon size={20} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <p className="alento-ui-label text-neutral-600">{label}</p>
+                  <p className={"alento-ui-title tabular-nums " + valueClass}>{statsReady ? value : "—"}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="alento-ui-label text-neutral-600">Automatizaciones habilitadas</span>
+              <span className={"alento-ui-control tabular-nums " + (enabledPercent === null ? "text-neutral-500" : "text-emerald-800")}>{enabledPercent === null ? "—" : enabledPercent + "%"}</span>
+            </div>
+            {enabledPercent === null ? (
+              <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-neutral-200" />
+            ) : (
+              <div role="progressbar" aria-label="Porcentaje de automatizaciones habilitadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={enabledPercent} className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
+                <div className="h-full rounded-full bg-emerald-600 transition-[width]" style={{ width: enabledPercent + "%" }} />
+              </div>
+            )}
+          </div>
         </header>
         {error && !selected && <p role="alert" className="alento-ui-body rounded-xl border border-red-200 bg-red-50 p-3 text-red-800">{error}</p>}
         {message && !selected && <p role="status" className="alento-ui-body rounded-xl border border-neutral-200 bg-white p-3">{message}</p>}
         {loading ? <p role="status" className="alento-ui-body rounded-xl bg-white p-4">Cargando automatizaciones…</p> : templates.length === 0 ? <p className="alento-ui-body rounded-xl bg-white p-4">{error ? "Vuelve a cargar la página para consultar las automatizaciones." : "No hay automatizaciones registradas."}</p> :
           <div className="space-y-2">
-            <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] gap-4 px-4 py-1 lg:grid">
-              <span className="alento-ui-label text-neutral-500">EVENTO / WEBHOOK</span><span className="alento-ui-label text-neutral-500">ÚLTIMO INTENTO</span><span className="alento-ui-label text-neutral-500">ESTADO Y CONFIGURACIÓN</span>
+            <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] items-center gap-4 rounded-xl bg-neutral-900 px-4 py-2.5 text-white lg:grid">
+              <span className="alento-ui-label">EVENTO / WEBHOOK</span>
+              <span className="alento-ui-label">ÚLTIMO INTENTO</span>
+              <span className="alento-ui-label min-w-[220px] text-right">ESTADO Y ACCIONES</span>
             </div>
             {templates.map(t => {
               const { description, Icon } = detail(t.id);
