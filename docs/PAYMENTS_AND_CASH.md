@@ -360,7 +360,7 @@ Protecciones:
 - un turno futuro no puede pagarse;
 - un turno ya incluido en nómina no puede pagarse otra vez;
 - descuentos de préstamos no pueden superar el bruto;
-- los préstamos descontados deben corresponder al trabajador/período validado;
+- los préstamos descontados deben corresponder al trabajador y tener saldo pendiente, independientemente del mes;
 - un turno vinculado a `PayrollPayment` queda bloqueado contra edición/eliminación desde Turnos.
 
 Reversión:
@@ -580,3 +580,6 @@ Se retiran únicamente los bloques inferiores redundantes Reinversión del perí
 
 ### Simplificación de indicadores de Caja (2026-12-05)
 Por aprobación del usuario se retira la tarjeta Inventario adquirido y su modal de Caja > Resumen. Se distribuyen las tres tarjetas restantes (consumo, nómina y gastos fijos) en columnas iguales en escritorio y apiladas en pantallas menores. Se conserva el resumen operacional, sus fórmulas y los modales restantes. La API y el reporte de adquisiciones se conservan por compatibilidad; compras y pagos siguen disponibles en Inventario y Caja > Salidas. No se alteran registros, movimientos ni descuentos de inventario. La conciliación retroactiva de especialidades sigue pendiente, fuera de este cambio visual.
+
+### Descuentos de nómina sin restricción mensual (2026-12-07)
+Caja > Salidas > Pagar turnos pendientes muestra préstamos con saldo del trabajador desde su selección, sin exigir coincidencia entre payrollMonth y meses de turnos. La API GET excluye pagados; POST valida pertenencia, saldo vigente, importe positivo y límite del bruto, sin filtro mensual. El mes original permanece en los registros y comprobantes. Se conserva selección manual, abonos parciales, salida neta, transacción, auditoría, bloqueo de Caja y reversión existente. Sin migraciones ni mutación de datos históricos. Pruebas de política añadidas; CI y validación funcional en producción pendientes. Conciliación histórica de especialidades sigue fuera de alcance.

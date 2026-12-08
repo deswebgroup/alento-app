@@ -21,6 +21,7 @@ import { orderCode } from "@/lib/orderCode";
 import { CASH_EXPENSE_CATEGORIES, isInventoryExpenseCategory } from "@/lib/cashExpenseCatalog";
 import { CASH_INCOME_CATEGORIES } from "@/lib/cashIncomeCatalog";
 import CashLoansPanel from "@/components/CashLoansPanel";
+import {pendingPayrollLoans} from "@/lib/payrollLoanPolicy";
 import CashRegisterControl from "@/components/CashRegisterControl";
 import { CashOperatingCosts } from "@/components/CashOperatingCosts";
 import type { OperatingCosts } from "@/lib/operatingCostReport";
@@ -1013,28 +1014,10 @@ export default function CashPage() {
     [payrollSelectedShiftIds, selectedPayrollWorkerShifts],
   );
 
-  const selectedPayrollLoans = useMemo(() => {
-    if (payrollWorkerId == null) return [];
-
-    const selectedMonths = new Set(
-      selectedPayrollWorkerShifts
-        .filter((shift) => payrollSelectedShiftIds.includes(shift.id))
-        .map((shift) => payrollMonthKey(shift.startsAt)),
-    );
-
-    if (selectedMonths.size === 0) return [];
-
-    return payrollLoans.filter(
-      (loan) =>
-        loan.workerId === payrollWorkerId &&
-        selectedMonths.has(loan.payrollMonth),
-    );
-  }, [
-    payrollLoans,
-    payrollSelectedShiftIds,
-    payrollWorkerId,
-    selectedPayrollWorkerShifts,
-  ]);
+  const selectedPayrollLoans = useMemo(
+    () => pendingPayrollLoans(payrollLoans,payrollWorkerId),
+    [payrollLoans,payrollWorkerId],
+  );
 
   const selectedPayrollLoanDeductionTotal = useMemo(
     () =>
@@ -4370,12 +4353,11 @@ export default function CashPage() {
 
                         {selectedPayrollLoans.length === 0 ? (
                           <div className="px-4 py-5 text-center text-[11px] font-semibold text-neutral-400">
-                            {payrollSelectedShiftIds.length === 0
-                              ? "Selecciona los turnos que vas a pagar para ver los préstamos asignados a esa nómina."
-                              : "No hay préstamos pendientes asignados al mes de los turnos seleccionados."}
+                            No hay préstamos pendientes del trabajador.
                           </div>
                         ) : (
                           <div className="space-y-2 border-t border-violet-100 p-3">
+                            <p className="alento-ui-body text-neutral-600">Todos los meses · {selectedPayrollTotal <= 0 ? "Selecciona turnos para aplicar descuentos." : "Selecciona los préstamos que deseas descontar."}</p>
                             {selectedPayrollLoans.map((loan) => {
                               const selected =
                                 payrollLoanDeductions[loan.id] != null;
@@ -4433,7 +4415,7 @@ export default function CashPage() {
                                     </span>
                                     <input
                                       inputMode="numeric"
-                                      disabled={!selected || payrollSaving}
+                                      disabled={!selected || payrollSaving || selectedPayrollTotal <= 0}
                                       value={selected ? formatDigits(String(deduction || "")) : ""}
                                       onChange={(event) =>
                                         setPayrollLoanDeduction(loan, event.target.value)

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validPayrollLoanDeduction } from "@/lib/payrollLoanPolicy";
 import { requireStaffSession } from "@/lib/auth";
 import { staffAuditActor, writeAuditLog } from "@/lib/auditLog";
 import {
@@ -144,6 +145,7 @@ export async function GET() {
         : await prisma.cashLoan.findMany({
             where: {
               historicalPaidWithoutRepayment: false,
+              status: { not: "PAID" },
               OR: [
                 { workerId: { in: workerIds } },
                 {
@@ -319,9 +321,6 @@ export async function POST(request: NextRequest) {
         (sum, shift) => sum + Number(shift.amount),
         0,
       );
-      const selectedPayrollMonths = new Set(
-        shifts.map((shift) => payrollMonthFromDate(shift.startsAt)),
-      );
 
       if (grossAmount <= 0) {
         throw new Error("INVALID_PAYROLL_TOTAL");
@@ -361,15 +360,7 @@ export async function POST(request: NextRequest) {
           0,
         );
         const outstanding = Math.max(0, principal - repaid);
-        const loanPayrollMonth =
-          loan.payrollMonth || payrollMonthFromDate(loan.issuedAt);
-
-        if (
-          loan.status === "PAID" ||
-          outstanding <= 0 ||
-          deduction.amount > outstanding ||
-          !selectedPayrollMonths.has(loanPayrollMonth)
-        ) {
+        if (!validPayrollLoanDeduction(loan.status,outstanding,deduction.amount)) {
           throw new Error("LOAN_SELECTION_CHANGED");
         }
 
