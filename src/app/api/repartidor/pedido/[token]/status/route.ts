@@ -2,6 +2,7 @@ import { inventoryOrderStatusMatches } from "@/lib/inventoryBeverage";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { readDriverOrderToken } from "@/lib/driverTracking";
+import { orderCode } from "@/lib/orderCode";
 import { dispatchOrderStatusNotification } from "@/lib/notifier";
 import { normalizeDeliveryTravelMode } from "@/lib/deliveryTravelMode";
 import { calculateDriverEarning } from "@/lib/driverCompensation";
@@ -112,6 +113,7 @@ export async function POST(
     select: {
       id: true,
       sequenceNumber: true,
+      source: true,
       status: true,
       fulfillmentType: true,
       total: true,
@@ -459,7 +461,7 @@ export async function POST(
       customerId: order.customerId,
       customerName: order.customer.name,
       phone: `${order.customer.countryCode || "+57"}${order.customer.phone}`,
-      orderCode: code,
+      orderCode: orderCode(order.sequenceNumber??order.id,order.source),
       total: Number(order.total),
       fulfillmentType: order.fulfillmentType,
       previousStatus: order.status,

@@ -428,7 +428,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
         customerId: order.customerId,
         customerName: order.customer.name,
         phone: `${order.customer.countryCode ?? "+57"}${order.customer.phone}`,
-        orderCode: code,
+        orderCode: orderCode(order.sequenceNumber??order.id,order.source),
         total: Number(order.total),
         fulfillmentType: order.fulfillmentType,
         previousStatus: current,
@@ -436,7 +436,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       });
 
       if (!notification.ok) {
-        console.warn("Notifier order status", {
+        console.warn("n8n order status webhook", {
           orderId: order.id,
           from: current,
           to: requested,

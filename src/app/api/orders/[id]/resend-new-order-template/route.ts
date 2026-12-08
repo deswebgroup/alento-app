@@ -109,7 +109,7 @@ export async function POST(
     return NextResponse.json(
       {
         error: result.reason,
-        template: "nuevo_pedido_v2",
+        template: "order_created",
         phone: currentPhone,
       },
       { status: result.status === "skipped" ? 503 : 409 },
@@ -118,7 +118,7 @@ export async function POST(
 
   return NextResponse.json({
     ok: true,
-    template: "nuevo_pedido_v2",
+    template: "order_created",
     phone: currentPhone,
     orderCode: code,
     status: result.status,

@@ -117,7 +117,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     order.sequenceNumber ?? order.id,
     order.source,
   );
-  const notification = await dispatchDriverAssignedNotification({
+  const notification = order.driverId === driver.id ? {ok:false as const,status:"skipped" as const,reason:"El repartidor ya estaba asignado."} : await dispatchDriverAssignedNotification({
     orderId: order.id,
     orderCode: displayOrderCode,
     total: Number(order.total),

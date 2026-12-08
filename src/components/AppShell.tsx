@@ -223,7 +223,6 @@ export default function AppShell({
     pathname.startsWith("/cart") ||
     pathname === "/club" ||
     pathname.startsWith("/club/") ||
-    pathname.startsWith("/integraciones/chatwoot") ||
     pathname.startsWith("/seguimiento/") ||
     pathname.startsWith("/repartidor") ||
     pathname.startsWith("/sin-acceso");
