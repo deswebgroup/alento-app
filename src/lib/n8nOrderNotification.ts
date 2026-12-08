@@ -8,7 +8,7 @@ export function orderCreatedWebhookPayload(data:OrderData,template:NotificationT
  if(!/^[1-9]\d{7,14}$/.test(digits)||(!raw.startsWith("+")&&digits.length===10)|| (digits.startsWith("57")&&digits.length!==12))throw new Error("Teléfono internacional inválido.");
  const path=data.trackingPath;
  if(!path||!/^seguimiento\/[1-9]\d*\.[A-Za-z0-9_-]+$/.test(path))throw new Error("Enlace de seguimiento inválido.");
- if(!/^\/api\/notification-images\/[1-9]\d*$/.test(template.headerImageUrl))throw new Error("Falta una imagen administrada válida.");
+ if(!/^\/api\/notification-images\/[A-Za-z0-9_-]+$/.test(template.headerImageUrl))throw new Error("Falta una imagen administrada válida.");
  const name=(data.customerName||data.recipientName).trim();
  if(!name||!data.orderCode.trim()||!template.templateName.trim()||!template.language.trim())throw new Error("Datos de plantilla incompletos.");
  return {event:"order.created",eventId:data.existingRecipientOnly?"order.created:"+data.orderId+":resend:"+randomUUID():"order.created:"+data.orderId,
@@ -17,7 +17,7 @@ export function orderCreatedWebhookPayload(data:OrderData,template:NotificationT
   total:data.total,fulfillmentType:data.fulfillmentType,templateName:template.templateName,language:template.language,category:template.category,
   imageUrl:origin+template.headerImageUrl,trackingUrl:origin+"/"+path,trackingPath:path,trackingToken:path.split("/")[1],manualResend:Boolean(data.existingRecipientOnly)};
 }
-export async function sendOrderCreatedWebhook(url:string,secret:string,payload:ReturnType<typeof orderCreatedWebhookPayload>){
+export async function sendOrderCreatedWebhook(url:string,secret:string,payload:object){
  const endpoint=new URL(url);
  if(!["https:","http:"].includes(endpoint.protocol)||endpoint.username||endpoint.password||endpoint.hash||endpoint.search||!endpoint.pathname.includes("/webhook/"))throw new Error("Webhook de producción n8n inválido.");
  if(!secret||secret.length<32)throw new Error("Secreto n8n no configurado.");

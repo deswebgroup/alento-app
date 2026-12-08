@@ -9,11 +9,12 @@ import {
 
 export async function POST(request: NextRequest) {
   const requestId = requestIdFromHeaders(request.headers);
-  const secret = process.env.NOTIFIER_SHARED_SECRET?.trim();
-  if (!secret || request.headers.get("x-alento-notifier-secret") !== secret) {
+  const secret = process.env.N8N_WEBHOOK_SECRET?.trim();
+  if (!secret || request.headers.get("x-alento-n8n-secret") !== secret) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if(process.env.N8N_AUTOMATIONS_ENABLED!=="true")return NextResponse.json({ok:true,processed:0});
   const now = new Date();
   const jobs = await prisma.notificationJob.findMany({
     where: {
@@ -107,7 +108,10 @@ export async function POST(request: NextRequest) {
         fulfillmentType: order.fulfillmentType,
       });
 
-      if (!notification.ok) throw new Error(notification.reason);
+      if (!notification.ok) {
+        await prisma.notificationJob.update({where:{id:job.id},data:{status:notification.status==="skipped"?"CANCELLED":"FAILED",lockedAt:null,lastError:notification.reason}});
+        results.push({id:job.id,ok:false,reason:notification.reason});continue;
+      }
 
       await prisma.notificationJob.update({
         where: { id: job.id },
