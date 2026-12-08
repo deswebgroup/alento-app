@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     const templates = await getNotificationTemplates();
     const current = templates.find((template) => template.id === templateId);
-    if (!current) {
+    if (!current || current.requiresImage === false) {
       return NextResponse.json({ error: "Plantilla no encontrada." }, { status: 404 });
     }
 
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     });
 
     const url = `/api/notification-images/${record.id}`;
-    const previousUrl = current.headerImageUrl;
+
 
     // Al cargar la imagen la notificación queda disponible, pero sigue apagada
     // hasta que el usuario active explícitamente el switch.
@@ -85,11 +85,7 @@ export async function POST(request: NextRequest) {
       throw error;
     }
 
-    const oldInternalId = previousUrl.match(/\/api\/notification-images\/([^/?#]+)/)?.[1];
-    if (oldInternalId && oldInternalId !== record.id) {
-      await prisma.notificationImage.delete({ where: { id: oldInternalId } }).catch(() => undefined);
-    }
-
+    // Retain prior images for messages already accepted by Meta.
     return NextResponse.json(
       {
         ok: true,

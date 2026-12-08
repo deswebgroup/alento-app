@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { orderCode } from "@/lib/orderCode";
 import { dispatchReviewNotification } from "@/lib/notifier";
 import {
   logInfo,
@@ -9,8 +11,9 @@ import {
 
 export async function POST(request: NextRequest) {
   const requestId = requestIdFromHeaders(request.headers);
-  const secret = process.env.NOTIFIER_SHARED_SECRET?.trim();
-  if (!secret || request.headers.get("x-alento-notifier-secret") !== secret) {
+  const secret = process.env.N8N_WEBHOOK_SECRET?.trim()||"";
+  const provided=request.headers.get("x-alento-n8n-secret")||"";
+  if (secret.length<32 || Buffer.byteLength(secret)!==Buffer.byteLength(provided) || !timingSafeEqual(Buffer.from(secret),Buffer.from(provided))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -34,6 +37,8 @@ export async function POST(request: NextRequest) {
           sequenceNumber: true,
           fulfillmentType: true,
           total: true,
+          status: true,
+          source: true,
           customerId: true,
           customer: {
             select: {
@@ -70,6 +75,7 @@ export async function POST(request: NextRequest) {
       }
 
       const order = job.order;
+      if (order.status !== "COMPLETED") { await prisma.notificationJob.update({where:{id:job.id},data:{status:"CANCELLED",lockedAt:null,lastError:"Pedido no finalizado."}}); continue; }
       if (!order.customerId || !order.customer?.phone) {
         throw new Error("El pedido no tiene cliente con teléfono.");
       }
@@ -102,11 +108,12 @@ export async function POST(request: NextRequest) {
         customerId: order.customerId,
         customerName: order.customer.name,
         phone: `${order.customer.countryCode || "+57"}${order.customer.phone}`,
-        orderCode: `POS-${String(order.sequenceNumber ?? order.id).padStart(4, "0")}`,
+        orderCode: orderCode(order.sequenceNumber ?? order.id,order.source),
         total: Number(order.total),
         fulfillmentType: order.fulfillmentType,
       });
 
+      if (!notification.ok && notification.status==="skipped") { await prisma.notificationJob.update({where:{id:job.id},data:{status:"CANCELLED",lockedAt:null,lastError:notification.reason}}); results.push({id:job.id,ok:false,reason:notification.reason}); continue; }
       if (!notification.ok) throw new Error(notification.reason);
 
       await prisma.notificationJob.update({
@@ -142,20 +149,17 @@ export async function POST(request: NextRequest) {
         where: { id: job.id },
         data: {
           attempts,
-          status: attempts >= 5 ? "FAILED" : "PENDING",
-          runAt: attempts >= 5 ? job.runAt : new Date(Date.now() + 5 * 60_000),
+          status: "FAILED",
+          runAt: job.runAt,
           lockedAt: null,
           lastError: reason.slice(0, 1000),
         },
       });
 
       await reportOperationalIncident({
-        level: attempts >= 5 ? "ERROR" : "WARNING",
+        level: "ERROR",
         category: "JOBS",
-        code:
-          attempts >= 5
-            ? "NOTIFICATION_JOB_EXHAUSTED"
-            : "NOTIFICATION_JOB_RETRY",
+        code: "NOTIFICATION_JOB_EXHAUSTED",
         message: reason,
         requestId,
         source: "api/internal/notification-jobs/run",

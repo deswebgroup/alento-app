@@ -302,7 +302,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
           });
 
           if (previousValidOrders === 0) {
-            const delayMinutes = reviewTemplate.delayMinutes ?? 60;
+            const delayMinutes = 60;
             await tx.notificationJob.upsert({
               where: { kind_orderId: { kind: "GOOGLE_REVIEW", orderId: order.id } },
               create: {
@@ -311,14 +311,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
                 runAt: new Date(Date.now() + delayMinutes * 60_000),
                 status: "PENDING",
               },
-              update: {
-                runAt: new Date(Date.now() + delayMinutes * 60_000),
-                status: "PENDING",
-                attempts: 0,
-                lastError: null,
-                sentAt: null,
-                lockedAt: null,
-              },
+              update: {},
             });
           }
         }
