@@ -1,5 +1,7 @@
 # Instalación, infraestructura y recuperación de Alentó App
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Última actualización documental: 2026-11-29.
 Alcance: instalación reproducible de la aplicación principal y mapa de dependencias externas conocidas. Este documento describe lo comprobado en el repositorio; no sustituye secretos, acceso a proveedores ni validación en EasyPanel.
 
@@ -10,7 +12,7 @@ Proyecto EasyPanel principal: `app_alento`.
 Servicios visibles en el proyecto (confirmados por el usuario):
 - `alento-app`: aplicación web/PWA.
 - `alento-db`: PostgreSQL.
-- `alento-notifier`: servicio independiente de notificaciones.
+- `n8n`: automatizaciones WhatsApp; respaldar su configuración y credenciales de forma independiente. No reinstalar notifier.
 
 Aplicación:
 - Repositorio oficial: `alentopizza/alento-app`, rama `main` (visibilidad pública constatada en GitHub; no almacenar secretos).
@@ -54,10 +56,7 @@ El archivo de referencia completo y versionado es `.env.example`. Los valores re
 | `AUTH_BOOTSTRAP_KEY` | Clave temporal fuerte para crear el primer ADMIN cuando no existe ningún usuario. Después del bootstrap, retirarla/rotarla según el flujo de autenticación vigente; no compartirla. |
 | `MAKE_WHATSAPP_OTP_WEBHOOK_URL` | Webhook privado de Make que entrega OTP de clientes por WhatsApp. Opcional para núcleo; sin él, login OTP no funcionará. La configuración Meta/WhatsApp reside en Make, no en este repo. |
 | `CUSTOMER_CREATED_WEBHOOK_URL` | Webhook privado de Make para sincronizar clientes nuevos con Google Contacts. Opcional. |
-| `CHATWOOT_DASHBOARD_KEY` | Clave compartida para autenticar la Dashboard App de Chatwoot contra la API de Alentó. Debe ser idéntica en la configuración de la app de Chatwoot y en EasyPanel. |
-| `NOTIFIER_WEBHOOK_URL` | URL interna/privada del endpoint de eventos del microservicio notifier. En el ejemplo de entorno termina en `/events`. Usar hostname de red privada EasyPanel cuando ambos servicios compartan proyecto/red; confirmar URL/puerto reales en el servicio notifier. |
-| `NOTIFIER_SHARED_SECRET` | Secreto compartido entre Alentó App y notifier. La app envía header `x-alento-notifier-secret`. El notifier debe validar el mismo secreto. Generar un valor aleatorio fuerte y configurarlo en ambos lados. |
-| `ORDER_TRACKING_SECRET` | Secreto independiente para firmar tokens/enlaces públicos de seguimiento. Generar aleatorio fuerte (mínimo 32 caracteres). No reutilizar AUTH_SESSION_SECRET ni NOTIFIER_SHARED_SECRET. |
+| `ORDER_TRACKING_SECRET` | Secreto independiente para firmar tokens/enlaces públicos de seguimiento. Generar aleatorio fuerte (mínimo 32 caracteres). No reutilizar AUTH_SESSION_SECRET ni N8N_WEBHOOK_SECRET. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | Clave Google Maps para navegador. Restringir por HTTP referrer al dominio público real y habilitar solo APIs necesarias para la UI. Es pública por diseño; nunca usarla para operaciones server-side privadas. |
 | `GOOGLE_MAPS_SERVER_API_KEY` | Clave privada de servidor para Routes/Geocoding. Restringir por APIs y, si es viable en el proveedor, por IP de salida del servidor. Nunca usar prefijo NEXT_PUBLIC ni exponer en cliente. |
 | `WEB_PUSH_VAPID_SUBJECT` | Identidad/contacto VAPID; ejemplo `mailto:admin@alentopizza.com`. |
@@ -66,12 +65,11 @@ El archivo de referencia completo y versionado es `.env.example`. Los valores re
 
 ### Generación de secretos y claves
 
-- Secretos genéricos: generar con un generador criptográfico del sistema, por ejemplo `openssl rand -base64 48`. Generar un valor distinto para sesión, bootstrap, seguimiento y notifier.
+- Secretos genéricos: generar con un generador criptográfico del sistema, por ejemplo `openssl rand -base64 48`. Generar un valor distinto para sesión, bootstrap, seguimiento y n8n.
 - VAPID: desde el repositorio ejecutar `npm run push:keys` (equivale a `web-push generate-vapid-keys`). Copiar public/private en sus variables correspondientes y conservarlas en un gestor seguro.
 - No generar claves VAPID nuevas en cada redeploy. Si se cambia el par, las suscripciones existentes pueden dejar de recibir Push y los usuarios tendrán que volver a suscribirse.
 - Google Maps: crear claves en Google Cloud Console, habilitar APIs que el código use, configurar facturación/cuotas y restricciones distintas para navegador y servidor.
 - Make: crear/duplicar los escenarios de OTP y alta de clientes; copiar las URLs webhook de cada escenario a EasyPanel. Las credenciales de Meta y Google Contacts se configuran dentro de Make.
-- Chatwoot: crear una clave aleatoria para Dashboard App y compartirla únicamente entre Chatwoot y `CHATWOOT_DASHBOARD_KEY`.
 
 ### Variables opcionales para desarrollo
 
@@ -187,112 +185,20 @@ Instalación:
 
 Las campañas pueden dirigir a aplicación, sección, web o ningún destino. Las imágenes de campañas se almacenan en PostgreSQL (`NotificationImage`). Las notificaciones de estado de pedido generan tracking firmado.
 
-## 8. Notifier / WhatsApp / Meta
+## 8. Automatizaciones WhatsApp: n8n / Meta
 
-Integración de Alentó App:
-- Cliente HTTP: `src/lib/notifier.ts`.
-- Plantillas: `src/lib/notificationTemplates.ts`, persistidas en `AppSetting` bajo `notification_templates`.
-- Endpoint interno de jobs: `POST /api/internal/notification-jobs/run`.
-- Autenticación de eventos: header `x-alento-notifier-secret`.
-- Variables: `NOTIFIER_WEBHOOK_URL`, `NOTIFIER_SHARED_SECRET`.
-- Make OTP: `MAKE_WHATSAPP_OTP_WEBHOOK_URL`.
-- Jobs de reseñas Google: tabla `NotificationJob`; el endpoint requiere el mismo secreto compartido, procesa hasta 10 jobs por ejecución, reintenta con límite de 5 y usa lock para evitar concurrencia.
+- Aplicación: src/lib/notifier.ts (nombre histórico, despachador activo), src/lib/n8nDispatch.ts, src/lib/n8nOrderNotification.ts y src/lib/notificationTemplates.ts.
+- Configuración: N8N_WEBHOOK_SECRET (mínimo 32 caracteres), N8N_ALLOWED_ORIGIN opcional. URL de producción HTTPS por evento, guardada en AppSetting desde /notificaciones.
+- Autenticación: header x-alento-n8n-secret; credenciales Meta y plantillas administradas en n8n, no en Alentó.
+- n8n responde HTTP 2xx con JSON {ok:true}; aceptación no confirma entrega. Sin fallback Chatwoot ni reintentos ambiguos.
+- Reseñas: NotificationJob en PostgreSQL, programador interno desde instrumentation.register, cada minuto, primera compra finalizada +60 minutos; no restaurar endpoint externo ni crear scheduler n8n.
+- OTP por Make y contactos conservan sus webhooks; Push PWA conserva VAPID.
 
-La app envía POST JSON al webhook notifier con evento y datos de destinatario/plantilla; timeout HTTP 10 segundos. Eventos implementados incluyen pedido creado, estados seleccionados, repartidor asignado y reseña. Si el notifier no está configurado o falla, la app registra estado/incidente; el núcleo de pedidos no debe quedar bloqueado por la integración.
+Inventariar y respaldar workflows, credenciales cifradas, clave de cifrado, persistencia y configuración real de n8n. No exportar secretos a Git. Restaurar en entorno aislado, evitar envíos reales y validar las siete automatizaciones según DEPLOYMENT.md.
 
-IMPORTANTE: `alento-notifier` SÍ vive dentro del mismo repositorio `alentopizza/alento-app`, en `services/notifier/`. No es un repositorio Git separado. La captura de EasyPanel confirma que el servicio apunta a:
-- repositorio: `alentopizza/alento-app`;
-- rama: `main`;
-- ruta de compilación: `/services/notifier`;
-- builder: Nixpacks 1.41.0;
-- comando de inicio configurado: `npm start`.
+## 9. Chatwoot independiente
 
-Código verificado:
-- `services/notifier/package.json`: paquete privado ESM `alento-notifier`, versión 1.0.0, script `start: node server.mjs`, Node >=20.
-- `services/notifier/server.mjs`: servidor HTTP nativo de Node; no usa framework externo ni base de datos propia.
-- `services/notifier/README.md`: documentación de endpoints y variables.
-
-### Variables propias del servicio alento-notifier
-
-Configurar en EasyPanel → `app_alento` → `alento-notifier` → Entorno. Los valores secretos no deben copiarse a Git:
-
-| Variable | Uso |
-|---|---|
-| `PORT` | Puerto HTTP interno. El código usa 3000 por defecto. Configurar el puerto de servicio en EasyPanel como 3000. |
-| `NOTIFIER_SHARED_SECRET` | Secreto compartido con `alento-app`; debe coincidir exactamente con `NOTIFIER_SHARED_SECRET` de la aplicación. Se valida en `POST /events` y para consultar los jobs internos. |
-| `CHATWOOT_BASE_URL` | URL base de Chatwoot, actualmente `https://chat.operadoranordecolombia.com`. |
-| `CHATWOOT_ACCOUNT_ID` | ID numérico de la cuenta Chatwoot; README actual documenta `1`. Verificar en la instancia real. |
-| `CHATWOOT_WHATSAPP_INBOX_ID` | ID del inbox de WhatsApp de Chatwoot; README actual documenta `13`. Verificar en la instancia real. |
-| `CHATWOOT_API_ACCESS_TOKEN` | Token API de Chatwoot con permisos para buscar/crear contactos, consultar conversaciones/plantillas y enviar mensajes. Secreto. |
-| `ALENTO_APP_BASE_URL` | URL pública de Alentó, actualmente `https://alentopizza.com`. Se usa para invocar jobs programados y convertir rutas de imágenes administradas por Alentó en URLs públicas. |
-
-No requiere `DATABASE_URL`, Redis ni almacenamiento persistente propio. Plantillas, variables, imágenes y reglas se administran desde Alentó App y se envían en cada evento; el notifier consulta las definiciones aprobadas de plantillas en Chatwoot y mantiene una caché en memoria de 5 minutos.
-
-### Variables adicionales observadas en el entorno EasyPanel
-
-En la captura del entorno productivo también aparecen estas variables:
-
-| Variable | Valor/configuración observada | Estado según el código actual |
-|---|---|---|
-| `CHATWOOT_ORDER_CREATED_TEMPLATE_NAME` | `nuevo_pedido_v2` | No se lee en `services/notifier/server.mjs`. |
-| `CHATWOOT_ORDER_CREATED_TEMPLATE_LANGUAGE` | `es` | No se lee en `services/notifier/server.mjs`. |
-| `CHATWOOT_ORDER_CREATED_TEMPLATE_CATEGORY` | `MARKETING` | No se lee en `services/notifier/server.mjs`. |
-| `CHATWOOT_ORDER_CREATED_TEMPLATE_HEADER_IMAGE_URL` | URL de imagen alojada en Google Cloud Storage | No se lee en `services/notifier/server.mjs`. |
-
-**Importante para una reinstalación:** estas cuatro variables están presentes en el entorno actual de EasyPanel, pero la versión del código inspeccionada no las consume. El flujo vigente recibe la plantilla, idioma, categoría, variables e imagen dentro del payload que envía Alentó App; la definición se administra en el módulo Notificaciones y se valida contra la plantilla sincronizada en Chatwoot. Por tanto, no depender de estas cuatro variables para reconstruir el servicio ni asumir que cambiar sus valores modifica el envío actual.
-
-Se documentan aquí para conservar el inventario fiel del entorno productivo y facilitar una futura limpieza controlada. No eliminarlas de producción hasta comprobar en una prueba controlada que ningún flujo externo o versión desplegada las necesita. Los valores secretos siguen siendo exclusivamente los tokens y secretos; la URL de imagen no es una credencial, aunque conviene mantenerla administrada desde la configuración oficial de la app.
-
-### Endpoints y comportamiento
-
-- `GET /health`: responde JSON con `ok`, `service: alento-notifier` y si está habilitado el polling de jobs.
-- `POST /events`: recibe evento JSON de Alentó; exige header `x-alento-notifier-secret`. Valida que exista `event` y `data.template`, resuelve contacto y conversación en el inbox configurado y envía la plantilla WhatsApp por API de Chatwoot.
-- Escucha en `0.0.0.0:PORT`.
-- La app principal usa `NOTIFIER_WEBHOOK_URL` apuntando a este servicio, normalmente `http://<hostname-privado-del-servicio>:3000/events`. La URL exacta debe copiarse de la red privada/hostname asignado por EasyPanel; no inventar el hostname.
-- La app deriva el health probe reemplazando `/events` por `/health`.
-
-### Scheduler de reseñas y trabajos programados
-
-El propio proceso notifier ejecuta el scheduler, no hace falta un cron externo adicional:
-- espera 15 segundos después de iniciar;
-- luego hace polling cada 60 segundos;
-- llama `POST {ALENTO_APP_BASE_URL}/api/internal/notification-jobs/run`;
-- incluye `x-alento-notifier-secret`;
-- evita polling simultáneo dentro del mismo proceso.
-La app consulta hasta 10 trabajos pendientes por ejecución, aplica locks y reintentos hasta 5 veces. El job de reseña usa la configuración de plantilla persistida en Alentó App.
-
-### Instalación en una VPS nueva
-
-1. Crear servicio APP en EasyPanel dentro del proyecto y red privada de Alentó.
-2. Fuente GitHub: `alentopizza/alento-app`, rama `main`.
-3. Ruta de compilación: `/services/notifier`.
-4. Builder: Nixpacks, versión 1.41.0 (según la configuración productiva mostrada).
-5. Comando de instalación y build: dejar vacíos; `package.json` no declara dependencias ni scripts de build.
-6. Comando de inicio: `npm start`.
-7. Configurar `PORT=3000` y el resto de variables descritas arriba.
-8. Configurar el puerto interno/target 3000 en EasyPanel y permitir tráfico privado desde `alento-app`.
-9. En `alento-app`, configurar `NOTIFIER_WEBHOOK_URL=http://app_alento_alento-notifier:3000/events` (hostname privado validado en la nueva VPS; verificar si cambia el proyecto) y el mismo `NOTIFIER_SHARED_SECRET`.
-10. En Chatwoot, generar/copiar un API access token válido y confirmar Account ID e Inbox ID de WhatsApp.
-11. Deploy del notifier; revisar logs para `Alento notifier listening on :3000` y `Scheduled notification polling enabled`.
-12. Probar `GET /health` desde la red privada y desde el health check de la app.
-13. Probar un evento controlado desde el módulo Notificaciones de Alentó App con plantilla WhatsApp aprobada y destinatario de prueba.
-14. Validar contacto/conversación/mensaje en Chatwoot y confirmar entrega en WhatsApp.
-15. Confirmar en `/salud-sistema` que WhatsApp / Notifier está operativo.
-
-No agregar volúmenes ni base de datos al notifier salvo que una versión futura del código los requiera.
-
-## 9. Chatwoot — integración Dashboard App
-
-La app Alentó contiene:
-- Página: `/integraciones/chatwoot`.
-- API: `GET /api/integrations/chatwoot/customer?phone=...`.
-- Autenticación: header `x-alento-chatwoot-key`, comparado en tiempo constante con `CHATWOOT_DASHBOARD_KEY`.
-- Origen Chatwoot codificado en la página: `https://chat.operadoranordecolombia.com`.
-- Mensaje postMessage esperado: `chatwoot-dashboard-app:fetch-info` y evento `appContext`.
-
-La Dashboard App muestra datos del cliente, señal comercial, puntos Club, métricas, dirección/ruta y compras recientes. La clave compartida debe configurarse en EasyPanel y en el Dashboard App de Chatwoot. Restringir CORS/origen y permisos conforme a la implementación; nunca colocar la clave en URL ni en código público.
-
-La instalación Chatwoot es un servicio externo independiente de `alento-app`. El repositorio accesible `alentopizza/chatwoot` contiene documentación de una plataforma Norde CX y no constituye evidencia suficiente para reconstruir la instancia Chatwoot de Alentó. La URL productiva observada en el código es `https://chat.operadoranordecolombia.com`; no se han verificado aquí sus servicios EasyPanel, versiones, variables, volúmenes, base Chatwoot ni Redis. Para migrar Chatwoot se requiere inventario de su stack real: Chatwoot web, Sidekiq, PostgreSQL, Redis, storage `/app/storage`, dominio/SMTP, claves secretas, credenciales Meta/WhatsApp, Facebook e Instagram, y backups de DB + almacenamiento. No reutilizar ni confundir la DB `alento` con la DB interna de Chatwoot.
+La Dashboard App y API antiguas fueron retiradas. No reinstalar ni configurar variables Chatwoot en Alentó App. El servicio externo, conversaciones, datos y credenciales independientes quedan fuera de esta retirada. El visor web POS permanece independiente.
 
 ## 10. Google Maps
 
@@ -305,35 +211,24 @@ El checkout y domicilio usan Google Places/Routes. Las dos claves cumplen funcio
 - [ ] Restore de backup probado en DB temporal antes de recuperar producción.
 - [ ] `DATABASE_URL` validada sin publicar credenciales.
 - [ ] Variables requeridas y opcionales revisadas en EasyPanel.
-- [ ] Secrets nuevos generados; secretos de tracking/sesión/notifier independientes.
+- [ ] Secretos de tracking/sesión/n8n independientes; conservar los necesarios para continuidad.
 - [ ] Dominio, HTTPS, puerto 3000 y `/api/health`.
 - [ ] Prisma migrations aplicadas y status correcto.
 - [ ] Login ADMIN, roles y permisos.
 - [ ] POS, pedido WEB, Cocina, Caja y seguimiento.
 - [ ] Google Maps Places/Routes.
 - [ ] VAPID estable y Push Staff/Cliente.
-- [ ] Notifier / WhatsApp / Make probado; health notifier.
-- [ ] Chatwoot Dashboard App y clave compartida.
+- [ ] n8n / WhatsApp / Make probado; validar entregas autorizadas, reseña programada, Salud del sistema y logs.
 - [ ] Backups horario/diario en Google Drive con restore mensual.
 - [ ] Logs, `/salud-sistema` y alertas sin errores críticos.
 
 ## 12. Datos externos que deben inventariarse antes de la migración
 
-La configuración actual de Alentó Notifier sí está documentada en este repositorio y en `services/notifier/README.md`, incluida su ruta de monorepo, variables conocidas, puerto, endpoints y polling. La captura de EasyPanel confirma Nixpacks 1.41.0, rama `main`, ruta `/services/notifier` y `npm start`.
-
-Siguen requiriendo inspección directa del servicio/proveedor actual:
-- topología exacta de Chatwoot (servicios, versiones, DB, Redis si aplica, volúmenes/adjuntos, variables, SMTP, storage y procedimiento de backup/restauración);
-- export seguro del único escenario Make y confirmación del contrato JSON/headers que recibe;
-- restricciones, APIs y proyecto Google Cloud de Maps;
-- credenciales OAuth del proveedor Google Drive en EasyPanel;
-- hostname/usuario reales de PostgreSQL y hostnames privados que asigne EasyPanel en la nueva VPS;
-- inventario final de dominios, DNS, SSL, volúmenes y recursos de los servicios actuales.
-
-WhatsApp/Meta y las plantillas permanecen dentro de la instancia Chatwoot que se migra; no se debe crear una integración nueva. Make conserva el escenario y webhook actuales; solo se valida que el nuevo emisor mantenga el mismo contrato.
+Inventariar configuración real de n8n: workflows publicados, credenciales, persistencia, clave de cifrado, dominios, backups y restore. Mantener Make, Google Contacts y Google Maps independientes; verificar credenciales, contratos y límites. Inventariar PostgreSQL, hostnames privados, OAuth de backups, DNS, TLS y recursos. Chatwoot solo requiere inventario si se decide migrar esa plataforma independiente. No reinstalar notifier.
 
 No declarar una instalación 100% replicable hasta completar esos inventarios y ejecutar una restauración integral de prueba.
 
-## 13. Instalación oficial desde 2026-11-29
+## 13. Registro histórico de instalación del 2026-11-29 (no ejecutar como guía vigente)
 
 Se conservaron repositorio, rama, dominios, Chatwoot, WhatsApp, Make y las claves originales necesarias para continuidad. Solo se trasladaron los tres servicios de Alentó. Para una instalación nueva: crear PostgreSQL compatible y servicio APP desde raíz del repo (Nixpacks; Node 22; install `npm ci`, build `npm run build`, start `npm run start`); restaurar únicamente en destino autorizado y mantener app/notifier detenidos durante el restore. Usar dominio temporal y evitar efectos externos reales mientras el origen escribe. Para migración definitiva congelar escrituras en origen, conservar copia de seguridad final y comprobar datos antes de activar la nueva producción.
 

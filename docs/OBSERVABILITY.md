@@ -1,5 +1,7 @@
 # Observabilidad de producción — Alentó App
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Última actualización: **2026-10-27**.
 
 Estado: **IMPLEMENTADO Y VALIDADO EN PRODUCCIÓN — hardening #9 COMPLETADO**.
@@ -114,7 +116,7 @@ Muestra:
 
 - estado general;
 - PostgreSQL y latencia;
-- WhatsApp / Notifier;
+- WhatsApp / n8n (configuración local, no disponibilidad remota);
 - Web Push;
 - Google Maps server-side;
 - trabajos programados;
@@ -155,14 +157,9 @@ Sirve para validar request ID, persistencia, UI y resolución extremo a extremo.
 - enviados en 24 h;
 - job pendiente más antiguo.
 
-### WhatsApp / Notifier
+### WhatsApp / n8n
 
-- fallos HTTP;
-- servicio no accesible;
-- health remoto derivado de `NOTIFIER_WEBHOOK_URL` cambiando `/events` por `/health`;
-- timeout corto para no bloquear el panel.
-
-Si no está configurado se muestra como **No configurado** y no rompe el núcleo.
+Salud del sistema verifica automatizaciones activas, longitud del secreto y URL autorizada con el mismo validador del despachador. Sin activas: No configurado; secreto o URL activa inválida: Revisar; configuración válida: Configurado. No ejecuta webhooks, no expone secretos y no afirma conectividad ni entrega. Errores reales del despachador se registran mediante observabilidad existente; se conservan etiquetas de incidentes históricos. La respuesta mantiene checks.notifier e integrations.notifierConfigured por compatibilidad, sin el servicio legacy.
 
 ### Web Push
 

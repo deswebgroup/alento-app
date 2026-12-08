@@ -1,5 +1,7 @@
 # Backups y restauración verificada
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Última actualización: **2026-11-29**.
 
 Estado: **IMPLEMENTADO Y RESTAURACIÓN VERIFICADA — hardening #5 COMPLETADO**.

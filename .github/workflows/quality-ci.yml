@@ -42,7 +42,7 @@ jobs:
       AUTH_SESSION_SECRET: ci-only-auth-session-secret-00000000000000000000000000000000
       AUTH_BOOTSTRAP_KEY: ci-only-bootstrap-key
       ORDER_TRACKING_SECRET: ci-only-order-tracking-secret-000000000000000000000000000000
-      NOTIFIER_SHARED_SECRET: ci-only-notifier-secret
+      N8N_WEBHOOK_SECRET: ci-only-n8n-secret-00000000000000000000000000000000
 
     steps:
       - name: Checkout

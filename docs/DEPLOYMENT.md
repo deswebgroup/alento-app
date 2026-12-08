@@ -1,5 +1,7 @@
 # Despliegue y Prisma
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Este proyecto se despliega en EasyPanel desde la rama `main` del repositorio `alentopizza/alento-app`.
 
 ## Servicio
@@ -199,18 +201,14 @@ CUSTOMER_CREATED_WEBHOOK_URL=<webhook privado de Make>
 
 El webhook real debe configurarse en EasyPanel y nunca guardarse en Git.
 
-Para notificaciones operativas opcionales:
+Para automatizaciones WhatsApp mediante n8n:
 
 ```text
-NOTIFIER_WEBHOOK_URL=http://app_alento_alento-notifier:3000/events
-NOTIFIER_SHARED_SECRET=...
+N8N_WEBHOOK_SECRET=<secreto aleatorio de al menos 32 caracteres>
+N8N_ALLOWED_ORIGIN=<origen HTTPS autorizado, opcional>
 ```
 
-Para el Dashboard App exclusivo de Chatwoot:
-
-```text
-CHATWOOT_DASHBOARD_KEY=...
-```
+El origen predeterminado está definido en src/lib/n8nOrderNotification.ts. Configurar siete URL desde /notificaciones y el mismo secreto en n8n. No configurar las antiguas variables de notifier/Chatwoot ni las del piloto N8N_ORDER_CREATED_*. OTP y sincronización de clientes conservan sus webhooks independientes.
 
 Estas integraciones están delimitadas en `docs/ALENTO_EXCLUSIVE_MODULES.md`.
 
@@ -467,3 +465,7 @@ PR #23, rama feat/n8n-whatsapp-automations, cambios funcionales 7c03bc6 y c9798a
 
 ### Reseñas: programador interno de Alentó — 2026-12-08
 Corrección PR #23 (commit f0e154f): Quality CI #461 aprobó Prisma, migraciones, lint y TypeScript; falló una prueba por simulación de observabilidad restaurada a undefined, se corrigió reconfigurando el mock en beforeEach sin eliminar pruebas. El cierre COMPLETED de una primera compra válida crea un NotificationJob único con runAt = updatedAt del cierre + 60 minutos. El servidor Node de Alentó inicia reviewScheduler desde instrumentation.register en producción (no durante build ni desarrollo), consulta cada minuto la cola PostgreSQL y llama directamente al webhook de reseñas cuando vence. No depende de tráfico de usuarios, del servicio notifier ni de un Schedule Trigger/Wait en n8n. Una sola ejecución local simultánea; reclamo atómico en PostgreSQL entre réplicas; los registros sobreviven a reinicios. Se revalida pedido finalizado, primera compra, teléfono y automatización activa; si el cliente ya tiene otra compra se omite. No se reintenta un resultado incierto. Se preservan los trabajos pendientes mientras no exista URL configurada o secreto n8n; una vez configurada la URL, el switch desactivado omite los trabajos vencidos. Revisar trabajos históricos antes de activar: no se crea retroactivamente una cola de pedidos anteriores. El endpoint externo /api/internal/notification-jobs/run se retira; no crear un octavo flujo n8n. El antiguo servicio notifier ya no puede iniciar el procesador por HTTP; su eliminación física se hará por separado con autorización. Se mantiene Push PWA, OTP y demás integraciones independientes. Requiere servidor Node persistente (actual next start de EasyPanel), N8N_WEBHOOK_SECRET existente y webhook de reseña guardado. Pruebas unitarias nuevas: vencimiento, reclamo único, compra recurrente, pedido no finalizado, desactivación, fallo y ciclo sin configuración. Verificar CI nueva y prueba real de primera compra después de 60 minutos con servicio desplegado; sin pruebas productivas, fusión ni despliegue realizados.
+
+### Retirada del notifier legacy — 2026-12-08
+
+Ver HANDOFF.md para autorización, corte, pruebas y reversión. No desplegar el servicio legacy desde nuevo main. Alento-app mantiene arranque normal, sin migraciones nuevas. No eliminar servicio hasta validar entrega de siete eventos, reseña y ausencia de otros consumidores.

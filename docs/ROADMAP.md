@@ -1,5 +1,7 @@
 # Roadmap de implementación
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 ### Continuidad operativa — 2026-11-29
 
 Nueva instalación operativa; mantener `main` como fuente oficial. Prioridad inmediata: verificar automatización y restore independiente de backups, Make, ejecución real de jobs posteriores al corte, y confirmar origen sin escrituras/polling. Luego continuar validación final de devoluciones y canje Club según prioridades existentes. No se considera pendiente reinstalar Chatwoot ni migrar el repositorio. Ver `docs/MASTER_MIGRATION_GUIDE.md`.
@@ -265,3 +267,7 @@ Etapa de preparaciones internas: ADN, salsa y masa vinculadas a inventario, sin 
 ## Recetas comerciales de pizza (2026-12-02)
 Configuración ADMIN en Inventario > Recetas y costos > Especialidades: bases por tamaño, especialidades, adicionales y bordes, avance por tamaño, selector de insumos, cantidades en unidad base, condición por canal y etapa producción/empaque. Usa IDs del catálogo. Las masas se vinculan por diámetros oficiales 20/27/36/41 CM a las salidas de DOUGH; se requiere 1 masa correcta para confirmar la base. No se inventan cantidades. Queso, salsa y empaques se seleccionan manualmente. Especialidad hereda base y agrega ingredientes o sustituye cantidades heredadas (0 excluye), sin sustituir masa. Adicional y borde registran consumos incrementales, incluso cero con confirmación explícita. Cambiar base vuelve a borrador las especialidades confirmadas. Guardar y confirmar son exclusivamente administrativos.
 GET/POST /api/inventario/recetas-pizza: SAVE y ESTIMATE. Control de revisión y bloqueos, unidad/categoría protegidas por vínculo, auditoría, costo promedio vigente por canal calculado en servidor. Costo pendiente si faltan datos. No modifica saldos, movimientos, pedidos, precios ni Caja. No activa descuentos ni reservas. Bebidas conservan comportamiento vigente. Mitades, combos, Arma Tu Pizza, consumo real por estado, mermas y costos históricos requieren fase posterior aprobada. Migración aditiva 20261202040000_inventory_pizza_recipes, sin backfill ni variables nuevas. Validar lint, typecheck, test, build, migración, permisos, concurrencia, condiciones, costos y responsive antes de desplegar. Ver docs/INVENTORY.md.
+
+### Continuidad 2026-12-08
+
+Retirada legacy autorizada; corte EasyPanel y validación real de siete eventos/reseña pendientes. Ver HANDOFF.md.

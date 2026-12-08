@@ -1,8 +1,10 @@
 # Arquitectura de Alentó App
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Producción desde 2026-11-29: nueva VPS, mismo repositorio oficial `alentopizza/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18, app y notifier en red privada. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
 
-Flujo productivo: navegador HTTPS → Traefik → alento-app HTTP :3000 → PostgreSQL 18 (:5432) y Notifier HTTP privado (`http://app_alento_alento-notifier:3000/events`) → Chatwoot externo → WhatsApp. Notifier consulta trabajos programados mediante el dominio oficial. EasyPanel respalda PostgreSQL en Google Drive; no hay base propia del notifier. CI usa PostgreSQL 16 efímero.
+Flujo vigente en código: navegador HTTPS → Traefik → alento-app HTTP :3000 → PostgreSQL 18 (:5432); eventos WhatsApp: alento-app → n8n HTTPS autenticado → Meta/WhatsApp. reviewScheduler procesa la cola de reseñas en PostgreSQL. EasyPanel respalda PostgreSQL en Google Drive; CI usa PostgreSQL 16 efímero. Retirada física del notifier pendiente.
 
 Este documento describe la arquitectura actual y las decisiones que deben respetarse al continuar el desarrollo.
 

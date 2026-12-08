@@ -1,5 +1,7 @@
 # Guía maestra de migración y reconstrucción de Alentó Pizza
 
+> **Vigencia 2026-12-08:** Registro histórico del traslado del 29 de noviembre. No ejecutar las fases antiguas de instalación de notifier/Chatwoot Dashboard App, variables, polling y health. Para nuevas instalaciones seguir INSTALLATION_AND_RECOVERY.md, DEPLOYMENT.md y BACKUPS_AND_RECOVERY.md; inventariar y respaldar n8n, sus workflows y credenciales por separado. Chatwoot independiente no se elimina. Se conserva el registro de ejecución original.
+
 Estado: **Nueva VPS en operación desde 2026-11-29; validaciones finales de continuidad pendientes**.
 Última revisión: 2026-11-29.
 

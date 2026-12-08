@@ -1,5 +1,7 @@
 # Inventario funcional de Alentó App
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Última actualización: **2026-11-29**
 
 Este documento es el índice canónico entre lo que existe en `main` y la documentación funcional del proyecto. Su objetivo es evitar dos fallas:
@@ -70,7 +72,7 @@ Home 1 es la experiencia pública oficial. Ver `docs/HOME_VARIANTS.md`.
 - `/caja/nomina/[id]/imprimir`: comprobante de pago de nómina.
 - `/setup/admin`: bootstrap del primer ADMIN; deja de permitir creación después del primer usuario.
 - `/sin-acceso`: salida controlada por permisos.
-- `/integraciones/chatwoot`: Dashboard App exclusivo de la instalación de Alentó; ver `docs/ALENTO_EXCLUSIVE_MODULES.md`.
+- Dashboard App `/integraciones/chatwoot`: retirada; Chatwoot externo independiente, ver `docs/ALENTO_EXCLUSIVE_MODULES.md`.
 
 ## Capacidades transversales implementadas
 
@@ -153,7 +155,7 @@ Documento: `docs/AUDIT_LOG.md`.
 
 ### Observabilidad de producción
 
-`/salud-sistema` concentra salud técnica, request IDs, alertas agregadas, estado de PostgreSQL, Notifier, Web Push, Google Maps y trabajos programados.
+`/salud-sistema` concentra salud técnica, request IDs, alertas agregadas, estado de PostgreSQL, configuración WhatsApp/n8n, Web Push, Google Maps y trabajos programados.
 
 Endpoints principales:
 
@@ -202,7 +204,7 @@ Estas rutas forman parte de capacidades ya documentadas y no representan módulo
 
 No existe una integración operativa activa con marketplaces externos.
 
-Las extensiones propias vigentes de Alentó —Chatwoot, notifier/WhatsApp y módulo de masa— están delimitadas en `docs/ALENTO_EXCLUSIVE_MODULES.md`.
+Las extensiones propias vigentes de Alentó —n8n/WhatsApp y módulo de masa— están delimitadas en `docs/ALENTO_EXCLUSIVE_MODULES.md`.
 
 ### Compatibilidad histórica de OrderSource
 

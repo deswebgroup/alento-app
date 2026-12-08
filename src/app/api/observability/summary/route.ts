@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
+import { getNotificationTemplates } from "@/lib/notificationTemplates";
+import { summarizeN8nConfiguration } from "@/lib/n8nHealth";
 import {
   reportOperationalIncident,
   requestIdFromHeaders,
@@ -15,97 +17,7 @@ export const dynamic = "force-dynamic";
 
 type CheckStatus = "ok" | "warning" | "error" | "not_configured";
 
-function notifierHealthUrl() {
-  const raw = process.env.NOTIFIER_WEBHOOK_URL?.trim();
-  if (!raw) return null;
-
-  try {
-    const url = new URL(raw);
-    url.pathname = url.pathname.replace(/\/events\/?$/, "/health");
-    url.search = "";
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
-async function checkNotifier(requestId: string | null) {
-  const url = notifierHealthUrl();
-  if (!url) {
-    return {
-      status: "not_configured" as CheckStatus,
-      latencyMs: null,
-      detail: "El microservicio de WhatsApp no está configurado.",
-    };
-  }
-
-  const startedAt = performance.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 3000);
-
-  try {
-    const response = await fetch(url, {
-      cache: "no-store",
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "AlentoPizza-HealthCheck/1.0",
-      },
-    });
-    const latencyMs = Math.round(performance.now() - startedAt);
-
-    if (!response.ok) {
-      await reportOperationalIncident({
-        level: "WARNING",
-        category: "INTEGRATION",
-        code: "NOTIFIER_HEALTH_FAILED",
-        message: `El notificador respondió HTTP ${response.status}.`,
-        requestId,
-        source: "api/observability/summary",
-        fingerprintKey: "notifier-health",
-        metadata: {
-          status: response.status,
-          latencyMs,
-        },
-      });
-
-      return {
-        status: "warning" as CheckStatus,
-        latencyMs,
-        detail: "El notificador respondió, pero no está saludable.",
-      };
-    }
-
-    return {
-      status: "ok" as CheckStatus,
-      latencyMs,
-      detail: "Microservicio de WhatsApp disponible.",
-    };
-  } catch (error) {
-    const latencyMs = Math.round(performance.now() - startedAt);
-    await reportOperationalIncident({
-      level: "WARNING",
-      category: "INTEGRATION",
-      code: "NOTIFIER_UNREACHABLE",
-      message:
-        error instanceof Error
-          ? error.message
-          : "No fue posible contactar el notificador.",
-      requestId,
-      source: "api/observability/summary",
-      fingerprintKey: "notifier-health",
-      metadata: { latencyMs },
-    });
-
-    return {
-      status: "warning" as CheckStatus,
-      latencyMs,
-      detail: "No fue posible contactar el microservicio de WhatsApp.",
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
+// Se conserva el contrato de respuesta histórico; no se consulta un microservicio legacy.
 
 export async function GET(request: NextRequest) {
   try {
@@ -129,7 +41,10 @@ export async function GET(request: NextRequest) {
       performance.now() - databaseStartedAt,
     );
 
-    const notifier = await checkNotifier(requestId);
+    const notifier = summarizeN8nConfiguration(
+      await getNotificationTemplates(),
+      process.env.N8N_WEBHOOK_SECRET,
+    );
     const webPushConfigured = Boolean(
       process.env.WEB_PUSH_VAPID_SUBJECT?.trim() &&
         process.env.WEB_PUSH_VAPID_PUBLIC_KEY?.trim() &&
@@ -310,7 +225,7 @@ export async function GET(request: NextRequest) {
         oldestPending: oldestPendingJob,
       },
       integrations: {
-        notifierConfigured: Boolean(notifierHealthUrl()),
+        notifierConfigured: notifier.status === "ok",
         webPushConfigured,
         googleMapsConfigured,
         trackingEnabled: tracking.enabled,

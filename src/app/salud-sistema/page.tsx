@@ -132,7 +132,9 @@ const sourceLabels: Record<string, string> = {
   "api/observability/test": "Prueba de observabilidad",
   "api/internal/notification-jobs/run": "Trabajos programados",
   "api/push-campaigns": "Campañas Push",
-  "lib/notifier": "WhatsApp / Notifier",
+  "lib/notifier": "Automatizaciones WhatsApp",
+  "lib/n8nDispatch": "Automatizaciones WhatsApp / n8n",
+  "lib/reviewScheduler": "Programador de reseñas",
   "lib/customerContactWebhook": "Sincronización de clientes",
   instrumentation: "Servidor",
 };
@@ -198,12 +200,14 @@ function CheckCard({
   status,
   detail,
   latencyMs,
+  statusLabel,
 }: {
   title: string;
   icon: typeof Database;
   status: CheckStatus;
   detail: string;
   latencyMs?: number | null;
+  statusLabel?: string;
 }) {
   return (
     <article className="rounded-[22px] border border-black/10 bg-white p-4 shadow-sm">
@@ -216,7 +220,7 @@ function CheckCard({
             status,
           )}`}
         >
-          {statusText(status)}
+          {statusLabel ?? statusText(status)}
         </span>
       </div>
       <h2 className="mt-4 text-[15px] font-black">{title}</h2>
@@ -444,7 +448,8 @@ export default function SystemHealthPage() {
                 {...summary.checks.database}
               />
               <CheckCard
-                title="WhatsApp / Notifier"
+                title="WhatsApp / n8n"
+                statusLabel={summary.checks.notifier.status === "ok" ? "Configurado" : undefined}
                 icon={Send}
                 {...summary.checks.notifier}
               />

@@ -1,5 +1,7 @@
 # Módulos exclusivos de Alentó Pizza
 
+> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+
 Última actualización: 2026-09-23.
 
 Este documento define qué partes del repositorio pertenecen a la operación particular de **Alentó Pizza** y no forman parte del núcleo genérico/reutilizable de una futura distribución comercial del proyecto para otras pizzerías.
@@ -56,69 +58,15 @@ En el repositorio operativo de Alentó, `/masa` permanece válido y está proteg
 
 ---
 
-## 2. Ecosistema WhatsApp / Meta / notifier
+## 2. Ecosistema WhatsApp / Meta / n8n
 
-Superficies actuales:
-
-- `/notificaciones`;
-- `/api/notification-templates`;
-- `/api/notification-images/**`;
-- `src/lib/notificationTemplates.ts`;
-- `src/lib/notifier.ts`;
-- `/api/internal/notification-jobs/run`;
-- variables `NOTIFIER_WEBHOOK_URL` y `NOTIFIER_SHARED_SECRET`;
-- entrega de OTP de clientes mediante `MAKE_WHATSAPP_OTP_WEBHOOK_URL`.
-
-Motivo de exclusión:
-
-- requiere infraestructura externa y credenciales que no pertenecen al núcleo del sistema;
-- la mensajería real depende del ecosistema Meta/WhatsApp y del servicio externo que procese los eventos;
-- el envío de reseñas diferidas necesita además un ejecutor/scheduler que invoque el endpoint de trabajos;
-- no todas las instalaciones adquirirán pizzería + Meta + automatización/notifier.
-
-### Regla
-
-El núcleo genérico debe funcionar con las notificaciones desactivadas.
-
-Actualmente el código ya respeta esta idea para eventos operativos: si el notifier no está configurado, el pedido continúa y el envío se marca como omitido/fallido sin impedir la operación.
-
-El login de clientes por OTP es una capacidad opcional dependiente de proveedor. La navegación pública y el checkout como invitado deben continuar funcionando aunque una distribución genérica no incluya ese proveedor.
-
-Una futura edición genérica debe ofrecer una **interfaz/adaptador de mensajería**, no las plantillas, nombres, imágenes, credenciales ni automatizaciones específicas de Alentó.
+Superficies actuales: /notificaciones, /api/notification-templates, /api/notification-images/**, src/lib/notificationTemplates.ts, src/lib/notifier.ts (despachador activo), src/lib/n8nDispatch.ts y src/lib/reviewScheduler.ts. Variables N8N_WEBHOOK_SECRET y N8N_ALLOWED_ORIGIN opcional. OTP por MAKE_WHATSAPP_OTP_WEBHOOK_URL es independiente. El núcleo genérico funciona con automatizaciones desactivadas; el fallo del proveedor no bloquea pedidos. n8n administra plantillas y envío; Alentó programa reseñas y conserva la cola. Una futura edición genérica debe ofrecer un adaptador de mensajería sin imponer credenciales ni infraestructura de Alentó.
 
 ---
 
-## 3. Integración Chatwoot
+## 3. Chatwoot independiente (Dashboard App retirada)
 
-Superficies actuales:
-
-- `/integraciones/chatwoot`;
-- `GET /api/integrations/chatwoot/customer`;
-- variable `CHATWOOT_DASHBOARD_KEY`;
-- origen Chatwoot configurado para la infraestructura actual de Alentó.
-
-La integración muestra dentro de Chatwoot:
-
-- identificación del cliente;
-- señal comercial;
-- puntos Club;
-- métricas;
-- últimas compras.
-
-Motivo de exclusión:
-
-- necesita una instalación de Chatwoot;
-- requiere Dashboard App, clave compartida y configuración de origen;
-- forma parte del ecosistema operativo particular de Alentó;
-- no es requisito para POS, Cocina, Pedidos, Caja o reparto.
-
-### Regla
-
-Una distribución genérica no debe asumir que existe Chatwoot.
-
-Si en el futuro se comercializa como add-on, debe separarse como integración opcional con configuración propia del comprador.
-
----
+Las rutas /integraciones/chatwoot y /api/integrations/chatwoot/customer ya no existen; no requiere CHATWOOT_DASHBOARD_KEY. No se elimina plataforma externa, conversaciones, datos ni visor web POS.
 
 ## Qué NO significa “exclusivo”
 
