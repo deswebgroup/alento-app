@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 export const NOTIFICATION_TEMPLATES_KEY = "notification_templates";
 
 export type NotificationTemplateConfig = {
+  webhookUrl?: string;
   id: string;
   title: string;
   event: string;
@@ -178,6 +179,7 @@ export function normalizeNotificationTemplates(value: Prisma.JsonValue | null | 
     const requiresImage = fallback.requiresImage !== false;
     return {
       ...fallback,
+      webhookUrl: typeof current.webhookUrl === "string" ? current.webhookUrl.trim() : "",
       templateName: typeof current.templateName === "string" ? current.templateName.trim() || fallback.templateName : fallback.templateName,
       language: typeof current.language === "string" ? current.language.trim() || fallback.language : fallback.language,
       category: typeof current.category === "string" ? current.category.trim() || fallback.category : fallback.category,
@@ -186,9 +188,7 @@ export function normalizeNotificationTemplates(value: Prisma.JsonValue | null | 
       active: (!requiresImage || Boolean(headerImageUrl)) && typeof current.active === "boolean"
         ? current.active
         : false,
-      delayMinutes: typeof current.delayMinutes === "number" && Number.isFinite(current.delayMinutes)
-        ? Math.max(0, Math.round(current.delayMinutes))
-        : fallback.delayMinutes,
+      delayMinutes: fallback.delayMinutes,
       button: isObject(current.button)
         ? {
             ...fallback.button,

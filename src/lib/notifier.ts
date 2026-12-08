@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { orderCreatedWebhookPayload,sendOrderCreatedWebhook } from "@/lib/n8nOrderNotification";
+import { automationPayload,sendAutomation } from "@/lib/n8nAutomation";
 import { createOrderTrackingToken } from "@/lib/orderTracking";
 import { createDriverOrderToken } from "@/lib/driverTracking";
 import {
@@ -50,131 +50,19 @@ async function dispatchEvent(
   data: Omit<NotifierPayload, "template">,
   template: NotificationTemplateConfig | null,
 ): Promise<NotificationDispatchResult> {
-  const webhookUrl = process.env.NOTIFIER_WEBHOOK_URL?.trim();
-  const secret = process.env.NOTIFIER_SHARED_SECRET?.trim();
-
-  if (!template) {
-    return { ok: false, status: "skipped", reason: "No hay una plantilla activa para este evento y modalidad." };
-  }
-
-  // Piloto exclusivo de pedido recibido: una sola ruta de envío; nunca fallback tras intentar n8n.
-  if(event==="order.created"&&process.env.N8N_ORDER_CREATED_ENABLED==="true"){
-    try{
-      const order=await prisma.order.findUniqueOrThrow({where:{id:data.orderId},select:{createdAt:true}});
-      const payload=orderCreatedWebhookPayload(data,template,order.createdAt);
-      await sendOrderCreatedWebhook(process.env.N8N_ORDER_CREATED_WEBHOOK_URL?.trim()??"",process.env.N8N_WEBHOOK_SECRET?.trim()??"",payload);
-      logInfo("N8N_ORDER_CREATED_ACCEPTED","Meta aceptó la plantilla de pedido recibido.",{source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,metadata:{event,eventId:payload.eventId}});
-      return {ok:true,status:"sent"};
-    }catch{
-      const reason="No se confirmó el envío de pedido recibido por n8n. Revisa la ejecución antes de reenviar.";
-      try{await reportOperationalIncident({level:"WARNING",category:"INTEGRATION",code:"N8N_ORDER_CREATED_FAILED",message:reason,source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,fingerprintKey:event});}catch{/* No interrumpir la venta. */}
-      return {ok:false,status:"failed",reason};
-    }
-  }
-
-  if (!webhookUrl || !secret) {
-    return {
-      ok: false,
-      status: "skipped",
-      reason: "Microservicio de notificaciones no configurado.",
-    };
-  }
-
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-
-    try {
-      const response = await fetch(webhookUrl, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          "x-alento-notifier-secret": secret,
-        },
-        body: JSON.stringify({ event, data: { ...data, template } }),
-      });
-
-      const text = await response.text();
-      let body: unknown = null;
-      if (text) {
-        try {
-          body = JSON.parse(text);
-        } catch {
-          body = text;
-        }
-      }
-
-      if (!response.ok) {
-        const reason = `Notifier ${response.status}: ${typeof body === "string" ? body : JSON.stringify(body)}`;
-
-        await reportOperationalIncident({
-          level: "WARNING",
-          category: "INTEGRATION",
-          code: "NOTIFIER_DELIVERY_FAILED",
-          message: `El notificador respondió HTTP ${response.status}.`,
-          source: "lib/notifier",
-          entityType: "ORDER",
-          entityId: data.orderId,
-          fingerprintKey: event,
-          metadata: {
-            event,
-            recipientKind: data.recipientKind,
-            status: response.status,
-          },
-        });
-
-        return {
-          ok: false,
-          status: "failed",
-          reason,
-        };
-      }
-
-      logInfo(
-        "NOTIFIER_DELIVERY_SENT",
-        `Notificación ${event} enviada al microservicio.`,
-        {
-          source: "lib/notifier",
-          entityType: "ORDER",
-          entityId: data.orderId,
-          metadata: {
-            event,
-            recipientKind: data.recipientKind,
-          },
-        },
-      );
-
-      return { ok: true, status: "sent" };
-    } finally {
-      clearTimeout(timeout);
-    }
-  } catch (error) {
-    const reason =
-      error instanceof Error
-        ? error.message
-        : "No fue posible contactar el microservicio de notificaciones.";
-
-    await reportOperationalIncident({
-      level: "WARNING",
-      category: "INTEGRATION",
-      code: "NOTIFIER_UNREACHABLE",
-      message: reason,
-      source: "lib/notifier",
-      entityType: "ORDER",
-      entityId: data.orderId,
-      fingerprintKey: event,
-      metadata: {
-        event,
-        recipientKind: data.recipientKind,
-      },
-    });
-
-    return {
-      ok: false,
-      status: "failed",
-      reason,
-    };
+  if (!template) return {ok:false,status:"skipped",reason:"Automatización desactivada."};
+  if(process.env.N8N_AUTOMATIONS_ENABLED!=="true")return {ok:false,status:"skipped",reason:"Envíos automáticos n8n deshabilitados."};
+  if(event==="order.review")return {ok:false,status:"skipped",reason:"Consentimiento comercial WhatsApp aún no verificable."};
+  try{
+    const order=await prisma.order.findUniqueOrThrow({where:{id:data.orderId},select:{createdAt:true}});
+    const payload=automationPayload(event,data,template,order.createdAt);
+    await sendAutomation(template,payload);
+    logInfo("N8N_ACCEPTED","Meta aceptó la plantilla.",{source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,metadata:{event}});
+    return {ok:true,status:"sent"};
+  }catch{
+    const reason="Envío n8n no confirmado. Revisar antes de reenviar.";
+    await reportOperationalIncident({level:"WARNING",category:"INTEGRATION",code:"N8N_SEND_FAILED",message:reason,source:"lib/notifier",entityType:"ORDER",entityId:data.orderId,fingerprintKey:event}).catch(()=>undefined);
+    return {ok:false,status:"failed",reason};
   }
 }
 
