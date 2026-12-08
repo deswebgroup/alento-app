@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
 import { createDriverOrderToken } from "@/lib/driverTracking";
+import { dispatchDriverAssignedNotification } from "@/lib/notifier";
+import { orderCode } from "@/lib/orderCode";
 import { getDriverDeliveryCapacity } from "@/lib/driverCapacity";
 import { driverAcceptanceZoneFromSettings } from "@/lib/driverAcceptanceZone";
 
@@ -37,6 +39,9 @@ export async function POST(
       select: {
         id: true,
         driverAvailable: true,
+        name: true,
+        whatsappCountryCode: true,
+        whatsappPhone: true,
         driverLatitude: true,
         driverLongitude: true,
         driverLocationUpdatedAt: true,
@@ -64,6 +69,9 @@ export async function POST(
         driverId: true,
         status: true,
         fulfillmentType: true,
+        sequenceNumber: true,
+        source: true,
+        total: true,
       },
     });
 
@@ -186,6 +194,14 @@ export async function POST(
       );
     }
 
+    // Solo la autoasignación que ganó la actualización atómica genera el evento.
+    if(driver.whatsappPhone) {
+      await dispatchDriverAssignedNotification({
+        orderId,orderCode:orderCode(existing.sequenceNumber??orderId,existing.source),total:Number(existing.total),
+        fulfillmentType:existing.fulfillmentType,driverId:driver.id,driverName:driver.name,
+        driverPhone:`${driver.whatsappCountryCode||"+57"}${driver.whatsappPhone}`
+      });
+    }
     const token = createDriverOrderToken(orderId, session.userId);
     return NextResponse.json({
       order: { id: orderId },

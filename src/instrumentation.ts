@@ -25,6 +25,10 @@ function headerValue(
 }
 
 export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build") {
+    const { startReviewScheduler } = await import("@/lib/reviewScheduler");
+    startReviewScheduler();
+  }
   logInfo("SERVICE_RUNTIME_READY", "Runtime de Alentó App inicializado.", {
     source: "instrumentation",
     metadata: {

@@ -1,22 +1,17 @@
-import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { orderCode } from "@/lib/orderCode";
 import { dispatchReviewNotification } from "@/lib/notifier";
 import {
   logInfo,
   reportOperationalIncident,
-  requestIdFromHeaders,
 } from "@/lib/observability";
 
-export async function POST(request: NextRequest) {
-  const requestId = requestIdFromHeaders(request.headers);
-  const secret = process.env.NOTIFIER_SHARED_SECRET?.trim();
-  if (!secret || request.headers.get("x-alento-notifier-secret") !== secret) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const now = new Date();
+// El servidor de Alentó ejecuta esta cola; no necesita solicitudes entrantes.
+export async function processDueReviewJobs(now = new Date()) {
+  const requestId = undefined;
   const jobs = await prisma.notificationJob.findMany({
     where: {
+      kind: "GOOGLE_REVIEW",
       status: "PENDING",
       runAt: { lte: now },
       attempts: { lt: 5 },
@@ -34,6 +29,8 @@ export async function POST(request: NextRequest) {
           sequenceNumber: true,
           fulfillmentType: true,
           total: true,
+          status: true,
+          source: true,
           customerId: true,
           customer: {
             select: {
@@ -53,7 +50,10 @@ export async function POST(request: NextRequest) {
     const claimed = await prisma.notificationJob.updateMany({
       where: {
         id: job.id,
+        kind: "GOOGLE_REVIEW",
         status: "PENDING",
+        runAt: { lte: now },
+        attempts: { lt: 5 },
         OR: [
           { lockedAt: null },
           { lockedAt: { lt: new Date(now.getTime() - 5 * 60_000) } },
@@ -70,6 +70,11 @@ export async function POST(request: NextRequest) {
       }
 
       const order = job.order;
+      if (order.status !== "COMPLETED") {
+        await prisma.notificationJob.update({where:{id:job.id},data:{status:"CANCELLED",lockedAt:null,lastError:"Pedido no finalizado."}});
+        results.push({id:job.id,ok:false,reason:"Pedido no finalizado."});
+        continue;
+      }
       if (!order.customerId || !order.customer?.phone) {
         throw new Error("El pedido no tiene cliente con teléfono.");
       }
@@ -102,11 +107,12 @@ export async function POST(request: NextRequest) {
         customerId: order.customerId,
         customerName: order.customer.name,
         phone: `${order.customer.countryCode || "+57"}${order.customer.phone}`,
-        orderCode: `POS-${String(order.sequenceNumber ?? order.id).padStart(4, "0")}`,
+        orderCode: orderCode(order.sequenceNumber ?? order.id,order.source),
         total: Number(order.total),
         fulfillmentType: order.fulfillmentType,
       });
 
+      if (!notification.ok && notification.status==="skipped") { await prisma.notificationJob.update({where:{id:job.id},data:{status:"CANCELLED",lockedAt:null,lastError:notification.reason}}); results.push({id:job.id,ok:false,reason:notification.reason}); continue; }
       if (!notification.ok) throw new Error(notification.reason);
 
       await prisma.notificationJob.update({
@@ -121,10 +127,10 @@ export async function POST(request: NextRequest) {
       });
       logInfo(
         "NOTIFICATION_JOB_SENT",
-        `Trabajo de notificación #${job.id} enviado correctamente.`,
+        `Webhook de reseña #${job.id} confirmado por n8n.`,
         {
           requestId,
-          source: "api/internal/notification-jobs/run",
+          source: "lib/reviewJobs",
           entityType: "NOTIFICATION_JOB",
           entityId: job.id,
           metadata: {
@@ -142,20 +148,17 @@ export async function POST(request: NextRequest) {
         where: { id: job.id },
         data: {
           attempts,
-          status: attempts >= 5 ? "FAILED" : "PENDING",
-          runAt: attempts >= 5 ? job.runAt : new Date(Date.now() + 5 * 60_000),
+          status: "FAILED",
+          runAt: job.runAt,
           lockedAt: null,
           lastError: reason.slice(0, 1000),
         },
       });
 
       await reportOperationalIncident({
-        level: attempts >= 5 ? "ERROR" : "WARNING",
+        level: "ERROR",
         category: "JOBS",
-        code:
-          attempts >= 5
-            ? "NOTIFICATION_JOB_EXHAUSTED"
-            : "NOTIFICATION_JOB_RETRY",
+        code: "NOTIFICATION_JOB_EXHAUSTED",
         message: reason,
         requestId,
         source: "api/internal/notification-jobs/run",
@@ -168,11 +171,11 @@ export async function POST(request: NextRequest) {
           attempt: attempts,
           maxAttempts: 5,
         },
-      });
+      }).catch(()=>undefined);
 
       results.push({ id: job.id, ok: false, reason });
     }
   }
 
-  return NextResponse.json({ ok: true, processed: results.length, results });
+  return { ok: true, processed: results.length, results };
 }

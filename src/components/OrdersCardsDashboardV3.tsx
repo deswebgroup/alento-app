@@ -1697,14 +1697,14 @@ export default function OrdersCardsDashboardV3() {
       if (!response.ok) {
         throw new Error(
           data.error ||
-            "No fue posible reenviar la plantilla nuevo_pedido_v2.",
+            "No fue posible ejecutar el webhook de pedido recibido.",
         );
       }
 
       setFeedbackModal({
         tone: "success",
         title: "Plantilla reenviada",
-        message: `nuevo_pedido_v2 fue enviada a ${data.phone || "el teléfono actual del cliente"}.`,
+        message: `n8n confirmó la ejecución para ${data.phone || "el teléfono actual del cliente"}.`,
         detail: `${displayOrderCode(order)} · El reenvío usó el número guardado actualmente en Alentó.`,
       });
     } catch (sendError) {
@@ -1714,7 +1714,7 @@ export default function OrdersCardsDashboardV3() {
         message:
           sendError instanceof Error
             ? sendError.message
-            : "No fue posible reenviar la plantilla nuevo_pedido_v2.",
+            : "No fue posible ejecutar el webhook de pedido recibido.",
         detail:
           "El reenvío usa el mismo flujo automático de un pedido nuevo y no crea contactos ni conversaciones.",
       });

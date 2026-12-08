@@ -511,7 +511,7 @@ export async function POST(request: NextRequest) {
       });
 
       if (!notification.ok) {
-        console.warn("Chatwoot order notification", {
+        console.warn("n8n order created webhook", {
           orderId: order.id,
           reason: notification.reason,
         });

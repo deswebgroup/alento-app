@@ -302,23 +302,15 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
           });
 
           if (previousValidOrders === 0) {
-            const delayMinutes = reviewTemplate.delayMinutes ?? 60;
             await tx.notificationJob.upsert({
               where: { kind_orderId: { kind: "GOOGLE_REVIEW", orderId: order.id } },
               create: {
                 kind: "GOOGLE_REVIEW",
                 orderId: order.id,
-                runAt: new Date(Date.now() + delayMinutes * 60_000),
+                runAt: new Date(updatedOrder.updatedAt.getTime() + 60 * 60_000),
                 status: "PENDING",
               },
-              update: {
-                runAt: new Date(Date.now() + delayMinutes * 60_000),
-                status: "PENDING",
-                attempts: 0,
-                lastError: null,
-                sentAt: null,
-                lockedAt: null,
-              },
+              update: {},
             });
           }
         }
@@ -435,7 +427,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
         customerId: order.customerId,
         customerName: order.customer.name,
         phone: `${order.customer.countryCode ?? "+57"}${order.customer.phone}`,
-        orderCode: code,
+        orderCode: orderCode(order.sequenceNumber??order.id,order.source),
         total: Number(order.total),
         fulfillmentType: order.fulfillmentType,
         previousStatus: current,
@@ -443,7 +435,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
       });
 
       if (!notification.ok) {
-        console.warn("Notifier order status", {
+        console.warn("n8n order status webhook", {
           orderId: order.id,
           from: current,
           to: requested,

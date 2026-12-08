@@ -15,6 +15,7 @@ export type NotificationTemplateConfig = {
   language: string;
   category: string;
   headerImageUrl: string;
+  webhookUrl?: string;
   requiresImage?: boolean;
   active: boolean;
   variables: Array<{ key: string; label: string; source: string }>;
@@ -175,6 +176,7 @@ export function normalizeNotificationTemplates(value: Prisma.JsonValue | null | 
 
     if (!current) return fallback;
     const headerImageUrl = managedImagePath(current.headerImageUrl);
+    const webhookUrl = typeof current.webhookUrl === "string" ? current.webhookUrl.trim() : "";
     const requiresImage = fallback.requiresImage !== false;
     return {
       ...fallback,
@@ -182,13 +184,12 @@ export function normalizeNotificationTemplates(value: Prisma.JsonValue | null | 
       language: typeof current.language === "string" ? current.language.trim() || fallback.language : fallback.language,
       category: typeof current.category === "string" ? current.category.trim() || fallback.category : fallback.category,
       headerImageUrl,
+      webhookUrl,
       requiresImage,
-      active: (!requiresImage || Boolean(headerImageUrl)) && typeof current.active === "boolean"
+      active: Boolean(webhookUrl) && (!requiresImage || Boolean(headerImageUrl)) && typeof current.active === "boolean"
         ? current.active
         : false,
-      delayMinutes: typeof current.delayMinutes === "number" && Number.isFinite(current.delayMinutes)
-        ? Math.max(0, Math.round(current.delayMinutes))
-        : fallback.delayMinutes,
+      delayMinutes: fallback.delayMinutes,
       button: isObject(current.button)
         ? {
             ...fallback.button,
