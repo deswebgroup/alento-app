@@ -156,3 +156,6 @@ Navegación Marketing y comunicaciones con Push, Campañas WhatsApp y Automatiza
 La fórmula y tamaños existentes se centralizan en src/lib/doughRecipe.ts; ADN oficial y preparación de masa se integran mediante InventoryProductionBatch y /api/produccion-inventario. Conservar su carácter exclusivo; excluir las fórmulas de cualquier distribución genérica. Registros contabilizados no editables ni eliminables; reversión restringida a ADMIN. Ver docs/INVENTORY.md.
 
 La pantalla de Preparación distingue planificación y producción real. Se puede guardar, editar y eliminar un borrador sin lote; registrar el lote bloquea su preparación permanentemente, incluso después de una reversión. La eliminación de borrador no contabiliza mermas físicas. Fórmula fija y componentes compartidos; ver docs/INVENTORY.md.
+
+### Automatizaciones WhatsApp — contrato n8n (2026-12-08)
+Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Notifier legacy se conserva hasta retiro posterior autorizado. CI de la revisión pendiente; no desplegado.

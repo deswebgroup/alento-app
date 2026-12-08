@@ -433,4 +433,7 @@ Antes de un despliegue relevante o cambio de infraestructura leer:
 - `docs/PRODUCTION_READINESS.md` — baseline histórico de revisión funcional y checklist; contrastar siempre con `docs/CURRENT_STATE.md`.
 - `docs/ALENTO_EXCLUSIVE_MODULES.md` — límites entre el núcleo reutilizable y los módulos exclusivos de Alentó Pizza.
 
-La operación genérica no debe depender de Chatwoot, plantillas Meta/notifier ni de la receta de masa de Alentó.
+La operación genérica no debe depender de integraciones externas de n8n ni de la receta de masa de Alentó. Las automatizaciones de pedidos son webhooks; Push PWA es independiente.
+
+### Automatizaciones WhatsApp — contrato n8n (2026-12-08)
+Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Notifier legacy se conserva hasta retiro posterior autorizado. CI de la revisión pendiente; no desplegado.
