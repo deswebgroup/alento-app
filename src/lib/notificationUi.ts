@@ -15,6 +15,10 @@ export function automationCounts(templates: AutomationConfig[]) {
   return { total: templates.length, active, inactive: templates.length - active };
 }
 
+export function automationEnabledPercent(counts: ReturnType<typeof automationCounts>): number | null {
+  return counts.total > 0 ? Math.round((counts.active / counts.total) * 100) : null;
+}
+
 export function canActivateAutomation(t: AutomationConfig) {
   return Boolean(t.webhookUrl?.trim() && (t.requiresImage === false || t.headerImageUrl));
 }

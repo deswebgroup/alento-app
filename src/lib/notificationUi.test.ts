@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { automationCounts, automationResult, canActivateAutomation, canTestAutomation, hasAutomationChanges, webhookPath, type AutomationConfig } from "./notificationUi";
+import { automationCounts, automationEnabledPercent, automationResult, canActivateAutomation, canTestAutomation, hasAutomationChanges, webhookPath, type AutomationConfig } from "./notificationUi";
 
 const saved: AutomationConfig = {
   id: "order_created", title: "Pedido recibido", audience: "CUSTOMER", active: false,
@@ -10,6 +10,12 @@ describe("presentación y controles de automatizaciones", () => {
   it("calcula indicadores a partir de estados guardados", () => {
     expect(automationCounts([saved, {...saved, active: true}])).toEqual({total: 2, active: 1, inactive: 1});
     expect(automationCounts([])).toEqual({total: 0, active: 0, inactive: 0});
+  });
+  it("calcula el porcentaje habilitado con datos reales y sin dividir por cero", () => {
+    expect(automationEnabledPercent({total: 7, active: 7, inactive: 0})).toBe(100);
+    expect(automationEnabledPercent({total: 7, active: 6, inactive: 1})).toBe(86);
+    expect(automationEnabledPercent({total: 7, active: 0, inactive: 7})).toBe(0);
+    expect(automationEnabledPercent(automationCounts([]))).toBeNull();
   });
   it("no permite activar sin webhook guardado o imagen requerida", () => {
     expect(canActivateAutomation({...saved, webhookUrl: ""})).toBe(false);
