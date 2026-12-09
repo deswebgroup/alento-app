@@ -117,3 +117,7 @@ Ver HANDOFF.md para alcance y pruebas. La ficha sin navegación interna usa el m
 ### Presentación clara de la ficha Chatwoot — 2026-12-08
 
 La ficha integrada conserva su estructura y contrato 1.1, con paleta clara del sistema visual Alentó. No modifica la API ni las credenciales. Ver HANDOFF.md para aprobación, comprobaciones, despliegue y reversión.
+
+### Presentación V3 de la ficha Chatwoot — 2026-12-08
+
+Tema claro con encabezado de marca y color semántico. Pedidos activos e históricos siempre visibles, sin desplegables de pedido; se mantienen mapa y dirección completa opcionales. Conserva contrato 1.1 y credenciales. Ver HANDOFF.md.

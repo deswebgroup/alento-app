@@ -292,4 +292,4 @@ Rediseño aprobado de /notificaciones (solo pestaña Automatizaciones WhatsApp y
 
 ### Ficha Chatwoot — consulta estructurada
 
-`/integraciones/chatwoot` sin barra lateral, ficha de identidad, dirección e indicaciones, notas, cobertura, Club, pedidos en curso e historial plegable. GET `/api/integrations/chatwoot/customer` amplía respuesta compatible (1.1) con pedidos activos/históricos separados, reglas Club y detalle de producto. API para IA aún no implementada. Ver HANDOFF.md.
+`/integraciones/chatwoot` sin barra lateral, ficha de identidad, dirección e indicaciones, notas, cobertura, Club, pedidos en curso e historial con tarjetas de detalle siempre visibles (V3). GET `/api/integrations/chatwoot/customer` amplía respuesta compatible (1.1) con pedidos activos/históricos separados, reglas Club y detalle de producto. API para IA aún no implementada. Ver HANDOFF.md.
