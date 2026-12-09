@@ -1,18 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, ChevronDown, Copy, History, MapPin, Phone, RefreshCw, ShoppingBag, Star, StickyNote, UserRound } from "lucide-react";
 import ChatwootCustomerRouteMap from "@/components/ChatwootCustomerRouteMap";
-import {
-  Clock3,
-  MapPin,
-  MessageSquareText,
-  Navigation,
-  Phone,
-  Route,
-  Star,
-  UserRound,
-  WalletCards,
-} from "lucide-react";
+import { fulfillmentLabel } from "@/lib/orderPresentation";
+import { statusLabel, type OrderStatus } from "@/lib/orderWorkflow";
 
 const CHATWOOT_ORIGIN = "https://chat.operadoranordecolombia.com";
 const FETCH_INFO_MESSAGE = "chatwoot-dashboard-app:fetch-info";
@@ -84,7 +76,9 @@ type OrderSummary = {
   code: string;
   source: string;
   status: string;
+  statusLabel?: string;
   fulfillmentType: string;
+  fulfillmentLabel?: string;
   subtotal: number;
   deliveryFee: number;
   discount: number;
@@ -94,6 +88,8 @@ type OrderSummary = {
   pointsEarned: number;
   pointsBase: number | null;
   createdAt: string;
+  scheduledFor?: string | null;
+  updatedAt?: string;
   address: AddressSummary | null;
   items: Array<{
     productName: string;
@@ -117,6 +113,7 @@ type CustomerPayload = {
     id: number;
     name: string;
     phone: string | null;
+    phoneE164?: string;
     countryCode: string;
     email: string | null;
     notes: string | null;
@@ -136,1795 +133,212 @@ type CustomerPayload = {
     clubPoints: number;
   };
   orders: OrderSummary[];
+  activeOrders?: OrderSummary[];
+  activeOrdersHasMore?: boolean;
+  historyOrders?: OrderSummary[];
+  historyLimit?: number;
+  generatedAt?: string;
+  club?: { enabled: boolean; pointsBalance: number; pointValueCop: number; minimumRedemptionPurchase: number };
 };
 
-function money(value: number) {
-  return new Intl.NumberFormat("es-CO", {
-    style: "currency",
-    currency: "COP",
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Number(value || 0));
+
+
+const money = (value: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
+const number = (value: number) => new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 }).format(value);
+function date(value: string | null | undefined, time = false) {
+  return value ? new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: time ? "short" : undefined, timeZone: "America/Bogota" }).format(new Date(value)) : "Sin registro";
 }
+const segments: Record<string, string> = { SIN_COMPRAS: "Sin compras", NUEVO: "Nuevo", ACTIVO: "Activo", FRECUENTE: "Frecuente", POR_RECUPERAR: "Por recuperar" };
+const paymentMethods: Record<string, string> = { CASH: "Efectivo", CARD: "Tarjeta", TRANSFER: "Transferencia", NEQUI: "Nequi", DAVIPLATA: "Daviplata", OTHER: "Otro" };
+const paymentStatuses: Record<string, string> = { PENDING: "Pendiente", PAID: "Pagado", PARTIAL: "Parcial", REFUNDED: "Reembolsado", CANCELED: "Cancelado" };
+const sourceLabels: Record<string, string> = { POS: "Punto de venta", WEB: "Web", WHATSAPP: "WhatsApp", INSTAGRAM: "Instagram", FACEBOOK: "Facebook", RAPPI: "Rappi", DIDI: "DiDi", OTHER: "Otro" };
+const card = "min-w-0 rounded-2xl border border-white/10 bg-[#19191c] p-4";
+const muted = "alento-ui-body text-neutral-400";
+const button = "alento-ui-control inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/15 px-3 text-neutral-200 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50";
+const active = (order: OrderSummary) => !["DELIVERED", "COMPLETED", "CANCELED"].includes(order.status);
+function duration(seconds: number | null | undefined) { return seconds == null ? "Sin estimación" : Math.max(1, Math.round(seconds / 60)) + " min"; }
+function distance(meters: number | null | undefined) { return meters == null ? "Sin dato" : meters < 1000 ? meters + " m" : (meters / 1000).toFixed(1) + " km"; }
+function addressText(address: AddressSummary) { return address.address?.trim() || address.formattedAddress?.trim() || ""; }
 
-function points(value: number) {
-  return new Intl.NumberFormat("es-CO", {
-    maximumFractionDigits: 0,
-  }).format(Number(value || 0));
+function CopyValue({ value, label }: { value: string; label: string }) {
+  const [feedback, setFeedback] = useState("");
+  return <div className="flex shrink-0 flex-col items-end gap-1">
+    <button type="button" className={button} aria-label={"Copiar " + label} onClick={async () => {
+      try { await navigator.clipboard.writeText(value); setFeedback("Copiado"); }
+      catch { setFeedback("No se pudo copiar; selecciona el texto."); }
+    }}>{feedback === "Copiado" ? <Check size={15}/> : <Copy size={15}/>} Copiar</button>
+    {feedback && <span role="status" className="alento-ui-label max-w-40 text-neutral-400">{feedback}</span>}
+  </div>;
 }
-
-function shortDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-CO", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "America/Bogota",
-  }).format(new Date(value));
+function Metric({ label, value }: { label: string; value: ReactNode }) {
+  return <div className="min-w-0 rounded-xl border border-white/5 bg-[#101012] p-3">
+    <p className="alento-ui-label text-neutral-400">{label}</p>
+    <p className="alento-ui-status mt-1 break-words text-white">{value}</p>
+  </div>;
 }
-
-function shortDate(value: string | null) {
-  if (!value) return "Sin compras";
-  return new Intl.DateTimeFormat("es-CO", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    timeZone: "America/Bogota",
-  }).format(new Date(value));
+function SectionTitle({ icon, children, extra }: { icon: ReactNode; children: ReactNode; extra?: ReactNode }) {
+  return <div className="mb-3 flex flex-wrap items-center gap-2">
+    <span className="text-neutral-300">{icon}</span><h2 className="alento-ui-status flex-1 text-white">{children}</h2>{extra}
+  </div>;
 }
-
-function signalLabel(value: string) {
-  const labels: Record<string, string> = {
-    SIN_COMPRAS: "Sin compras",
-    NUEVO: "Nuevo",
-    ACTIVO: "Activo",
-    FRECUENTE: "Frecuente",
-    POR_RECUPERAR: "Por recuperar",
-  };
-  return labels[value] ?? value;
+function OrderDetail({ order }: { order: OrderSummary }) {
+  return <div className="space-y-3 border-t border-white/10 pt-3">
+    {order.scheduledFor && <p className={muted}>Programado: {date(order.scheduledFor, true)}</p>}
+    {order.updatedAt && <p className={muted}>Actualizado: {date(order.updatedAt, true)}</p>}
+    <ul className="space-y-2">
+      {order.items.map((item, index) => <li key={index} className="rounded-lg bg-[#101012] p-3">
+        <div className="flex items-start justify-between gap-3 alento-ui-body">
+          <strong className="min-w-0 break-words">{item.quantity} × {item.productName}</strong><span className="shrink-0">{money(item.lineTotal)}</span>
+        </div>
+        {item.variantName && <p className={muted}>{item.variantName}</p>}
+        {item.detail && <ul className="mt-1 space-y-1">{item.detail.split("·").map((part, i) => <li key={i} className={muted}>{part.trim()}</li>)}</ul>}
+        {item.notes && <p className="alento-ui-body mt-1 break-words text-amber-200">Nota del producto: {item.notes}</p>}
+      </li>)}
+    </ul>
+    {order.notes && <p className="alento-ui-body whitespace-pre-wrap break-words rounded-lg bg-amber-950/25 p-3 text-amber-100">Nota del pedido: {order.notes}</p>}
+    {order.address && <div className={muted}><strong className="text-neutral-200">Dirección del pedido:</strong> {addressText(order.address)}{order.address.notes && <p className="whitespace-pre-wrap">Indicaciones: {order.address.notes}</p>}</div>}
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <Metric label="Subtotal" value={money(order.subtotal)}/><Metric label="Domicilio" value={money(order.deliveryFee)}/><Metric label="Descuento" value={money(order.discount)}/><Metric label="Puntos ganados" value={number(order.pointsEarned)}/>
+    </div>
+    <div className={muted}><strong className="text-neutral-200">Pagos</strong>
+      {order.payments.length ? <ul className="mt-1 space-y-1">{order.payments.map((payment,i) => <li key={i}>{paymentMethods[payment.method] ?? payment.method} · {money(payment.amount)} · {paymentStatuses[payment.status] ?? payment.status}{payment.cashReceived != null && " · Recibido: " + money(payment.cashReceived)}{payment.changeDue != null && " · Cambio: " + money(payment.changeDue)}</li>)}</ul> : <p>Sin registro de pago</p>}
+    </div>
+  </div>;
 }
-
-function fulfillmentLabel(value: string) {
-  const labels: Record<string, string> = {
-    DELIVERY: "DOMICILIO",
-    PICKUP: "RECOGER EN TIENDA",
-    STORE: "EN LOCAL",
-  };
-  return labels[value] ?? value;
+function OrderCard({ order, open }: { order: OrderSummary; open: boolean }) {
+  return <details open={open || undefined} className="group rounded-xl border border-white/10 bg-[#141416] p-3">
+    <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 focus-visible:outline-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+      <div className="min-w-0 flex-1"><p className="alento-ui-status text-white">{order.code}</p><p className="alento-ui-label mt-1 text-neutral-400">{date(order.createdAt, true)} · {order.fulfillmentLabel ?? fulfillmentLabel(order.fulfillmentType)} · {sourceLabels[order.source] ?? order.source}</p></div>
+      <div className="text-right"><p className="alento-ui-status text-white">{money(order.total)}</p><p className={"alento-ui-label mt-1 " + (active(order) ? "text-emerald-300" : "text-neutral-400")}>{order.statusLabel ?? statusLabel(order.status as OrderStatus)}</p></div>
+      <ChevronDown size={16} className="shrink-0 text-neutral-400 transition group-open:rotate-180"/>
+    </summary>
+    <div className="mt-3"><OrderDetail order={order}/></div>
+  </details>;
 }
-
-function statusLabel(value: string) {
-  const labels: Record<string, string> = {
-    DRAFT: "Borrador",
-    CONFIRMED: "Confirmado",
-    PREPARING: "En preparación",
-    PREPARED: "Preparado",
-    READY: "Listo",
-    OUT_FOR_DELIVERY: "En camino",
-    ARRIVED: "Llegó",
-    DELIVERED: "Entregado",
-    COMPLETED: "Completado",
-  };
-  return labels[value] ?? value;
-}
-
-function initials(value: string) {
-  return (
-    value
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part.charAt(0).toUpperCase())
-      .join("") || "C"
-  );
-}
-
-function compactAddress(address: AddressSummary | null) {
-  if (!address) return "";
-  const base = (
-    address.address?.trim() ||
-    address.formattedAddress?.trim() ||
-    ""
-  )
-    .replace(/,\s*Bogot[aá]\b.*$/i, "")
-    .replace(/\s*,\s*$/, "")
-    .trim();
-  const neighborhood = address.neighborhood?.trim() || "";
-
-  if (!neighborhood) return base;
-  if (base.toLowerCase().includes(neighborhood.toLowerCase())) return base;
-  return [base, neighborhood].filter(Boolean).join(", ");
-}
-
-function durationLabel(seconds: number | null) {
-  if (seconds == null) return "—";
-  const minutes = Math.max(1, Math.round(seconds / 60));
-  return `${minutes} min`;
-}
-
-function distanceLabel(meters: number | null) {
-  if (meters == null) return "—";
-  if (meters < 1000) return `${meters} m`;
-  return `${(meters / 1000).toFixed(1)} km`;
-}
-
-function itemDetails(value: string) {
-  return value
-    .split("·")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
-function parseContextMessage(data: unknown): ChatwootContext | null {
+function parseContext(data: unknown): { valid: boolean; context: ChatwootContext | null } {
   try {
     const payload = typeof data === "string" ? JSON.parse(data) : data;
-    if (!payload || typeof payload !== "object") return null;
-    const event = payload as { event?: string; data?: ChatwootContext };
-    if (event.event !== "appContext") return null;
-    return event.data ?? null;
-  } catch {
-    return null;
-  }
+    if (!payload || typeof payload !== "object" || payload.event !== "appContext") return { valid: false, context: null };
+    return { valid: true, context: payload.data && typeof payload.data === "object" ? payload.data as ChatwootContext : null };
+  } catch { return { valid: false, context: null }; }
 }
+type Load = { identity: string; data: CustomerPayload | null; message: string; loading: boolean };
 
 export default function ChatwootDashboardPage() {
   const [context, setContext] = useState<ChatwootContext | null>(null);
-  const [data, setData] = useState<CustomerPayload | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState(
-    "Abre una conversación para consultar el cliente.",
-  );
-
-  const dashboardKey = useMemo(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("key") ?? "";
-  }, []);
-
-  const phone =
-    context?.contact?.phone_number ??
-    context?.conversation?.meta?.sender?.phone_number ??
-    "";
+  const [dashboardKey, setDashboardKey] = useState("");
+  const [initialized, setInitialized] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [load, setLoad] = useState<Load | null>(null);
+  const [mapIdentity, setMapIdentity] = useState("");
+  const phone = context?.contact?.phone_number || context?.conversation?.meta?.sender?.phone_number || "";
+  const identity = JSON.stringify([context?.conversation?.id ?? null, context?.contact?.id ?? null, phone, revision]);
 
   useEffect(() => {
+    setDashboardKey(new URLSearchParams(window.location.search).get("key") ?? "");
+    setInitialized(true);
     function onMessage(event: MessageEvent) {
       if (event.origin !== CHATWOOT_ORIGIN || event.source !== window.parent) return;
-      const nextContext = parseContextMessage(event.data);
-      if (nextContext) setContext(nextContext);
+      const parsed = parseContext(event.data);
+      if (parsed.valid) setContext(parsed.context);
     }
-
     window.addEventListener("message", onMessage);
     window.parent.postMessage(FETCH_INFO_MESSAGE, CHATWOOT_ORIGIN);
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
   useEffect(() => {
+    if (!initialized || !phone || !dashboardKey) return;
+    const controller = new AbortController();
     let cancelled = false;
-
-    async function loadCustomer() {
-      setData(null);
-      setLoading(false);
-
-      if (!phone) {
-        setMessage("Esta conversación no tiene un teléfono disponible.");
-        return;
-      }
-
-      if (!dashboardKey) {
-        setMessage("Falta la clave de integración de Chatwoot.");
-        return;
-      }
-
-      setLoading(true);
-      setMessage("Buscando cliente en Alentó…");
-
+    setLoad({ identity, data: null, message: "", loading: true });
+    async function fetchCustomer() {
       try {
-        const response = await fetch(
-          `/api/integrations/chatwoot/customer?phone=${encodeURIComponent(phone)}`,
-          {
-            cache: "no-store",
-            headers: {
-              "x-alento-chatwoot-key": dashboardKey,
-            },
-          },
-        );
-
-        if (cancelled) return;
-
-        if (response.status === 404) {
-          setMessage(`No encontramos un cliente registrado con ${phone}.`);
-          return;
-        }
-
+        const response = await fetch("/api/integrations/chatwoot/customer?phone=" + encodeURIComponent(phone), { cache: "no-store", signal: controller.signal, headers: { "x-alento-chatwoot-key": dashboardKey } });
         if (!response.ok) {
-          const body = (await response.json().catch(() => null)) as
-            | { error?: string }
-            | null;
-          setMessage(body?.error ?? "No fue posible consultar el cliente.");
+          const body = await response.json().catch(() => null) as { error?: string } | null;
+          if (!cancelled) setLoad({ identity, data: null, loading: false, message: response.status === 404 ? "No hay un cliente registrado con este teléfono." : body?.error ?? "No fue posible consultar al cliente." });
           return;
         }
-
-        const payload = (await response.json()) as CustomerPayload;
-        setData(payload);
-        setMessage("");
+        const data = await response.json() as CustomerPayload;
+        if (!cancelled) setLoad({ identity, data, loading: false, message: "" });
       } catch {
-        if (!cancelled) setMessage("No fue posible conectar con Alentó.");
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoad({ identity, data: null, loading: false, message: "No fue posible conectar con Alentó. Intenta actualizar." });
       }
     }
+    void fetchCustomer();
+    return () => { cancelled = true; controller.abort(); };
+  }, [identity, initialized, phone, dashboardKey]);
 
-    void loadCustomer();
-    return () => {
-      cancelled = true;
-    };
-  }, [phone, dashboardKey]);
+  const current = load?.identity === identity ? load : null;
+  const data = phone && dashboardKey ? current?.data : null;
+  const loading = Boolean(initialized && phone && dashboardKey && (!current || current.loading));
+  const message = !initialized ? "Cargando integración…" : !dashboardKey ? "Falta la clave de integración de Chatwoot." : !context ? "Abre una conversación para consultar al cliente." : !phone ? "Esta conversación no tiene un teléfono disponible." : current?.message;
+  const address = data?.customer.defaultAddress;
+  const delivery = data?.deliveryContext;
+  const activeOrders = data?.activeOrders ?? data?.orders.filter(active) ?? [];
+  const history = data?.historyOrders ?? data?.orders.filter(order => !active(order)) ?? [];
+  const mapOpen = mapIdentity === identity;
+  const mapUrl = delivery?.origin && delivery.destination ? "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent(delivery.origin.latitude + "," + delivery.origin.longitude) + "&destination=" + encodeURIComponent(delivery.destination.latitude + "," + delivery.destination.longitude) + "&travelmode=driving" : null;
 
-  const displayName =
-    data?.customer.name ??
-    context?.contact?.name ??
-    context?.conversation?.meta?.sender?.name ??
-    "Cliente";
-
-  const delivery = data?.deliveryContext ?? null;
-  const routeOrigin = delivery?.origin
-    ? `${delivery.origin.latitude},${delivery.origin.longitude}`
-    : "";
-  const routeDestination = delivery?.destination
-    ? `${delivery.destination.latitude},${delivery.destination.longitude}`
-    : "";
-  const directionsUrl =
-    routeOrigin && routeDestination
-      ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
-          routeOrigin,
-        )}&destination=${encodeURIComponent(
-          routeDestination,
-        )}&travelmode=driving`
-      : "";
-
-  return (
-    <main className="chat-panel">
-      <header className="chatwoot-header premium-header">
-        <div className="header-brand">
-          <span className="chatwoot-kicker">ATENCIÓN AL CLIENTE</span>
-          <h1>Chatwoot</h1>
-          <p>Contexto comercial en tiempo real · Alentó Pizza</p>
-        </div>
-
-        {data ? (
-          <div className="header-club">
-            <div className="header-club-icon">
-              <Star size={22} fill="currentColor" />
-            </div>
-            <div className="header-club-copy">
-              <span>CLUB ALENTÓ</span>
-              <strong>{points(data.metrics.clubPoints)} pts</strong>
-              <small>Saldo actual</small>
-            </div>
-            {data.orders[0] ? (
-              <div className="header-club-last">
-                <span>ÚLTIMO PEDIDO</span>
-                <b>+{points(data.orders[0].pointsEarned)} pts</b>
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <span className="alento-badge">ALENTÓ</span>
-        )}
+  return <main className="min-h-screen w-full bg-[#0c0c0e] p-3 text-white sm:p-5">
+    <div className="mx-auto max-w-[1600px] space-y-3">
+      <header className="flex flex-wrap items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e51c11]"><UserRound size={22}/></span>
+        <div className="min-w-0 flex-1"><h1 className="alento-ui-title">Ficha del cliente</h1><p className="alento-ui-label mt-1 text-neutral-400">Alentó · Atención al cliente</p></div>
+        <button className={button} type="button" disabled={!phone || !dashboardKey || loading} onClick={() => setRevision(v => v + 1)}><RefreshCw size={15} className={loading ? "animate-spin" : ""}/> Actualizar</button>
       </header>
-
-      {loading ? (
-        <div className="state-card">Consultando información del cliente…</div>
-      ) : null}
-
-      {!loading && message ? (
-        <div className="state-card">
-          <UserRound size={18} />
-          {message}
-        </div>
-      ) : null}
-
-      {data ? (
-        <>
-          <section className="top-grid">
-          <section className="customer-card">
-            <div className="customer-main">
-              <div className="avatar">{initials(displayName)}</div>
-              <div className="customer-copy">
-                <span className="eyebrow">CLIENTE #{data.customer.id}</span>
-                <h2>{displayName}</h2>
-                <p>
-                  <Phone size={13} />
-                  {phone || "Sin teléfono"}
-                </p>
+      {loading && <div role="status" className={card}>Consultando información del cliente…</div>}
+      {!loading && !data && <div role="status" className={card}>{message}</div>}
+      {data && <div key={identity} className="space-y-3">
+        <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+          <div className="min-w-0 space-y-3">
+            <section className={card}>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#382022] text-red-300 alento-ui-status">{data.customer.name.trim().split(/\s+/).slice(0,2).map(v => v[0]?.toUpperCase()).join("") || "C"}</span>
+                <div className="min-w-0 flex-1"><h2 className="alento-ui-title break-words">{data.customer.name}</h2><p className="alento-ui-label mt-1 text-neutral-400">Cliente #{data.customer.id} · {segments[data.metrics.commercialSignal] ?? data.metrics.commercialSignal}</p></div>
+                <div className="rounded-xl bg-[#272117] p-3 text-amber-200"><span className="alento-ui-label flex items-center gap-1"><Star size={13}/> Club Alentó</span><strong className="alento-ui-metric">{number(data.metrics.clubPoints)} pts</strong>{data.club?.enabled === false && <p className="alento-ui-label">Programa desactivado</p>}</div>
               </div>
-              <span className="customer-status">
-                {signalLabel(data.metrics.commercialSignal)}
-              </span>
-            </div>
-
-            <div className="customer-stats">
-              <div>
-                <span>Pedidos</span>
-                <strong>{data.metrics.purchaseCount}</strong>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                <Phone size={16} className="text-neutral-400"/><span className="alento-ui-body min-w-0 flex-1 break-all">{data.customer.phoneE164 || data.customer.phone || phone}</span><CopyValue value={data.customer.phoneE164 || data.customer.phone || phone} label="teléfono"/>
               </div>
-              <div>
-                <span>Ticket promedio</span>
-                <strong>{money(data.metrics.averageTicket)}</strong>
-              </div>
-              <div>
-                <span>Comprado</span>
-                <strong>{money(data.metrics.totalSpent)}</strong>
-              </div>
-              <div>
-                <span>Última compra</span>
-                <strong>{shortDate(data.metrics.lastOrderAt)}</strong>
-              </div>
-            </div>
-
-            {data.customer.notes ? (
-              <div className="customer-note">
-                <MessageSquareText size={14} />
-                <p>{data.customer.notes}</p>
-              </div>
-            ) : null}
-          </section>
-
-          {data.customer.defaultAddress ? (
-            <section className="map-card">
-              <div className="section-title">
-                <div>
-                  <span>UBICACIÓN DEL CLIENTE</span>
-                  <h3>Ruta desde Alentó</h3>
-                </div>
-                {directionsUrl ? (
-                  <a href={directionsUrl} target="_blank" rel="noreferrer">
-                    Abrir ruta
-                  </a>
-                ) : null}
-              </div>
-
-              <div className="route-metrics">
-                <div>
-                  <Route size={16} />
-                  <span>A pie</span>
-                  <strong>
-                    {distanceLabel(delivery?.walkingRoute?.distanceMeters ?? null)}
-                    <small>{durationLabel(delivery?.walkingRoute?.durationSeconds ?? null)}</small>
-                  </strong>
-                </div>
-                <div>
-                  <Clock3 size={16} />
-                  <span>Moto</span>
-                  <strong>
-                    {distanceLabel(delivery?.motorcycleRoute?.distanceMeters ?? null)}
-                    <small>{durationLabel(delivery?.motorcycleRoute?.durationSeconds ?? null)}</small>
-                  </strong>
-                </div>
-                <div>
-                  <WalletCards size={16} />
-                  <span>Domicilio</span>
-                  <strong>
-                    {delivery?.quotedFee == null
-                      ? "—"
-                      : money(delivery.quotedFee)}
-                    <small>{delivery?.zoneName || "Tarifa actual"}</small>
-                  </strong>
-                </div>
-              </div>
-
-              {delivery?.origin && delivery?.destination ? (
-                <div className="route-map">
-                  <ChatwootCustomerRouteMap
-                    origin={delivery.origin}
-                    destination={delivery.destination}
-                    walkingRoute={delivery.walkingRoute}
-                    motorcycleRoute={delivery.motorcycleRoute}
-                  />
-                </div>
-              ) : null}
-
-              <div className="route-address">
-                <MapPin size={16} />
-                <div>
-                  <strong>
-                    {compactAddress(data.customer.defaultAddress)}
-                  </strong>
-                  {data.customer.defaultAddress.notes ? (
-                    <p>
-                      <b>Indicaciones:</b>{" "}
-                      {data.customer.defaultAddress.notes}
-                    </p>
-                  ) : null}
-                  {delivery?.zoneName ? (
-                    <small>{delivery.zoneName}</small>
-                  ) : null}
-                </div>
+              {data.customer.email && <p className="alento-ui-body mt-1 break-all text-neutral-300">{data.customer.email}</p>}
+              <p className="alento-ui-label mt-1 text-neutral-400">Cliente desde {date(data.customer.createdAt)}</p>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <Metric label="Pedidos no cancelados" value={number(data.metrics.purchaseCount)}/><Metric label="Ticket promedio" value={money(data.metrics.averageTicket)}/><Metric label="Total registrado" value={money(data.metrics.totalSpent)}/><Metric label="Último pedido" value={date(data.metrics.lastOrderAt)}/><Metric label="Frecuencia" value={data.metrics.frequencyDays == null ? "Sin dato" : data.metrics.frequencyDays + " días"}/><Metric label="Días desde el último" value={data.metrics.daysSinceLastOrder ?? "Sin dato"}/>
               </div>
             </section>
-          ) : null}
-
-          </section>
-
-          <section className="history">
-            <div className="history-head">
-              <div>
-                <span>HISTORIAL DEL CLIENTE</span>
-                <h3>Pedidos recientes</h3>
+            <section className={card}><SectionTitle icon={<StickyNote size={18}/>}>Notas del cliente</SectionTitle><p className="alento-ui-body whitespace-pre-wrap break-words text-neutral-200">{data.customer.notes?.trim() || "Sin notas generales registradas."}</p></section>
+          </div>
+          <section className={card}>
+            <SectionTitle icon={<MapPin size={18} className="text-red-400"/>} extra={address && addressText(address) ? <CopyValue value={[addressText(address), address.neighborhood, address.city, address.notes].filter(Boolean).join(" · ")} label="dirección e indicaciones"/> : null}>Dirección de entrega</SectionTitle>
+            {address ? <>
+              <p className="alento-ui-title break-words">{addressText(address) || "Sin dirección registrada"}</p>
+              <p className="alento-ui-body mt-1 break-words text-neutral-400">{[address.label, address.neighborhood, address.city].filter(Boolean).join(" · ") || "Barrio y ciudad sin registro"}</p>
+              {address.formattedAddress && address.formattedAddress !== address.address && <details className="alento-ui-body mt-2 text-neutral-400"><summary className="cursor-pointer">Dirección completa de Google</summary><p className="mt-1 break-words">{address.formattedAddress}</p></details>}
+              <div className="mt-3 rounded-xl bg-[#101012] p-3"><p className="alento-ui-label text-neutral-400">Indicaciones de entrega</p><p className="alento-ui-body mt-1 whitespace-pre-wrap break-words text-white">{address.notes?.trim() || "Sin indicaciones registradas."}</p></div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <Metric label="Cobertura" value={!delivery?.available ? "Por verificar" : delivery.covered ? "Disponible" : "Fuera de cobertura"}/>
+                <Metric label="Domicilio vigente" value={delivery?.available && delivery.covered && delivery.quotedFee != null ? money(delivery.quotedFee) : "Sin cotizar"}/>
+                <Metric label={delivery?.motorcycleRoute?.fallbackToDriving ? "En vehículo (estimado)" : "En moto (estimado)"} value={duration(delivery?.motorcycleRoute?.durationSeconds)}/>
+                <Metric label="A pie (estimado)" value={duration(delivery?.walkingRoute?.durationSeconds)}/>
+                <Metric label="Distancia comercial" value={distance(delivery?.distanceMeters)}/>
+                <Metric label="Zona" value={delivery?.zoneName || "Sin zona"}/>
               </div>
-              <b>{data.orders.length}</b>
-            </div>
-
-            <div className="order-list order-grid">
-              {data.orders.map((order) => (
-                <article className="order-card" key={order.id}>
-                  <div className="order-header">
-                    <div>
-                      <div className="order-title-line">
-                        <strong>Pedido #{order.number}</strong>
-                        <span>{fulfillmentLabel(order.fulfillmentType)}</span>
-                      </div>
-                      <p>{shortDateTime(order.createdAt)}</p>
-                    </div>
-                    <div className="order-header-right">
-                      <span className="order-status">
-                        {statusLabel(order.status)}
-                      </span>
-                      <span className="order-points">
-                        <Star size={11} fill="currentColor" />
-                        +{points(order.pointsEarned)} pts
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="order-items">
-                    {order.items.map((item, index) => (
-                      <div className="order-item" key={`${order.id}-${index}`}>
-                        <span className="qty-badge">{item.quantity}×</span>
-                        <div className="item-copy">
-                          <div className="item-name-line">
-                            <strong>{item.productName}</strong>
-                            <b>{money(item.lineTotal)}</b>
-                          </div>
-                          {item.variantName ? (
-                            <p className="variant">{item.variantName}</p>
-                          ) : null}
-                          {itemDetails(item.detail).map((detail) => {
-                            const separator = detail.indexOf(":");
-                            return separator > 0 ? (
-                              <p className="item-detail" key={detail}>
-                                <b>{detail.slice(0, separator)}:</b>
-                                {detail.slice(separator + 1)}
-                              </p>
-                            ) : (
-                              <p className="item-detail" key={detail}>
-                                {detail}
-                              </p>
-                            );
-                          })}
-                          {item.notes ? (
-                            <p className="item-note">Nota: {item.notes}</p>
-                          ) : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="order-meta">
-                    <div>
-                      <span>Pago</span>
-                      <strong>{order.payments[0]?.method || "Sin registro"}</strong>
-                    </div>
-                    <div>
-                      <span>Origen</span>
-                      <strong>{order.source}</strong>
-                    </div>
-                    <div>
-                      <span>Puntos</span>
-                      <strong>+{points(order.pointsEarned)}</strong>
-                    </div>
-                  </div>
-
-                  {order.address ? (
-                    <div className="order-address">
-                      <Navigation size={14} />
-                      <div>
-                        <strong>{compactAddress(order.address)}</strong>
-                        {order.address.notes ? (
-                          <p>{order.address.notes}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="order-total-box">
-                    <div>
-                      <span>Subtotal</span>
-                      <b>{money(order.subtotal)}</b>
-                    </div>
-                    <div>
-                      <span>Domicilio</span>
-                      <b>{money(order.deliveryFee)}</b>
-                    </div>
-                    <div className={order.discount > 0 ? "discount" : ""}>
-                      <span>Descuento</span>
-                      <b>
-                        {order.discount > 0 ? "- " : ""}
-                        {money(order.discount)}
-                      </b>
-                    </div>
-                    <div className="total-rule" />
-                    <div className="grand-total">
-                      <span>TOTAL</span>
-                      <strong>{money(order.total)}</strong>
-                    </div>
-                    <div className="points-earned">
-                      <span>Puntos de este pedido</span>
-                      <b>+{points(order.pointsEarned)} pts</b>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+              <p className="alento-ui-label mt-2 text-neutral-400">Confirmar la dirección antes de un nuevo pedido. Los tiempos son estimaciones de ruta, no de preparación o entrega.</p>
+              {delivery?.origin && delivery.destination && <><div className="mt-3 flex flex-wrap gap-2"><button type="button" aria-expanded={mapOpen} className={button} onClick={() => setMapIdentity(mapOpen ? "" : identity)}>{mapOpen ? "Ocultar mapa" : "Ver mapa y rutas"} <ChevronDown size={15} className={mapOpen ? "rotate-180" : ""}/></button>{mapUrl && <a className={button} href={mapUrl} target="_blank" rel="noreferrer">Abrir ruta</a>}</div>{mapOpen && <div className="mt-3 h-[265px]"><ChatwootCustomerRouteMap origin={delivery.origin} destination={delivery.destination} walkingRoute={delivery.walkingRoute} motorcycleRoute={delivery.motorcycleRoute}/></div>}</>}
+            </> : <p className={muted}>El cliente no tiene una dirección registrada. Confírmala antes de cotizar un domicilio.</p>}
           </section>
-        </>
-      ) : null}
-
-      <style jsx>{`
-        :global(*) {
-          box-sizing: border-box;
-        }
-
-        :global(html),
-        :global(body) {
-          margin: 0;
-          min-height: 100%;
-          background: #f4f3f0;
-          color: #171717;
-          font-family: Inter, ui-sans-serif, system-ui, -apple-system,
-            BlinkMacSystemFont, "Segoe UI", sans-serif;
-        }
-
-        .chat-panel {
-          min-height: 100vh;
-          padding: 10px;
-        }
-
-        .chatwoot-header {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          border-radius: 18px;
-          padding: 14px 16px;
-          background:
-            radial-gradient(circle at 95% 15%, rgba(226,26,34,.5), transparent 32%),
-            linear-gradient(135deg, #0c0d10 0%, #111216 58%, #4b090d 100%);
-          color: white;
-          box-shadow: 0 12px 30px rgba(34,18,17,.13);
-        }
-
-        .chatwoot-kicker {
-          color: rgba(255,255,255,.42);
-          font-size: 8px;
-          font-weight: 900;
-          letter-spacing: .16em;
-        }
-
-        .chatwoot-header h1 {
-          margin: 3px 0 0;
-          font-size: 22px;
-          font-weight: 950;
-          letter-spacing: -.045em;
-        }
-
-        .alento-badge {
-          border: 1px solid rgba(255,255,255,.14);
-          border-radius: 999px;
-          background: rgba(255,255,255,.08);
-          padding: 7px 10px;
-          font-size: 9px;
-          font-weight: 950;
-          letter-spacing: .12em;
-        }
-
-        .state-card {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          margin-top: 9px;
-          border: 1px solid #e2dfda;
-          border-radius: 16px;
-          background: white;
-          padding: 18px;
-          color: #77716b;
-          font-size: 11px;
-          font-weight: 700;
-        }
-
-        .customer-card,
-        .points-card,
-        .map-card,
-        .history {
-          margin-top: 9px;
-          border: 1px solid #e1ded8;
-          border-radius: 18px;
-          background: #fff;
-        }
-
-        .customer-card {
-          overflow: hidden;
-        }
-
-        .customer-main {
-          display: grid;
-          grid-template-columns: 48px minmax(0,1fr) auto;
-          gap: 11px;
-          align-items: center;
-          padding: 13px;
-        }
-
-        .avatar {
-          display: grid;
-          width: 48px;
-          height: 48px;
-          place-items: center;
-          border-radius: 15px;
-          background: #111;
-          color: white;
-          font-size: 13px;
-          font-weight: 950;
-        }
-
-        .customer-copy {
-          min-width: 0;
-        }
-
-        .eyebrow,
-        .section-title span,
-        .history-head span,
-        .points-card > div:nth-child(2) > span {
-          color: #9b9791;
-          font-size: 8px;
-          font-weight: 900;
-          letter-spacing: .13em;
-        }
-
-        .customer-copy h2 {
-          overflow: hidden;
-          margin: 3px 0 0;
-          font-size: 17px;
-          font-weight: 950;
-          letter-spacing: -.03em;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .customer-copy p {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-          margin: 4px 0 0;
-          color: #817c76;
-          font-size: 10px;
-        }
-
-        .customer-status {
-          border-radius: 999px;
-          background: #111;
-          padding: 6px 8px;
-          color: white;
-          font-size: 8px;
-          font-weight: 900;
-          text-transform: uppercase;
-        }
-
-        .customer-stats {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0,1fr));
-          border-top: 1px solid #ebe8e3;
-          background: #faf9f7;
-        }
-
-        .customer-stats div {
-          min-width: 0;
-          padding: 9px 10px;
-        }
-
-        .customer-stats div + div {
-          border-left: 1px solid #ebe8e3;
-        }
-
-        .customer-stats span,
-        .customer-stats strong {
-          display: block;
-        }
-
-        .customer-stats span {
-          color: #aaa59f;
-          font-size: 7px;
-          font-weight: 900;
-          text-transform: uppercase;
-        }
-
-        .customer-stats strong {
-          overflow: hidden;
-          margin-top: 3px;
-          color: #393632;
-          font-size: 10px;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .customer-note {
-          display: flex;
-          gap: 8px;
-          margin: 0 12px 12px;
-          border-radius: 12px;
-          background: #fff5e8;
-          padding: 9px;
-          color: #8e5f22;
-        }
-
-        .customer-note p {
-          margin: 0;
-          font-size: 9px;
-          line-height: 1.45;
-        }
-
-        .points-card {
-          display: grid;
-          grid-template-columns: 42px minmax(0,1fr) auto;
-          gap: 10px;
-          align-items: center;
-          padding: 12px;
-          background:
-            radial-gradient(circle at 95% 15%, rgba(226,26,34,.07), transparent 36%),
-            #fff;
-        }
-
-        .points-icon {
-          display: grid;
-          width: 42px;
-          height: 42px;
-          place-items: center;
-          border-radius: 13px;
-          background: #fff0f1;
-          color: #e21a22;
-        }
-
-        .points-card h3 {
-          margin: 2px 0 0;
-          font-size: 17px;
-          font-weight: 950;
-          letter-spacing: -.035em;
-        }
-
-        .points-card p {
-          margin: 2px 0 0;
-          color: #98938d;
-          font-size: 8px;
-        }
-
-        .points-last {
-          text-align: right;
-        }
-
-        .points-last span,
-        .points-last strong {
-          display: block;
-        }
-
-        .points-last span {
-          color: #aaa59f;
-          font-size: 7px;
-          font-weight: 900;
-          text-transform: uppercase;
-        }
-
-        .points-last strong {
-          margin-top: 3px;
-          color: #e21a22;
-          font-size: 11px;
-          font-weight: 950;
-        }
-
-        .map-card {
-          padding: 12px;
-        }
-
-        .section-title,
-        .history-head {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 10px;
-        }
-
-        .section-title h3,
-        .history-head h3 {
-          margin: 3px 0 0;
-          font-size: 15px;
-          font-weight: 950;
-          letter-spacing: -.025em;
-        }
-
-        .section-title a {
-          border: 1px solid #e2ded8;
-          border-radius: 10px;
-          background: #faf9f7;
-          padding: 6px 8px;
-          color: #55514c;
-          font-size: 8px;
-          font-weight: 900;
-          text-decoration: none;
-        }
-
-        .route-metrics {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0,1fr));
-          gap: 6px;
-          margin-top: 10px;
-        }
-
-        .route-metrics div {
-          position: relative;
-          min-width: 0;
-          border: 1px solid #ebe7e1;
-          border-radius: 13px;
-          background: #faf9f7;
-          padding: 9px;
-        }
-
-        .route-metrics svg {
-          position: absolute;
-          top: 8px;
-          right: 8px;
-          color: #d2cec8;
-        }
-
-        .route-metrics span,
-        .route-metrics strong {
-          display: block;
-        }
-
-        .route-metrics span {
-          color: #aaa59f;
-          font-size: 7px;
-          font-weight: 900;
-          text-transform: uppercase;
-        }
-
-        .route-metrics strong {
-          overflow: hidden;
-          margin-top: 4px;
-          padding-right: 12px;
-          font-size: 12px;
-          font-weight: 950;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .route-map {
-          height: 170px;
-          margin-top: 9px;
-          overflow: hidden;
-          border: 1px solid #e1ddd7;
-          border-radius: 14px;
-          background: #eeeae5;
-        }
-
-        .route-map > :global(*) {
-          width: 100%;
-          height: 100%;
-        }
-
-        .route-address {
-          display: flex;
-          gap: 8px;
-          margin-top: 9px;
-          border-radius: 12px;
-          background: #f8f6f3;
-          padding: 9px;
-          color: #e21a22;
-        }
-
-        .route-address div {
-          min-width: 0;
-        }
-
-        .route-address strong,
-        .route-address p,
-        .route-address small {
-          display: block;
-        }
-
-        .route-address strong {
-          color: #292724;
-          font-size: 10px;
-          line-height: 1.35;
-        }
-
-        .route-address p {
-          margin: 3px 0 0;
-          color: #68635d;
-          font-size: 9px;
-          line-height: 1.4;
-        }
-
-        .route-address small {
-          margin-top: 3px;
-          color: #a29c95;
-          font-size: 8px;
-        }
-
-        .history {
-          padding: 10px;
-        }
-
-        .history-head {
-          padding: 2px 2px 8px;
-        }
-
-        .history-head > b {
-          display: grid;
-          min-width: 28px;
-          height: 28px;
-          place-items: center;
-          border-radius: 9px;
-          background: #111;
-          color: white;
-          font-size: 9px;
-        }
-
-        .order-list {
-          display: grid;
-          gap: 10px;
-        }
-
-        .order-card {
-          overflow: hidden;
-          border: 1px solid #ddd9d3;
-          border-radius: 17px;
-          background: white;
-        }
-
-        .order-header {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 8px;
-          padding: 11px 12px;
-          border-bottom: 1px solid #e8e4de;
-        }
-
-        .order-title-line {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 6px;
-        }
-
-        .order-title-line > strong {
-          font-size: 11px;
-          font-weight: 950;
-        }
-
-        .order-title-line > span {
-          border-radius: 999px;
-          background: #111;
-          padding: 4px 7px;
-          color: white;
-          font-size: 7px;
-          font-weight: 950;
-          letter-spacing: .04em;
-        }
-
-        .order-header p {
-          margin: 4px 0 0;
-          color: #99948d;
-          font-size: 8px;
-        }
-
-        .order-header-right {
-          display: grid;
-          justify-items: end;
-          gap: 4px;
-        }
-
-        .order-status {
-          color: #77716a;
-          font-size: 7px;
-          font-weight: 900;
-          text-transform: uppercase;
-        }
-
-        .order-points {
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
-          border-radius: 999px;
-          background: #fff0f1;
-          padding: 4px 6px;
-          color: #e21a22;
-          font-size: 8px;
-          font-weight: 950;
-        }
-
-        .order-items {
-          display: grid;
-        }
-
-        .order-item {
-          display: grid;
-          grid-template-columns: 34px minmax(0,1fr);
-          gap: 9px;
-          padding: 12px;
-        }
-
-        .order-item + .order-item {
-          border-top: 1px solid #e8e4de;
-        }
-
-        .qty-badge {
-          display: grid;
-          width: 32px;
-          height: 32px;
-          place-items: center;
-          border-radius: 10px;
-          background: #ef1722;
-          color: white;
-          font-size: 9px;
-          font-weight: 950;
-          box-shadow: 0 7px 14px rgba(226,26,34,.18);
-        }
-
-        .item-copy {
-          min-width: 0;
-        }
-
-        .item-name-line {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: 8px;
-        }
-
-        .item-name-line strong {
-          color: #171717;
-          font-size: 10px;
-          font-weight: 950;
-        }
-
-        .item-name-line > b {
-          flex: 0 0 auto;
-          color: #111;
-          font-size: 9px;
-          font-weight: 950;
-        }
-
-        .variant {
-          margin: 3px 0 0;
-          color: #aaa49d;
-          font-size: 8px;
-        }
-
-        .item-detail,
-        .item-note {
-          margin: 4px 0 0;
-          color: #625e58;
-          font-size: 8px;
-          line-height: 1.35;
-        }
-
-        .item-detail b {
-          margin-right: 3px;
-          color: #2d2a27;
-        }
-
-        .item-note {
-          color: #995b0a;
-        }
-
-        .order-address {
-          display: flex;
-          gap: 8px;
-          border-top: 1px solid #ebe7e1;
-          background: #faf9f7;
-          padding: 9px 12px;
-          color: #e21a22;
-        }
-
-        .order-address strong {
-          display: block;
-          color: #393632;
-          font-size: 8px;
-          line-height: 1.35;
-        }
-
-        .order-address p {
-          margin: 2px 0 0;
-          color: #8f8982;
-          font-size: 7px;
-        }
-
-        .order-total-box {
-          background: #111;
-          padding: 11px 12px;
-          color: white;
-        }
-
-        .order-total-box > div:not(.total-rule):not(.grand-total):not(.points-earned) {
-          display: flex;
-          justify-content: space-between;
-          gap: 12px;
-          margin-top: 4px;
-          color: #bdb8b1;
-          font-size: 8px;
-        }
-
-        .order-total-box b {
-          color: white;
-        }
-
-        .order-total-box .discount,
-        .order-total-box .discount b {
-          color: #ff4c58 !important;
-        }
-
-        .total-rule {
-          height: 1px;
-          margin: 9px 0;
-          background: rgba(255,255,255,.12);
-        }
-
-        .grand-total {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-        }
-
-        .grand-total span {
-          color: #c4beb7;
-          font-size: 8px;
-          font-weight: 900;
-          letter-spacing: .1em;
-        }
-
-        .grand-total strong {
-          font-size: 19px;
-          font-weight: 950;
-        }
-
-        .points-earned {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-top: 8px;
-          border-radius: 9px;
-          background: rgba(226,26,34,.13);
-          padding: 7px 8px;
-          color: #ff9ca1;
-          font-size: 8px;
-        }
-
-        .points-earned b {
-          color: #fff;
-          font-size: 9px;
-        }
-
-        @media (max-width: 350px) {
-          .chat-panel {
-            padding: 7px;
-          }
-
-          .customer-main {
-            grid-template-columns: 42px minmax(0,1fr);
-          }
-
-          .customer-status {
-            grid-column: 1 / -1;
-            justify-self: start;
-          }
-
-          .route-metrics {
-            grid-template-columns: 1fr;
-          }
-
-          .points-card {
-            grid-template-columns: 38px minmax(0,1fr);
-          }
-
-          .points-last {
-            grid-column: 1 / -1;
-            text-align: left;
-          }
-        }
-
-
-        /* Premium desktop layout */
-        :global(html),
-        :global(body) {
-          background: #08090b;
-          color: #f5f2ee;
-        }
-
-        .chat-panel {
-          min-height: 100vh;
-          padding: 18px;
-          background:
-            radial-gradient(circle at 88% 0%, rgba(126, 8, 14, .30), transparent 28%),
-            radial-gradient(circle at 8% 16%, rgba(226, 26, 34, .08), transparent 24%),
-            #08090b;
-        }
-
-        .premium-header {
-          min-height: 132px;
-          padding: 24px 28px;
-          border: 1px solid rgba(255,255,255,.09);
-          border-radius: 28px;
-          background:
-            radial-gradient(circle at 86% 28%, rgba(226,26,34,.54), transparent 27%),
-            linear-gradient(112deg, #101116 0%, #121114 52%, #51090e 100%);
-          box-shadow: 0 24px 64px rgba(0,0,0,.30);
-        }
-
-        .header-brand {
-          min-width: 0;
-        }
-
-        .header-brand h1 {
-          margin: 5px 0 0;
-          font-size: 36px;
-          font-weight: 950;
-          letter-spacing: -.055em;
-        }
-
-        .header-brand p {
-          margin: 7px 0 0;
-          color: rgba(255,255,255,.50);
-          font-size: 14px;
-          font-weight: 600;
-        }
-
-        .chatwoot-kicker {
-          font-size: 11px;
-          letter-spacing: .17em;
-        }
-
-        .header-club {
-          display: grid;
-          min-width: 390px;
-          grid-template-columns: 54px minmax(0,1fr) auto;
-          align-items: center;
-          gap: 14px;
-          border: 1px solid rgba(255,255,255,.11);
-          border-radius: 22px;
-          background: rgba(5,5,6,.34);
-          padding: 15px 17px;
-          backdrop-filter: blur(12px);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
-        }
-
-        .header-club-icon {
-          display: grid;
-          width: 54px;
-          height: 54px;
-          place-items: center;
-          border-radius: 17px;
-          background: #e21a22;
-          color: #fff;
-          box-shadow: 0 10px 24px rgba(226,26,34,.24);
-        }
-
-        .header-club-copy span,
-        .header-club-last span {
-          display: block;
-          color: #9d9893;
-          font-size: 10px;
-          font-weight: 900;
-          letter-spacing: .13em;
-        }
-
-        .header-club-copy strong {
-          display: block;
-          margin-top: 3px;
-          color: #fff;
-          font-size: 24px;
-          font-weight: 950;
-          letter-spacing: -.04em;
-        }
-
-        .header-club-copy small {
-          display: block;
-          margin-top: 2px;
-          color: rgba(255,255,255,.42);
-          font-size: 11px;
-        }
-
-        .header-club-last {
-          border-left: 1px solid rgba(255,255,255,.10);
-          padding-left: 15px;
-          text-align: right;
-        }
-
-        .header-club-last b {
-          display: block;
-          margin-top: 5px;
-          color: #ff6972;
-          font-size: 17px;
-          font-weight: 950;
-        }
-
-        .state-card {
-          margin-top: 16px;
-          border-color: #292a2e;
-          background: #121315;
-          color: #aaa5a0;
-          font-size: 15px;
-        }
-
-        .top-grid {
-          display: grid;
-          grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
-          gap: 16px;
-          margin-top: 16px;
-        }
-
-        .customer-card,
-        .map-card,
-        .history {
-          margin-top: 0;
-          border: 1px solid #28292d;
-          border-radius: 24px;
-          background:
-            linear-gradient(180deg, rgba(255,255,255,.025), transparent 22%),
-            #121315;
-          box-shadow: 0 18px 42px rgba(0,0,0,.18);
-        }
-
-        .customer-card {
-          padding: 22px;
-        }
-
-        .customer-main {
-          grid-template-columns: 68px minmax(0,1fr) auto;
-          gap: 16px;
-          padding: 0;
-        }
-
-        .avatar {
-          width: 68px;
-          height: 68px;
-          border: 1px solid #38393d;
-          border-radius: 20px;
-          background: linear-gradient(145deg, #202126, #0f1012);
-          font-size: 19px;
-        }
-
-        .eyebrow,
-        .section-title span,
-        .history-head span {
-          color: #817c77;
-          font-size: 10px;
-          letter-spacing: .13em;
-        }
-
-        .customer-copy h2 {
-          font-size: 28px;
-          color: #fff;
-        }
-
-        .customer-copy p {
-          margin-top: 7px;
-          color: #aaa5a0;
-          font-size: 14px;
-        }
-
-        .customer-status {
-          border: 1px solid rgba(226,26,34,.33);
-          background: rgba(226,26,34,.12);
-          color: #ff7d84;
-          padding: 8px 11px;
-          font-size: 11px;
-        }
-
-        .customer-stats {
-          grid-template-columns: repeat(2, minmax(0,1fr));
-          gap: 9px;
-          margin-top: 22px;
-          border: 0;
-          background: transparent;
-        }
-
-        .customer-stats div,
-        .customer-stats div + div {
-          border: 1px solid #292a2e;
-          border-radius: 16px;
-          background: #0d0e10;
-          padding: 14px;
-        }
-
-        .customer-stats span {
-          color: #77736f;
-          font-size: 10px;
-        }
-
-        .customer-stats strong {
-          margin-top: 5px;
-          color: #f3efeb;
-          font-size: 16px;
-        }
-
-        .customer-note {
-          margin: 14px 0 0;
-          border: 1px solid rgba(255,183,77,.14);
-          border-radius: 16px;
-          background: rgba(255,183,77,.07);
-          padding: 13px;
-          color: #ffb86b;
-        }
-
-        .customer-note p {
-          color: #d0c7bb;
-          font-size: 13px;
-        }
-
-        .map-card {
-          padding: 20px;
-        }
-
-        .section-title h3,
-        .history-head h3 {
-          color: #fff;
-          font-size: 25px;
-        }
-
-        .section-title a {
-          border-color: #3a3b40;
-          background: #1a1b1e;
-          color: #f4f0ec;
-          padding: 9px 12px;
-          font-size: 12px;
-        }
-
-        .route-metrics {
-          gap: 9px;
-          margin-top: 15px;
-        }
-
-        .route-metrics div {
-          border-color: #2c2d31;
-          background: #0d0e10;
-          padding: 14px;
-        }
-
-        .route-metrics span {
-          color: #7b7772;
-          font-size: 10px;
-        }
-
-        .route-metrics strong {
-          margin-top: 7px;
-          color: #fff;
-          font-size: 18px;
-        }
-
-        .route-map {
-          height: 245px;
-          margin-top: 12px;
-          border-color: #2d2e32;
-          border-radius: 18px;
-          background: #0d0e10;
-        }
-
-        .route-address {
-          margin-top: 12px;
-          border: 1px solid #292a2e;
-          border-radius: 16px;
-          background: #0d0e10;
-          padding: 13px 14px;
-        }
-
-        .route-address strong {
-          color: #f2eeea;
-          font-size: 14px;
-        }
-
-        .route-address p {
-          color: #aaa49d;
-          font-size: 12px;
-        }
-
-        .route-address small {
-          color: #77736f;
-          font-size: 11px;
-        }
-
-        .history {
-          margin-top: 16px;
-          padding: 20px;
-        }
-
-        .history-head {
-          padding: 0 2px 16px;
-        }
-
-        .history-head > b {
-          min-width: 44px;
-          height: 44px;
-          border-radius: 14px;
-          background: #e21a22;
-          font-size: 15px;
-          box-shadow: 0 10px 22px rgba(226,26,34,.18);
-        }
-
-        .order-grid {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0,1fr));
-          align-items: start;
-          gap: 16px;
-        }
-
-        .order-card {
-          margin-top: 0;
-          border: 1px solid #2d2e32;
-          border-radius: 21px;
-          background: #18191c;
-          box-shadow: 0 15px 35px rgba(0,0,0,.16);
-        }
-
-        .order-header {
-          min-height: 84px;
-          padding: 16px 17px;
-          border-color: #292a2e;
-          background: #151619;
-        }
-
-        .order-title-line > strong {
-          color: #fff;
-          font-size: 17px;
-        }
-
-        .order-title-line > span {
-          padding: 6px 9px;
-          background: #050506;
-          font-size: 10px;
-        }
-
-        .order-header p {
-          margin-top: 6px;
-          color: #817c76;
-          font-size: 12px;
-        }
-
-        .order-status {
-          color: #9d9891;
-          font-size: 10px;
-        }
-
-        .order-points {
-          padding: 6px 8px;
-          color: #ff737b;
-          font-size: 11px;
-        }
-
-        .order-items {
-          background: #1b1c1f;
-        }
-
-        .order-item {
-          grid-template-columns: 44px minmax(0,1fr);
-          gap: 12px;
-          padding: 17px;
-        }
-
-        .order-item + .order-item {
-          border-color: #2a2b2f;
-        }
-
-        .qty-badge {
-          width: 42px;
-          height: 42px;
-          border-radius: 13px;
-          font-size: 12px;
-        }
-
-        .item-name-line strong {
-          color: #fff;
-          font-size: 15px;
-        }
-
-        .item-name-line > b {
-          color: #fff;
-          font-size: 14px;
-        }
-
-        .variant {
-          color: #77736f;
-          font-size: 12px;
-        }
-
-        .item-detail,
-        .item-note {
-          margin-top: 6px;
-          color: #aca69f;
-          font-size: 12px;
-        }
-
-        .item-detail b {
-          color: #e7e1da;
-        }
-
-        .order-meta {
-          display: grid;
-          grid-template-columns: repeat(3, minmax(0,1fr));
-          gap: 1px;
-          border-top: 1px solid #292a2e;
-          border-bottom: 1px solid #292a2e;
-          background: #292a2e;
-        }
-
-        .order-meta div {
-          min-width: 0;
-          background: #121315;
-          padding: 11px 13px;
-        }
-
-        .order-meta span,
-        .order-meta strong {
-          display: block;
-        }
-
-        .order-meta span {
-          color: #716d68;
-          font-size: 9px;
-          font-weight: 900;
-          text-transform: uppercase;
-        }
-
-        .order-meta strong {
-          overflow: hidden;
-          margin-top: 3px;
-          color: #d8d2cc;
-          font-size: 11px;
-          font-weight: 850;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        .order-address {
-          border-color: #292a2e;
-          background: #141517;
-          padding: 12px 16px;
-        }
-
-        .order-address strong {
-          color: #ddd7d0;
-          font-size: 12px;
-        }
-
-        .order-address p {
-          color: #85807a;
-          font-size: 11px;
-        }
-
-        .order-total-box {
-          padding: 16px 17px;
-          background:
-            radial-gradient(circle at 100% 100%, rgba(226,26,34,.08), transparent 33%),
-            #09090a;
-        }
-
-        .order-total-box > div:not(.total-rule):not(.grand-total):not(.points-earned) {
-          margin-top: 6px;
-          color: #8e8983;
-          font-size: 12px;
-        }
-
-        .total-rule {
-          margin: 13px 0;
-        }
-
-        .grand-total span {
-          font-size: 11px;
-        }
-
-        .grand-total strong {
-          font-size: 29px;
-        }
-
-        .points-earned {
-          margin-top: 13px;
-          border: 1px solid rgba(226,26,34,.14);
-          border-radius: 12px;
-          background: rgba(226,26,34,.10);
-          padding: 9px 10px;
-          color: #d69296;
-          font-size: 11px;
-        }
-
-        .points-earned b {
-          color: #ff747c;
-          font-size: 12px;
-        }
-
-        @media (max-width: 900px) {
-          .premium-header {
-            align-items: flex-start;
-            flex-direction: column;
-          }
-
-          .header-club {
-            width: 100%;
-            min-width: 0;
-          }
-
-          .top-grid,
-          .order-grid {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        @media (max-width: 560px) {
-          .chat-panel {
-            padding: 10px;
-          }
-
-          .premium-header {
-            min-height: auto;
-            padding: 18px;
-          }
-
-          .header-brand h1 {
-            font-size: 29px;
-          }
-
-          .header-club {
-            grid-template-columns: 46px minmax(0,1fr);
-          }
-
-          .header-club-last {
-            grid-column: 1 / -1;
-            border-top: 1px solid rgba(255,255,255,.10);
-            border-left: 0;
-            padding-top: 10px;
-            padding-left: 0;
-            text-align: left;
-          }
-
-          .customer-main {
-            grid-template-columns: 58px minmax(0,1fr);
-          }
-
-          .customer-status {
-            grid-column: 1 / -1;
-            justify-self: start;
-          }
-
-          .customer-stats,
-          .route-metrics,
-          .order-meta {
-            grid-template-columns: 1fr;
-          }
-
-          .route-map {
-            height: 200px;
-          }
-        }
-
-        .route-metrics strong small {
-          display: block;
-          margin-top: 3px;
-          color: #8e8983;
-          font-size: 11px;
-          font-weight: 800;
-        }
-
-        .route-map {
-          min-height: 245px;
-        }
-      `}</style>
-    </main>
-  );
+        </div>
+        <section className={card}><SectionTitle icon={<ShoppingBag size={18} className="text-emerald-300"/>} extra={<span className="alento-ui-label text-neutral-400">{activeOrders.length}{data.activeOrdersHasMore ? "+" : ""}</span>}>Pedidos en curso</SectionTitle>
+          {activeOrders.length ? <div className="grid items-start gap-2 lg:grid-cols-2">{activeOrders.map(order => <OrderCard key={order.id} order={order} open={true}/>)}</div> : <p className={muted}>No hay pedidos en curso registrados.</p>}{data.activeOrdersHasMore && <p className="alento-ui-label mt-2 text-amber-200">Se muestran hasta 20 pedidos en curso. Consulta Pedidos para ver todos.</p>}
+        </section>
+        <section className={card}><SectionTitle icon={<History size={18}/>} extra={<span className="alento-ui-label text-neutral-400">{history.length} recientes</span>}>Historial de compras</SectionTitle>
+          {history.length ? <div className="grid items-start gap-2 lg:grid-cols-2">{history.map(order => <OrderCard key={order.id} order={order} open={false}/>)}</div> : <p className={muted}>Sin pedidos entregados o finalizados registrados.</p>}
+          <p className="alento-ui-label mt-3 text-neutral-400">Últimos {data.historyLimit ?? 12} pedidos entregados o finalizados. Los precios son históricos, no cotizaciones actuales.</p>
+        </section>
+        <footer className="alento-ui-label text-neutral-400">Consulta de solo lectura{data.generatedAt ? " · Actualizada " + date(data.generatedAt, true) : ""}</footer>
+      </div>}
+    </div>
+  </main>;
 }

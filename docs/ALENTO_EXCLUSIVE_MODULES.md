@@ -109,3 +109,7 @@ La pantalla de Preparación distingue planificación y producción real. Se pued
 Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Notifier legacy se conserva hasta retiro posterior autorizado. CI de la revisión pendiente; no desplegado.
 
 **Actualización PR #23 (2026-12-08):** Alentó App programa y ejecuta internamente las reseñas de primera compra a los 60 minutos del cierre; n8n únicamente recibe el webhook. Ver contrato vigente en docs/HANDOFF.md y docs/DEPLOYMENT.md. No se requiere disparador periódico externo. CI de revisión pendiente, no desplegado.
+
+### Ficha Chatwoot y contrato de consulta 1.1
+
+Ver HANDOFF.md para alcance y pruebas. La ficha sin navegación interna usa el mismo GET autenticado y mantiene los campos históricos. activeOrders, historyOrders, club y detalles estructurados se agregan sin cambiar el significado de orders. Es consulta para colaboradores; no usar esta clave ni esta respuesta completa directamente como credencial/contexto del agente IA. La API de n8n con mínimo privilegio se diseñará por separado.

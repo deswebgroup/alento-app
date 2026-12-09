@@ -481,3 +481,7 @@ Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los
 ### Integración independiente Chatwoot de consulta
 
 Chatwoot (iframe, origen autorizado) → `/integraciones/chatwoot` → API de consulta autenticada → PostgreSQL y helpers de tarifas, segmentación y Google Maps. Sin dependencia del transporte n8n, sin mensajes ni escritura de datos.
+
+### Contexto Chatwoot 1.1
+
+AppShell excluye únicamente la página integrada. La API GET autenticada mantiene contrato previo y usa la misma selección/serialización para pedidos recientes, activos e históricos. Reutiliza reglas de dominio existentes. La consulta para el futuro agente será una etapa separada; sin acceso directo a PostgreSQL ni reutilizar clave de Dashboard App.

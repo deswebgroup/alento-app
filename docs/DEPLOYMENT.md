@@ -473,3 +473,7 @@ Ver HANDOFF.md para autorización, corte, pruebas y reversión. No desplegar el 
 ### Dashboard App de Chatwoot — consulta independiente (2026-12-08)
 
 Conservar `CHATWOOT_DASHBOARD_KEY` únicamente en entorno de alento-app y configuración privada de la Dashboard App. URL de página `/integraciones/chatwoot?key=<clave>`; API GET `/api/integrations/chatwoot/customer?phone=<teléfono>` con header `x-alento-chatwoot-key`. No publicar valores reales. Sin clave de servidor: 503; clave incorrecta/ausente: 401; teléfono vacío: 400; cliente inexistente: 404. La consulta autorizada devuelve contexto comercial, Club, ubicación y pedidos. No se restaura `services/notifier/` ni `src/lib/chatwoot.ts`. Eliminar instrucciones previas que recomiendan retirar esta Dashboard App: el responsable confirmó que la utiliza. No hay migraciones. El usuario reporta haber agregado una nueva clave en EasyPanel; falta validar el iframe tras despliegue.
+
+### Ficha Chatwoot compacta — 2026-12-08
+
+No hay nuevas variables ni migraciones. Conserva CHATWOOT_DASHBOARD_KEY y URL privada de iframe. Desplegar alento-app cuando CI verde, validar cambio de conversación, mapa, notas, pedidos activos e historial en escritorio/móvil. Ver HANDOFF.md; no modificar n8n.

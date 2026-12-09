@@ -213,6 +213,8 @@ export default function AppShell({
     pathname.startsWith("/cuenta") ||
     pathname.startsWith("/seguimiento/");
 
+  const integrationSurface = pathname === "/integraciones/chatwoot";
+
   const publicSurface =
     isHome2Path(pathname) ||
     pathname.startsWith("/login") ||
@@ -317,7 +319,7 @@ export default function AppShell({
   }, [publicNavActive]);
 
   useEffect(() => {
-    if (publicSurface) return;
+    if (publicSurface || integrationSurface) return;
 
     fetch("/api/auth/staff/me", { cache: "no-store" })
       .then((response) => response.json())
@@ -328,7 +330,7 @@ export default function AppShell({
         }
       })
       .catch(() => {});
-  }, [publicSurface]);
+  }, [publicSurface, integrationSurface]);
 
   async function logout() {
     if (loggingOut) return;
@@ -353,6 +355,8 @@ export default function AppShell({
       setLoggingOut(false);
     }
   }
+
+  if (integrationSurface) return <>{children}</>;
 
   if (publicSurface) {
     if (publicNavActive) {

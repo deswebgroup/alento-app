@@ -275,3 +275,7 @@ Retirada legacy autorizada; corte EasyPanel y validación real de siete eventos/
 ### Corrección de continuidad 2026-12-08
 
 Dashboard App de Chatwoot de consulta se conserva y restaura; retirada de notifier confirmada por captura. Validación productiva del iframe y de las automatizaciones n8n pendiente. Ver HANDOFF.md.
+
+### Contexto de cliente para atención e IA
+
+Primera etapa: ficha Chatwoot y respuesta estructurada 1.1, pendiente CI/despliegue/validación. Siguiente etapa, por aprobar: API específica de contexto de cliente para agente n8n, credencial separada, identidad de remitente verificada, seguridad, límites y contrato mínimo. Sin creación de pedidos ni envío de mensajes en esta etapa.
