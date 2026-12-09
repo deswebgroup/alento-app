@@ -113,3 +113,7 @@ Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los
 ### Ficha Chatwoot y contrato de consulta 1.1
 
 Ver HANDOFF.md para alcance y pruebas. La ficha sin navegación interna usa el mismo GET autenticado y mantiene los campos históricos. activeOrders, historyOrders, club y detalles estructurados se agregan sin cambiar el significado de orders. Es consulta para colaboradores; no usar esta clave ni esta respuesta completa directamente como credencial/contexto del agente IA. La API de n8n con mínimo privilegio se diseñará por separado.
+
+### Presentación clara de la ficha Chatwoot — 2026-12-08
+
+La ficha integrada conserva su estructura y contrato 1.1, con paleta clara del sistema visual Alentó. No modifica la API ni las credenciales. Ver HANDOFF.md para aprobación, comprobaciones, despliegue y reversión.
