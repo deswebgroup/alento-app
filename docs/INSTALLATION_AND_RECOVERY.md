@@ -1,6 +1,6 @@
 # Instalación, infraestructura y recuperación de Alentó App
 
-> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+> **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 Última actualización documental: 2026-11-29.
 Alcance: instalación reproducible de la aplicación principal y mapa de dependencias externas conocidas. Este documento describe lo comprobado en el repositorio; no sustituye secretos, acceso a proveedores ni validación en EasyPanel.
@@ -196,9 +196,9 @@ Las campañas pueden dirigir a aplicación, sección, web o ningún destino. Las
 
 Inventariar y respaldar workflows, credenciales cifradas, clave de cifrado, persistencia y configuración real de n8n. No exportar secretos a Git. Restaurar en entorno aislado, evitar envíos reales y validar las siete automatizaciones según DEPLOYMENT.md.
 
-## 9. Chatwoot independiente
+## 9. Chatwoot independiente — Dashboard App de consulta
 
-La Dashboard App y API antiguas fueron retiradas. No reinstalar ni configurar variables Chatwoot en Alentó App. El servicio externo, conversaciones, datos y credenciales independientes quedan fuera de esta retirada. El visor web POS permanece independiente.
+Configurar CHATWOOT_DASHBOARD_KEY con un secreto aleatorio independiente en EasyPanel y la misma clave en la URL de Dashboard App configurada privadamente en Chatwoot: https://alentopizza.com/integraciones/chatwoot?key=<clave>. No versionar ni compartir la URL completa. La página recibe contexto únicamente del iframe padre de origen https://chat.operadoranordecolombia.com y envía la clave en header x-alento-chatwoot-key a GET /api/integrations/chatwoot/customer. Validar cliente existente, teléfono ausente, no encontrado y acceso sin clave/incorrecta; confirmar mapa y pedidos. No configurar credenciales de envío Chatwoot ni reinstalar notifier. El servicio externo, conversaciones y datos quedan fuera del alcance; visor POS independiente.
 
 ## 10. Google Maps
 

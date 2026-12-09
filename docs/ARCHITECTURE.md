@@ -1,6 +1,6 @@
 # Arquitectura de Alentó App
 
-> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+> **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 Producción desde 2026-11-29: nueva VPS, mismo repositorio oficial `alentopizza/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18, app y notifier en red privada. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
 
@@ -477,3 +477,7 @@ Pendiente futuro:
 Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Notifier legacy se conserva hasta retiro posterior autorizado. CI de la revisión pendiente; no desplegado.
 
 **Actualización PR #23 (2026-12-08):** Alentó App programa y ejecuta internamente las reseñas de primera compra a los 60 minutos del cierre; n8n únicamente recibe el webhook. Ver contrato vigente en docs/HANDOFF.md y docs/DEPLOYMENT.md. No se requiere disparador periódico externo. CI de revisión pendiente, no desplegado.
+
+### Integración independiente Chatwoot de consulta
+
+Chatwoot (iframe, origen autorizado) → `/integraciones/chatwoot` → API de consulta autenticada → PostgreSQL y helpers de tarifas, segmentación y Google Maps. Sin dependencia del transporte n8n, sin mensajes ni escritura de datos.

@@ -1,6 +1,6 @@
 # Módulos exclusivos de Alentó Pizza
 
-> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+> **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 Última actualización: 2026-09-23.
 
@@ -64,9 +64,9 @@ Superficies actuales: /notificaciones, /api/notification-templates, /api/notific
 
 ---
 
-## 3. Chatwoot independiente (Dashboard App retirada)
+## 3. Chatwoot independiente — Dashboard App de consulta
 
-Las rutas /integraciones/chatwoot y /api/integrations/chatwoot/customer ya no existen; no requiere CHATWOOT_DASHBOARD_KEY. No se elimina plataforma externa, conversaciones, datos ni visor web POS.
+Integración utilizada por el responsable. Página `/integraciones/chatwoot`, API GET `/api/integrations/chatwoot/customer`, mapa `src/components/ChatwootCustomerRouteMap.tsx`. La página recibe contexto del iframe Chatwoot autorizado, consulta la API con `x-alento-chatwoot-key` y muestra datos comerciales, Club, direcciones, rutas y pedidos. Requiere `CHATWOOT_DASHBOARD_KEY`, distinta del secreto n8n. No envía mensajes, no requiere notifier ni las antiguas credenciales de API Chatwoot. Conservar esta integración y sus contratos; no retirar sin autorización específica y revisión de consumidores.
 
 ## Qué NO significa “exclusivo”
 

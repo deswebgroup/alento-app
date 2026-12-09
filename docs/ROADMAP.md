@@ -1,6 +1,6 @@
 # Roadmap de implementación
 
-> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+> **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 ### Continuidad operativa — 2026-11-29
 
@@ -271,3 +271,7 @@ GET/POST /api/inventario/recetas-pizza: SAVE y ESTIMATE. Control de revisión y 
 ### Continuidad 2026-12-08
 
 Retirada legacy autorizada; corte EasyPanel y validación real de siete eventos/reseña pendientes. Ver HANDOFF.md.
+
+### Corrección de continuidad 2026-12-08
+
+Dashboard App de Chatwoot de consulta se conserva y restaura; retirada de notifier confirmada por captura. Validación productiva del iframe y de las automatizaciones n8n pendiente. Ver HANDOFF.md.

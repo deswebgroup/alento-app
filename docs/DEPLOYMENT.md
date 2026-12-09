@@ -1,6 +1,6 @@
 # Despliegue y Prisma
 
-> **Vigencia 2026-12-08:** Se retira el microservicio legacy `services/notifier/` del código por autorización del responsable; queda pendiente retirar el servicio EasyPanel tras validar producción. Transporte vigente: Alentó App → n8n → Meta/WhatsApp. La cola de reseñas permanece en PostgreSQL, ejecutada internamente por Alentó. No reinstalar notifier ni la Dashboard App de Chatwoot. Las referencias anteriores a ese flujo son históricas; ver HANDOFF.md y DEPLOYMENT.md.
+> **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 Este proyecto se despliega en EasyPanel desde la rama `main` del repositorio `alentopizza/alento-app`.
 
@@ -469,3 +469,7 @@ Corrección PR #23 (commit f0e154f): Quality CI #461 aprobó Prisma, migraciones
 ### Retirada del notifier legacy — 2026-12-08
 
 Ver HANDOFF.md para autorización, corte, pruebas y reversión. No desplegar el servicio legacy desde nuevo main. Alento-app mantiene arranque normal, sin migraciones nuevas. No eliminar servicio hasta validar entrega de siete eventos, reseña y ausencia de otros consumidores.
+
+### Dashboard App de Chatwoot — consulta independiente (2026-12-08)
+
+Conservar `CHATWOOT_DASHBOARD_KEY` únicamente en entorno de alento-app y configuración privada de la Dashboard App. URL de página `/integraciones/chatwoot?key=<clave>`; API GET `/api/integrations/chatwoot/customer?phone=<teléfono>` con header `x-alento-chatwoot-key`. No publicar valores reales. Sin clave de servidor: 503; clave incorrecta/ausente: 401; teléfono vacío: 400; cliente inexistente: 404. La consulta autorizada devuelve contexto comercial, Club, ubicación y pedidos. No se restaura `services/notifier/` ni `src/lib/chatwoot.ts`. Eliminar instrucciones previas que recomiendan retirar esta Dashboard App: el responsable confirmó que la utiliza. No hay migraciones. El usuario reporta haber agregado una nueva clave en EasyPanel; falta validar el iframe tras despliegue.
