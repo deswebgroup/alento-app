@@ -297,3 +297,7 @@ Rediseño aprobado de /notificaciones (solo pestaña Automatizaciones WhatsApp y
 ### Combos de ingredientes libres
 
 Constructor administrativo, POS y web admiten una pizza completa o mitad y mitad, con 1 a 6 ingredientes distintos de Arma Tu Pizza por sección, acompañante y bebida elegibles, precio final por tamaño. Cocina usa los bloques y colores existentes de ingredientes. No altera combos anteriores. Ver MENU.md y HANDOFF.md; publicación de producto y validación productiva pendientes.
+
+### Mantenimiento de combos existentes
+
+Edición de precio exclusiva del constructor, precios de catálogo derivados y retiro explícito de tamaños/sabores/antojos/bebidas no disponibles. Pendiente validación productiva; ver HANDOFF.md.

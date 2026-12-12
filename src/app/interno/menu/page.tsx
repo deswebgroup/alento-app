@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { unavailableComboIds } from "@/lib/comboConfiguration";
 import ActionConfirmModal from "@/components/ActionConfirmModal";
 import { Image as ImageIcon, Pencil, Plus, Trash2, Upload } from "lucide-react";
 
@@ -8,7 +9,7 @@ type ProductType = "STANDARD" | "PIZZA_SINGLE" | "PIZZA_TWO_FLAVORS" | "PIZZA_CU
 type ProductImageSlot = "MAIN" | "SECONDARY";
 type ComboOption = { id?: number; productId: number; productName?: string; quantity: number; priceDelta: number };
 type ComboGroup = { id?: number; kind: string; name: string; minSelections: number; maxSelections: number; options: ComboOption[] };
-type ComboPizzaRule = { id?: number; quantity: number; sizeIds: number[]; flavorIds: number[]; ingredientCount?: number; fixedPrices?: Record<number, number> };
+type ComboPizzaRule = { id?: number; quantity: number; sizeIds: number[]; flavorIds: number[]; ingredientCount?: number; fixedPrices?: Record<number, number>; sizeNames?: Record<number,string>; flavorNames?: Record<number,string> };
 type IngredientGroup = {
   id: number;
   name: string;
@@ -51,6 +52,7 @@ type EditorState = {
   name: string;
   description: string;
   basePrice: string;
+  comboPriceLabel?: string;
   imageUrl: string;
   imageUrl2: string;
   active: boolean;
@@ -84,6 +86,20 @@ type ComboState = {
   beverageQuantity: number;
   beverageProductIds: number[];
 };
+
+type ComboSelectionField = "pizzaSizeIds" | "pizzaFlavorIds" | "snackProductIds" | "beverageProductIds";
+function UnavailableComboOptions({title, ids, names, onRemove}: {title:string;ids:number[];names:Record<number,string>;onRemove:(ids:number[])=>void}) {
+  if (!ids.length) return null;
+  return <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950">
+    <p className="alento-ui-status">{title}: {ids.length} no disponibles</p>
+    <p className="alento-ui-body">Estas opciones siguen vinculadas al combo. Retíralas para guardar; no se eliminarán productos ni pedidos históricos.</p>
+    {ids.map(id => <div key={id} className="flex items-center justify-between gap-2 rounded-lg bg-white p-2">
+      <span className="min-w-0 break-words alento-ui-body">{names[id] ?? "Opción #" + id} <span className="text-neutral-600">· No disponible</span></span>
+      <button type="button" onClick={()=>onRemove([id])} className="shrink-0 rounded-lg border border-red-200 px-2 py-2 alento-ui-control text-red-800" aria-label={"Retirar " + (names[id] ?? "opción " + id)}><Trash2 size={16}/></button>
+    </div>)}
+    <button type="button" onClick={()=>onRemove(ids)} className="w-full rounded-lg bg-neutral-950 px-3 py-2 alento-ui-control text-white">Retirar opciones no disponibles</button>
+  </div>;
+}
 
 function formatCOP(value: number | null | undefined) {
   if (value == null) return "Sin precio";
@@ -542,6 +558,7 @@ export default function MenuPage() {
       name: product.name,
       description: product.description ?? "",
       basePrice: product.basePrice == null ? "" : String(product.basePrice),
+      comboPriceLabel: product.type === "COMBO" ? displayProductPrice(product) : undefined,
       imageUrl: product.imageUrl ?? "",
       imageUrl2: product.imageUrl2 ?? "",
       active: product.active,
@@ -565,7 +582,7 @@ export default function MenuPage() {
           productId: editor.id,
           name: editor.name,
           description: editor.description,
-          basePrice: editor.basePrice,
+          ...(editor.type === "COMBO" ? {} : {basePrice: editor.basePrice}),
           imageUrl: editor.imageUrl,
           imageUrl2: editor.imageUrl2,
           ...(editor.type === "PIZZA_SINGLE" || editor.type === "PIZZA_CUSTOM"
@@ -1010,6 +1027,21 @@ export default function MenuPage() {
     });
   }
 
+  const unavailable = comboState ? {
+    pizzaSizeIds: unavailableComboIds(comboState.pizzaSizeIds,data?.sizes ?? []),
+    pizzaFlavorIds: unavailableComboIds(comboState.pizzaFlavorIds,pizzas),
+    snackProductIds: unavailableComboIds(comboState.snackProductIds,snacks),
+    beverageProductIds: unavailableComboIds(comboState.beverageProductIds,beverages),
+  } : {pizzaSizeIds:[],pizzaFlavorIds:[],snackProductIds:[],beverageProductIds:[]};
+  const unavailableCount = Object.values(unavailable).reduce((sum,ids)=>sum+ids.length,0);
+  const existingCombo = data?.categories.flatMap(category=>category.products).find(product=>product.id===comboState?.id);
+  const existingRule = existingCombo?.comboPizzaRules?.[0];
+  const optionNames = (kind:string) => Object.fromEntries((existingCombo?.comboGroups?.find(group=>group.kind===kind)?.options ?? []).map(option=>[option.productId,option.productName ?? "Producto #" + option.productId]));
+  function removeUnavailable(field:ComboSelectionField, ids:number[]) {
+    setComboState(current=>current ? {...current,[field]:current[field].filter(id=>!ids.includes(id))} : current);
+    setComboError("");
+  }
+
   const comboPreview = useMemo(() => {
     if (!comboState) return { min: 0, max: 0, discount: 0, finalMin: 0, finalMax: 0 };
     if (comboState.ingredientCount > 0) {
@@ -1053,6 +1085,7 @@ export default function MenuPage() {
   async function saveCombo(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!comboState) return;
+    if (unavailableCount) {setComboError("Retira las opciones no disponibles antes de guardar el combo."); return;}
     setSavingCombo(true);
     setComboError("");
     try {
@@ -1912,7 +1945,7 @@ export default function MenuPage() {
                     <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-[14px] font-medium text-white">✎</span>
                     <span>
                       <b className="block text-[12px] font-semibold text-neutral-950">Editar información</b>
-                      <span className="mt-0.5 block text-[10px] text-neutral-500">Nombre, precio, descripción e imágenes.</span>
+                      <span className="mt-0.5 block text-[10px] text-neutral-500">{selectedProduct.type === "COMBO" ? "Nombre, descripción e imágenes." : "Nombre, precio, descripción e imágenes."}</span>
                     </span>
                   </span>
                   <span className="text-lg text-neutral-300">›</span>
@@ -2010,8 +2043,8 @@ export default function MenuPage() {
                     <span className="flex items-center gap-3">
                       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-100 text-[17px] font-medium text-red-700">+</span>
                       <span>
-                        <b className="block text-[13px] font-semibold text-neutral-950">Configurar combo</b>
-                        <span className="mt-0.5 block text-[10px] text-neutral-500">Productos, cantidades, sabores, tamaños y descuento.</span>
+                        <b className="block text-[13px] font-semibold text-neutral-950">Configurar combo y precio</b>
+                        <span className="mt-0.5 block text-[10px] text-neutral-500">Precios, descuento y componentes del combo.</span>
                       </span>
                     </span>
                     <span className="text-xl text-red-300">›</span>
@@ -2090,7 +2123,7 @@ export default function MenuPage() {
                       <b className="mt-2 block text-[20px] font-semibold leading-6 tracking-[-0.02em]">
                         {editor.type === "PIZZA_CUSTOM"
                           ? "Precio dinámico"
-                          : formatCOP(Number(editor.basePrice) || 0)}
+                          : editor.type === "COMBO" ? editor.comboPriceLabel : formatCOP(Number(editor.basePrice) || 0)}
                       </b>
                     </div>
                   </div>
@@ -2180,6 +2213,13 @@ export default function MenuPage() {
                             <span className="mt-1 block text-[10px] leading-4 text-emerald-700">
                               Tamaño + borde + ingredientes seleccionados. No necesita precio base propio.
                             </span>
+                          </div>
+                        ) : editor.type === "COMBO" ? (
+                          <div className="rounded-[18px] border border-neutral-200 bg-[#faf9f7] p-3.5">
+                            <span className="alento-ui-label text-neutral-600">Precio calculado · Solo lectura</span>
+                            <b className="mt-2 block alento-ui-title">{editor.comboPriceLabel ?? "Sin precio"}</b>
+                            <p className="mt-1 alento-ui-body text-neutral-600">El precio se calcula desde la configuración del combo.</p>
+                            <button type="button" disabled={saving} className="mt-3 w-full rounded-xl bg-neutral-950 px-3 py-2 alento-ui-control text-white" onClick={() => { const product = data?.categories.flatMap(category => category.products).find(item => item.id === editor.id); if (!product) return; if (!window.confirm("¿Cerrar esta edición sin guardar y abrir la configuración del combo?")) return; setEditor(null); startCombo(product); }}>Configurar combo y precio</button>
                           </div>
                         ) : (
                           <label className="rounded-[18px] border border-neutral-200 bg-[#faf9f7] p-3.5">
@@ -2599,22 +2639,26 @@ export default function MenuPage() {
                   </div>
                   <div className="flex items-center justify-between gap-4"><div><h3 className="font-black">Pizza</h3><p className="text-xs text-neutral-500">Define el tipo de pizza y los tamaños permitidos.</p></div><label className="flex items-center gap-2"><span className="text-xs font-bold">Cantidad</span><input type="number" min="0" max="10" disabled={comboState.ingredientCount > 0} value={comboState.pizzaQuantity} onChange={(event) => setComboState({ ...comboState, pizzaQuantity: Math.max(0, Number(event.target.value) || 0) })} className="alento-input w-20 rounded-xl px-3 py-2" /></label></div>
                   {comboState.pizzaQuantity > 0 && <><p className="mb-2 mt-4 text-xs font-black uppercase tracking-[0.12em] text-neutral-400">Tamaños permitidos</p><div className="flex flex-wrap gap-2">{data?.sizes.map((size) => { const selected = comboState.pizzaSizeIds.includes(size.id); return <button key={size.id} type="button" onClick={() => setComboState({ ...comboState, pizzaSizeIds: toggleId(comboState.pizzaSizeIds, size.id) })} className={`rounded-xl border px-3 py-2 text-sm font-bold ${selected ? "border-black bg-black text-white" : "border-neutral-200 bg-white"}`}>{size.name} · {formatCOP(size.basePrice)}</button>; })}</div>{comboState.ingredientCount > 0 ? <div className="mt-4 space-y-2"><label className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3"><span className="alento-ui-control">Ingredientes incluidos por pizza o mitad</span><select aria-label="Cantidad de ingredientes" value={comboState.ingredientCount} onChange={event => setComboState({...comboState, ingredientCount: Number(event.target.value)})} className="alento-input rounded-lg p-2">{[1,2,3,4,5,6].map(count => <option key={count} value={count}>{count}</option>)}</select></label><p className="alento-ui-status">Precio final por tamaño</p><p className="alento-ui-body text-neutral-600">Incluye {comboState.ingredientCount} ingredientes distintos por pizza completa o por cada mitad, un acompañante y una bebida. Sin descuento adicional.</p>{(data?.sizes ?? []).filter(size => comboState.pizzaSizeIds.includes(size.id)).map(size => <label key={size.id} className="flex items-center justify-between gap-3 rounded-xl border bg-white p-3"><span className="alento-ui-body">{size.name} · {size.diameterCm} cm</span><input aria-label={"Precio " + size.name} type="number" min="1" step="1" required value={comboState.fixedPrices[size.id] ?? ""} onChange={event => setComboState({ ...comboState, fixedPrices: { ...comboState.fixedPrices, [size.id]: event.target.value } })} className="alento-input w-32 rounded-xl px-3 py-2" placeholder="41900"/></label>)}</div> : <><p className="mb-2 mt-4 text-xs font-black uppercase tracking-[0.12em] text-neutral-400">Sabores permitidos</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{pizzas.map((pizza) => { const selected = comboState.pizzaFlavorIds.includes(pizza.id); return <button key={pizza.id} type="button" onClick={() => setComboState({ ...comboState, pizzaFlavorIds: toggleId(comboState.pizzaFlavorIds, pizza.id) })} className={`rounded-xl border p-3 text-left ${selected ? "border-black bg-black text-white" : "border-neutral-200 bg-white"}`}><span className="block text-sm font-black">{pizza.name}</span><span className={`mt-1 block text-xs ${selected ? "text-white/55" : "text-neutral-400"}`}>Sabor {formatCOP(pizza.basePrice)}</span></button>; })}</div></>}</>}
+                  <UnavailableComboOptions title="Tamaños" ids={unavailable.pizzaSizeIds} names={existingRule?.sizeNames ?? {}} onRemove={ids=>removeUnavailable("pizzaSizeIds",ids)}/>
+                  <UnavailableComboOptions title="Sabores" ids={unavailable.pizzaFlavorIds} names={existingRule?.flavorNames ?? {}} onRemove={ids=>removeUnavailable("pizzaFlavorIds",ids)}/>
                 </section>
 
                 <section className="rounded-[24px] border border-neutral-200 bg-[#faf9f7] p-4">
                   <div className="flex items-center justify-between gap-4"><div><h3 className="font-black">Antojo</h3><p className="text-xs text-neutral-500">Opciones permitidas dentro del combo.</p></div><label className="flex items-center gap-2"><span className="text-xs font-bold">Cantidad</span><input type="number" min="0" max="10" disabled={comboState.ingredientCount > 0} value={comboState.snackQuantity} onChange={(event) => setComboState({ ...comboState, snackQuantity: Math.max(0, Number(event.target.value) || 0) })} className="alento-input w-20 rounded-xl px-3 py-2" /></label></div>
                   {comboState.snackQuantity > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{snacks.map((product) => { const selected = comboState.snackProductIds.includes(product.id); return <button key={product.id} type="button" onClick={() => setComboState({ ...comboState, snackProductIds: toggleId(comboState.snackProductIds, product.id) })} className={`rounded-xl border p-3 text-left ${selected ? "border-black bg-black text-white" : "border-neutral-200 bg-white"}`}><span className="block text-sm font-black">{product.name}</span><span className={`mt-1 block text-xs ${selected ? "text-white/55" : "text-neutral-400"}`}>{formatCOP(product.basePrice)}</span></button>; })}</div>}
+                  <UnavailableComboOptions title="Antojos" ids={unavailable.snackProductIds} names={optionNames("ANTOJO")} onRemove={ids=>removeUnavailable("snackProductIds",ids)}/>
                 </section>
 
                 <section className="rounded-[24px] border border-neutral-200 bg-[#faf9f7] p-4">
                   <div className="flex items-center justify-between gap-4"><div><h3 className="font-black">Bebida</h3><p className="text-xs text-neutral-500">Selecciona las presentaciones que aplican.</p></div><label className="flex items-center gap-2"><span className="text-xs font-bold">Cantidad</span><input type="number" min="0" max="10" disabled={comboState.ingredientCount > 0} value={comboState.beverageQuantity} onChange={(event) => setComboState({ ...comboState, beverageQuantity: Math.max(0, Number(event.target.value) || 0) })} className="alento-input w-20 rounded-xl px-3 py-2" /></label></div>
                   {comboState.beverageQuantity > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{beverages.map((product) => { const selected = comboState.beverageProductIds.includes(product.id); return <button key={product.id} type="button" onClick={() => setComboState({ ...comboState, beverageProductIds: toggleId(comboState.beverageProductIds, product.id) })} className={`rounded-xl border p-3 text-left ${selected ? "border-black bg-black text-white" : "border-neutral-200 bg-white"}`}><span className="block text-sm font-black">{product.name}</span><span className={`mt-1 block text-xs ${selected ? "text-white/55" : "text-neutral-400"}`}>{formatCOP(product.basePrice)}</span></button>; })}</div>}
+                  <UnavailableComboOptions title="Bebidas" ids={unavailable.beverageProductIds} names={optionNames("BEBIDA")} onRemove={ids=>removeUnavailable("beverageProductIds",ids)}/>
                 </section>
               </div>
 
               <aside className="h-fit rounded-[24px] bg-[#111112] p-5 text-white xl:sticky xl:top-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Resumen</p><h3 className="mt-1 text-xl font-black">{comboState.name || "Nuevo combo"}</h3>
-                <div className="mt-4 space-y-2 text-sm text-white/65">{comboState.pizzaQuantity > 0 && <p>{comboState.pizzaQuantity} × pizza · {comboState.pizzaSizeIds.length} tamaños · {comboState.ingredientCount > 0 ? comboState.ingredientCount + " ingredientes libres" : comboState.pizzaFlavorIds.length + " sabores"}</p>}{comboState.snackQuantity > 0 && <p>{comboState.snackQuantity} × antojo · {comboState.snackProductIds.length} opciones</p>}{comboState.beverageQuantity > 0 && <p>{comboState.beverageQuantity} × bebida · {comboState.beverageProductIds.length} opciones</p>}</div>
+                <div className="mt-4 space-y-2 text-sm text-white/65">{comboState.pizzaQuantity > 0 && <p>{comboState.pizzaQuantity} × pizza · {comboState.pizzaSizeIds.length} tamaños · {comboState.ingredientCount > 0 ? comboState.ingredientCount + " ingredientes libres" : comboState.pizzaFlavorIds.length + " sabores"}</p>}{comboState.snackQuantity > 0 && <p>{comboState.snackQuantity} × antojo · {comboState.snackProductIds.length - unavailable.snackProductIds.length} activas</p>}{comboState.beverageQuantity > 0 && <p>{comboState.beverageQuantity} × bebida · {comboState.beverageProductIds.length - unavailable.beverageProductIds.length} activas</p>}{unavailableCount > 0 && <p className="rounded-lg bg-amber-100 p-2 alento-ui-body text-amber-950">{unavailableCount} opciones no disponibles. Retíralas antes de guardar.</p>}</div>
                 {comboState.ingredientCount > 0 ? <div className="mt-5 space-y-2 border-t border-white/10 pt-4"><p className="alento-ui-status">Precio final del combo</p>{(data?.sizes ?? []).filter(size => comboState.pizzaSizeIds.includes(size.id)).map(size => <div key={size.id} className="flex justify-between gap-2 alento-ui-body"><span>{size.name}</span><strong>{comboState.fixedPrices[size.id] ? formatCOP(Number(comboState.fixedPrices[size.id])) : "Pendiente"}</strong></div>)}</div> : <div className="mt-5 space-y-3 border-t border-white/10 pt-4"><div className="flex justify-between gap-3 text-sm"><span className="text-white/55">Valor normal mínimo</span><strong>{formatCOP(comboPreview.min)}</strong></div><div className="flex justify-between gap-3 text-sm"><span className="text-white/55">Valor normal máximo</span><strong>{formatCOP(comboPreview.max)}</strong></div><label className="block"><span className="text-xs font-bold text-white/55">Descuento del combo</span><input value={comboState.discountAmount} onChange={(event) => setComboState({ ...comboState, discountAmount: event.target.value })} inputMode="numeric" className="mt-2 w-full rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-xl font-black text-white outline-none" placeholder="7800" /></label><div className="rounded-2xl bg-[var(--brand-red)]/15 px-3 py-2.5 text-sm"><div className="flex justify-between"><span className="text-white/70">Descuento fijo</span><strong className="text-red-300">- {formatCOP(comboPreview.discount)}</strong></div></div><div className="border-t border-white/10 pt-3"><div className="flex justify-between"><span className="font-black">Precio combo mínimo</span><strong className="text-xl">{formatCOP(comboPreview.finalMin)}</strong></div><div className="mt-1 flex justify-between"><span className="font-black">Precio combo máximo</span><strong className="text-xl">{formatCOP(comboPreview.finalMax)}</strong></div></div></div>}
               </aside>
             </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildComboConfiguration, createComboDraft, type ComboCatalogProduct } from "./comboConfiguration";
+import { buildComboConfiguration, createComboDraft, comboPriceRange, comboPriceRangeFromRecord, unavailableComboIds, type ComboCatalogProduct } from "./comboConfiguration";
 import { presentComboOrderConfiguration } from "./orderPresentation";
 const product: ComboCatalogProduct = { id: 5, name: "Combo", comboDiscount: 0, comboPizzaRules: [{ id: 2, quantity: 1, ingredientCount: 2, flavors: [], ingredients: [{id: 101,name:"Pepperoni",basePrice:3000},{id:102,name:"Tocineta",basePrice:5000},{id:103,name:"Piña",basePrice:1000}], sizes: [{id:27,name:"Mediana",diameterCm:27,basePrice:20000,fixedComboPrice:41900},{id:36,name:"Grande",diameterCm:36,basePrice:30000,fixedComboPrice:56900},{id:41,name:"Extra",diameterCm:41,basePrice:40000,fixedComboPrice:71900}] }], comboGroups:[{id:3,kind:"ANTOJO",name:"Antojo",minSelections:1,maxSelections:1,options:[{id:1,productId:70,productName:"Palitos",basePrice:14900,quantity:1,priceDelta:0},{id:2,productId:72,productName:"Canelones",basePrice:14900,quantity:1,priceDelta:0}]},{id:4,kind:"BEBIDA",name:"Bebida",minSelections:1,maxSelections:1,options:[{id:3,productId:71,productName:"Gaseosa 1,5 L",basePrice:7900,quantity:1,priceDelta:0}]}] };
 describe("constructor de combos",()=>{
@@ -46,4 +46,34 @@ describe("combos configurables por mitades", () => {
       expect(()=>buildComboConfiguration({product,...draft,pizzas:[{...draft.pizzas[0],mode:"HALF_HALF",firstHalfIngredientIds:[101,102],secondHalfIngredientIds}]})).toThrow("ingredientes");
     }
   });
+});
+
+describe("precio comercial de combos",()=>{
+  const antojo:ComboCatalogProduct={...product,name:"Combo Antojo",comboPizzaRules:[],comboDiscount:2900};
+  it("Antojo cobra 19.900 en catálogo y configurador, no 14.900",()=>{
+    expect(comboPriceRange(antojo)).toEqual({regularMin:22800,regularMax:22800,finalMin:19900,finalMax:19900});
+    expect(buildComboConfiguration({product:antojo,...createComboDraft(antojo)}).estimatedUnitPrice).toBe(19900);
+  });
+  it("ignora basePrice almacenado y opciones inactivas; respeta cantidades y recargos",()=>{
+    const record={id:1,name:"Antojo",basePrice:19900,comboDiscount:7900,comboPizzaRules:[],comboGroups:antojo.comboGroups!.map(group=>({...group,options:group.options.map(option=>({...option,product:{id:option.productId,name:option.productName,basePrice:option.basePrice,active:true}}))}))};
+    expect(comboPriceRangeFromRecord(record)?.finalMin).toBe(14900);
+    expect(comboPriceRangeFromRecord({...record,comboDiscount:2900})?.finalMin).toBe(19900);
+    const updated={...record,comboDiscount:2900,comboGroups:record.comboGroups.map(group=>group.kind==="BEBIDA"?{...group,options:[{...group.options[0],quantity:2,priceDelta:1000},{...group.options[0],product:{...group.options[0].product,basePrice:100,active:false}}]}:group)};
+    expect(comboPriceRangeFromRecord(updated)?.finalMin).toBe(29800);
+  });
+  it("mantiene precios fijos Navideño y descuento de especialidades",()=>{
+    expect(comboPriceRange(product)).toMatchObject({finalMin:41900,finalMax:71900});
+    const legacy:ComboCatalogProduct={...product,comboDiscount:5000,comboPizzaRules:[{id:2,quantity:1,flavors:[{id:90,name:"Hawaiana",basePrice:5000}],sizes:[{id:27,name:"Mediana",diameterCm:27,basePrice:20000}]}]};
+    expect(comboPriceRange(legacy)?.finalMin).toBe(buildComboConfiguration({product:legacy,...createComboDraft(legacy)}).estimatedUnitPrice);
+  });
+});
+
+it("detecta opciones ocultas sin cambiar la selección activa ni reactivar productos",()=>{
+ const selected=[1,2,3,4,5,6,7];
+ const active=[1,2,3,4,5].map(id=>({id}));
+ const unavailable=unavailableComboIds(selected,active);
+ expect(unavailable).toEqual([6,7]);
+ expect(selected.filter(id=>!unavailable.includes(id))).toEqual([1,2,3,4,5]);
+ expect(unavailableComboIds(selected,[])).toEqual(selected);
+ expect(unavailableComboIds([1],active)).toEqual([]);
 });

@@ -257,3 +257,17 @@ describe("combo de dos ingredientes con precio fijo", () => {
     await expect(normalizeOrderLine({productId:50,quantity:1,configuration:{...configuration,pizzas:[{...pizza,secondHalfIngredients:[{productId:101}]}]}})).rejects.toThrow("dos ingredientes");
   });
 });
+
+describe("Combo Antojo: precio de la configuración y no del producto",()=>{
+  it("normaliza a 19.900 desde componentes y descuento vigentes",async()=>{
+    vi.clearAllMocks();
+    const product={...standardProduct,id:55,name:"Combo Antojo",type:"COMBO",basePrice:14900,comboDiscount:2900};
+    mocks.productFindUnique.mockResolvedValue(product);
+    mocks.productFindFirst.mockResolvedValue({...product,comboPizzaRules:[],comboGroups:[
+      {id:3,kind:"ANTOJO",name:"Antojo",minSelections:1,maxSelections:1,options:[{id:31,productId:70,quantity:1,priceDelta:0,product:{id:70,name:"Palitos",active:true,basePrice:14900}}]},
+      {id:4,kind:"BEBIDA",name:"Bebida",minSelections:1,maxSelections:1,options:[{id:41,productId:71,quantity:1,priceDelta:0,product:{id:71,name:"Gaseosa",active:true,basePrice:7900}}]}
+    ]});
+    const result=await normalizeOrderLine({productId:55,quantity:1,configuration:{kind:"COMBO",pizzas:[],groups:[{groupId:3,selections:[{productId:70}]},{groupId:4,selections:[{productId:71}]}]}});
+    expect(result.unitPrice).toBe(19900);
+  });
+});

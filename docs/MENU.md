@@ -681,3 +681,7 @@ El constructor de `/interno/menu` conserva especialidades y descuento fijo. La o
 ### Ampliación de distribución de ingredientes
 
 Los combos existentes de dos ingredientes ya permiten completa o mitad y mitad sin recrear producto. Seleccionar N ingredientes distintos por sección (N configurable entre 1 y 6); los mismos ingredientes pueden aparecer en mitades distintas. El precio permanece fijo. Cocina usa colores existentes de ingredientes. Ver HANDOFF.md.
+
+## Edición comercial y opciones no disponibles de combos
+
+El precio de COMBO se modifica exclusivamente en Configurar combo y precio, mediante descuento o precio fijo por tamaño. Editar información muestra valor calculado solo lectura; PATCH rechaza basePrice directo. Catálogo y ficha pública calculan rango vigente con comboConfiguration. Las opciones vinculadas no disponibles se muestran por sección y se retiran explícitamente antes de guardar, sin reactivar ni eliminar productos. Si quedan opciones obligatorias sin disponibilidad, seleccionar alternativas activas. Ver HANDOFF.md.

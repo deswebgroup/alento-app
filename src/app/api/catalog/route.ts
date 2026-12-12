@@ -1,3 +1,4 @@
+import { comboPriceRangeFromRecord } from "@/lib/comboConfiguration";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -95,14 +96,18 @@ export async function GET() {
       readFeaturedOrder(featuredOrderSetting?.value),
     );
 
-    const normalizeProduct = (product: (typeof featuredProducts)[number]) => ({
+    const normalizeProduct = (product: (typeof featuredProducts)[number]) => {
+      const range = product.type === "COMBO" ? comboPriceRangeFromRecord(product) : null;
+      return ({
       id: product.id,
       name: product.name,
       description: product.description,
       imageUrl: product.imageUrl,
       imageUrl2: product.imageUrl2,
       type: product.type,
-      basePrice: product.basePrice == null ? null : Number(product.basePrice),
+      basePrice: product.type === "COMBO" ? range?.finalMin ?? null : product.basePrice == null ? null : Number(product.basePrice),
+      comboFinalMin: range?.finalMin ?? null,
+      comboFinalMax: range?.finalMax ?? null,
       couponEligible: product.couponEligible,
       featured: product.featured,
       comboDiscount: product.comboDiscount == null ? 0 : Number(product.comboDiscount),
@@ -111,14 +116,14 @@ export async function GET() {
         quantity: rule.quantity,
         ingredientCount: rule.ingredientCount,
         ingredients: rule.ingredientCount > 0 ? modifiers.map(item => ({ id: item.id, name: item.name, basePrice: Number(item.basePrice ?? 0), imageUrl: item.imageUrl })) : [],
-        sizes: rule.sizes.filter(item => !rule.ingredientCount || (item.size.active && item.fixedComboPrice != null && Number(item.fixedComboPrice) > 0)).map((item) => ({
+        sizes: rule.sizes.filter(item => item.size.active && (!rule.ingredientCount || (item.fixedComboPrice != null && Number(item.fixedComboPrice) > 0))).map((item) => ({
           id: item.size.id,
           name: item.size.name,
           diameterCm: item.size.diameterCm,
           basePrice: Number(item.size.basePrice),
           fixedComboPrice: item.fixedComboPrice == null ? null : Number(item.fixedComboPrice),
         })),
-        flavors: rule.flavors.map((item) => ({
+        flavors: rule.flavors.filter(item => item.product.active).map((item) => ({
           id: item.product.id,
           name: item.product.name,
           description: item.product.description,
@@ -132,7 +137,7 @@ export async function GET() {
         name: group.name,
         minSelections: group.minSelections,
         maxSelections: group.maxSelections,
-        options: group.options.filter(option => !product.comboPizzaRules.some(rule => rule.ingredientCount > 0) || option.product.active).map((option) => ({
+        options: group.options.filter(option => option.product.active).map((option) => ({
           id: option.id,
           productId: option.product.id,
           productName: option.product.name,
@@ -144,6 +149,7 @@ export async function GET() {
         })),
       })),
     });
+    };
 
     const normalizedCategories = categories.map((category) => ({
       id: category.id,

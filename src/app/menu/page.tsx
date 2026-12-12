@@ -25,6 +25,8 @@ type CatalogProduct = {
   imageUrl2: string | null;
   type: ProductType;
   basePrice: number | null;
+  comboFinalMin?: number | null;
+  comboFinalMax?: number | null;
   featured: boolean;
   comboDiscount?: number;
   comboPizzaRules?: Array<{
@@ -356,6 +358,7 @@ export default function PublicMenuPage() {
     if (value == null) {
       return product.type === "COMBO" ? "Configurable" : "Consultar";
     }
+    if (product.type === "COMBO" && product.comboFinalMax != null && product.comboFinalMax !== value) return `Desde ${money(value)}`;
     return money(value);
   }
 

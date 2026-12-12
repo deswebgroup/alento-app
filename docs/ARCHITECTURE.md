@@ -493,3 +493,7 @@ AppShell excluye únicamente la página integrada. La API GET autenticada mantie
 ### Distribución de ingredientes en combos
 
 ComboPizzaSnapshot conserva ingredients para pizzas completas históricas y añade mode, firstHalfIngredients y secondHalfIngredients. comboConfiguration valida conteo por sección; normalizador reconstruye desde catálogo. ComboIngredientPicker comparte UI entre POS y web; Cocina reutiliza KitchenIngredientBlock. Sin nueva migración.
+
+### Fuente de precio comercial de combos
+
+comboConfiguration.ts comparte estimador y rango para catálogo/admin/ficha pública. basePrice del producto COMBO es derivado, no entrada de editor general. El normalizador server-side mantiene autoridad y snapshots. Constructor permite retirar relaciones inactivas antes de guardar; no modifica datos automáticamente.

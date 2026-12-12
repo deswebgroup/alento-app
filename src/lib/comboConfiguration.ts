@@ -75,6 +75,11 @@ export type ComboCatalogProduct = {
   comboGroups?: ComboCatalogGroup[];
 };
 
+export function unavailableComboIds(selected: number[], available: readonly {id:number}[]) {
+  const allowed = new Set(available.map(item => item.id));
+  return selected.filter(id => !allowed.has(id));
+}
+
 export function createComboDraft(product: ComboCatalogProduct) {
   const pizzas: ComboDraftChoice[] = [];
 
@@ -99,6 +104,10 @@ export function createComboDraft(product: ComboCatalogProduct) {
   }
 
   return { pizzas, groupSelections };
+}
+
+function comboOptionPrice(option: ComboCatalogOption) {
+  return (option.basePrice + option.priceDelta) * Math.max(1, option.quantity);
 }
 
 export function estimateComboPrice(input: {
@@ -142,14 +151,71 @@ export function estimateComboPrice(input: {
         (item) => item.productId === productId,
       );
       if (option) {
-        regular +=
-          (option.basePrice + option.priceDelta) *
-          Math.max(1, option.quantity);
+        regular += comboOptionPrice(option);
       }
     }
   }
 
   return Math.max(0, regular - (input.product.comboDiscount ?? 0));
+}
+
+// Rangos del catálogo: se usan las mismas reglas de precio que al configurar
+// una línea. basePrice de Product es solo un dato derivado para los combos.
+export function comboPriceRange(product: ComboCatalogProduct) {
+  const rules = product.comboPizzaRules ?? [];
+  const groups = product.comboGroups ?? [];
+  const ingredientRule = rules.find(rule => (rule.ingredientCount ?? 0) > 0);
+  if (groups.some(group => group.minSelections > 0 && !group.options.length)) return null;
+  if (ingredientRule) {
+    const prices = ingredientRule.sizes.map(size => size.fixedComboPrice).filter((price): price is number => typeof price === "number" && Number.isFinite(price) && price > 0);
+    if (!prices.length) return null;
+    return { regularMin: null, regularMax: null, finalMin: Math.min(...prices), finalMax: Math.max(...prices) };
+  }
+  if (!rules.length && !groups.length) return null;
+  if (rules.some(rule => !rule.sizes.length || !rule.flavors.length) || groups.some(group => group.minSelections > 0 && !group.options.length)) return null;
+
+  const extreme = (max: boolean) => {
+    const order = (a: number, b: number) => max ? b - a : a - b;
+    const pizzas: ComboDraftChoice[] = [];
+    for (const rule of rules) {
+      const size = [...rule.sizes].sort((a,b) => order(a.basePrice,b.basePrice))[0];
+      const flavor = [...rule.flavors].sort((a,b) => order(a.basePrice,b.basePrice))[0];
+      for (let i = 0; i < rule.quantity; i++) pizzas.push({ruleId:rule.id,sizeId:size.id,flavorCount:1,firstFlavorId:flavor.id,secondFlavorId:null});
+    }
+    const groupSelections: Record<number,number[]> = {};
+    for (const group of groups) {
+      const option = [...group.options].sort((a,b) => order(comboOptionPrice(a),comboOptionPrice(b)))[0];
+      groupSelections[group.id] = option ? Array.from({length:max ? group.maxSelections : group.minSelections}, () => option.productId) : [];
+    }
+    return {pizzas,groupSelections};
+  };
+  const low = extreme(false);
+  const high = extreme(true);
+  return {
+    regularMin: estimateComboPrice({product:{...product,comboDiscount:0},...low}),
+    regularMax: estimateComboPrice({product:{...product,comboDiscount:0},...high}),
+    finalMin: estimateComboPrice({product,...low}),
+    finalMax: estimateComboPrice({product,...high}),
+  };
+}
+
+// Adaptación estructural de los registros Prisma, sin importar Prisma al cliente.
+type ComboPricingRecord = {
+  id: number; name: string; comboDiscount: unknown;
+  comboPizzaRules: { id:number; quantity:number; ingredientCount:number; sizes: { fixedComboPrice:unknown; size:{id:number;name:string;diameterCm:number;basePrice:unknown;active:boolean} }[]; flavors:{product:{id:number;name:string;basePrice:unknown;active:boolean}}[] }[];
+  comboGroups: {id:number;kind:string;name:string;minSelections:number;maxSelections:number;options:{id:number;quantity:number;priceDelta:unknown;product:{id:number;name:string;basePrice:unknown;active:boolean}}[]}[];
+};
+export function comboPriceRangeFromRecord(product: ComboPricingRecord) {
+  const money = (value:unknown) => Math.round(Number(value ?? 0));
+  return comboPriceRange({
+    id:product.id,name:product.name,comboDiscount:money(product.comboDiscount),
+    comboPizzaRules:product.comboPizzaRules.map(rule=>({
+      id:rule.id,quantity:rule.quantity,ingredientCount:rule.ingredientCount,
+      sizes:rule.sizes.filter(item=>item.size.active).map(item=>({...item.size,basePrice:money(item.size.basePrice),fixedComboPrice:item.fixedComboPrice == null ? null : Number(item.fixedComboPrice)})),
+      flavors:rule.flavors.filter(item=>item.product.active).map(({product})=>({id:product.id,name:product.name,basePrice:money(product.basePrice)})),
+    })),
+    comboGroups:product.comboGroups.map(group=>({...group,options:group.options.filter(option=>option.product.active).map(option=>({id:option.id,productId:option.product.id,productName:option.product.name,basePrice:money(option.product.basePrice),quantity:option.quantity,priceDelta:money(option.priceDelta)}))})),
+  });
 }
 
 export function buildComboConfiguration(input: {

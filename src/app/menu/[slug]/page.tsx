@@ -1,3 +1,4 @@
+import { comboPriceRangeFromRecord } from "@/lib/comboConfiguration";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -34,6 +35,8 @@ async function getProduct(slug: string) {
     },
     include: {
       category: true,
+      comboPizzaRules:{include:{sizes:{include:{size:true}},flavors:{include:{product:true}}}},
+      comboGroups:{include:{options:{include:{product:true}}}},
     },
   });
 
@@ -47,6 +50,8 @@ async function getProduct(slug: string) {
 async function productPrice(product: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
   const basePrice =
     product.basePrice == null ? null : Number(product.basePrice);
+
+  if (product.type === "COMBO") return comboPriceRangeFromRecord(product)?.finalMin ?? null;
 
   if (product.type === "PIZZA_CUSTOM") {
     return null;
@@ -281,7 +286,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
               {price != null && price > 0 && (
                 <div className="mt-7">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/38">
-                    {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" ? "Desde" : "Precio"}
+                    {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" || (product.type === "COMBO" && (() => { const range = comboPriceRangeFromRecord(product); return range && range.finalMin !== range.finalMax; })()) ? "Desde" : "Precio"}
                   </span>
                   <strong className="mt-1 block text-[30px] font-black tracking-[-0.04em] text-[#ff3439]">
                     {money(price)}
