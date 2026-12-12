@@ -5,6 +5,7 @@ import {
   buildComboConfiguration,
   estimateComboPrice,
   completeComboIngredients,
+  completeComboIngredientSection,
   comboIngredientSections,
   type ComboIngredientDraft,
 } from "@/lib/comboConfiguration";
@@ -108,6 +109,7 @@ type ComboStep =
     }
   | {
       kind: "combo-flavor";
+      ingredientSection?: 0 | 1;
       key: string;
       rule: NonNullable<Product["comboPizzaRules"]>[number];
       unit: number;
@@ -364,13 +366,25 @@ export default function PublicProductConfigurator({
           });
         }
 
-        if (rule.ingredientCount || rule.flavors.length > 1) {
+        if (rule.ingredientCount) {
+          const draft = comboIngredientSelections[selectionKey] ?? {};
+          for (const [index, section] of comboIngredientSections(draft).entries()) {
+            steps.push({
+              kind: "combo-flavor",
+              key: (index === 0 ? "flavor:" : "second-half:") + selectionKey,
+              ingredientSection: index === 0 ? 0 : 1,
+              rule,
+              unit,
+              title: (draft.mode === "HALF_HALF" ? section.label : "Ingredientes de la pizza") + suffix,
+            });
+          }
+        } else if (rule.flavors.length > 1) {
           steps.push({
             kind: "combo-flavor",
             key: "flavor:" + selectionKey,
             rule,
             unit,
-            title: rule.ingredientCount ? "Ingredientes de la pizza" + suffix : "Sabor pizza" + suffix,
+            title: "Sabor pizza" + suffix,
           });
         }
       }
@@ -411,7 +425,7 @@ export default function PublicProductConfigurator({
     }
 
     return steps;
-  }, [isCombo, product.comboGroups, product.comboPizzaRules]);
+  }, [isCombo, product.comboGroups, product.comboPizzaRules, comboIngredientSelections]);
 
   const totalSteps = isCombo ? comboSteps.length : pizzaSteps.length;
   const activeComboStep = isCombo ? comboSteps[step] : null;
@@ -424,10 +438,8 @@ export default function PublicProductConfigurator({
     setStep(Math.max(0, Math.min(totalSteps - 1, nextStep)));
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
-        contentRef.current?.scrollTo({
-          top: 0,
-          behavior: "smooth",
-        });
+        if (isCombo && contentRef.current) contentRef.current.scrollTop = 0;
+        else contentRef.current?.scrollTo({top: 0, behavior: "smooth"});
       });
     });
   }
@@ -489,8 +501,8 @@ export default function PublicProductConfigurator({
     if (current.kind === "combo-flavor") {
       const key = comboSelectionKey(current.rule, current.unit);
       if (current.rule.ingredientCount) {
-        if (!completeComboIngredients(comboIngredientSelections[key] ?? {}, current.rule.ingredientCount, current.rule.ingredients ?? [])) {
-          showError("Completa la cantidad de ingredientes de cada sección.");
+        if (!completeComboIngredientSection(comboIngredientSelections[key] ?? {}, current.ingredientSection ?? 0, current.rule.ingredientCount, current.rule.ingredients ?? [])) {
+          showError("Completa los ingredientes de esta sección antes de continuar.");
           return false;
         }
         return true;
@@ -736,7 +748,7 @@ export default function PublicProductConfigurator({
 
     for (let index = 0; index < comboSteps.length; index += 1) {
       if (!validateComboStep(comboSteps[index])) {
-        setStep(index);
+        goToStep(index);
         return;
       }
     }
@@ -981,7 +993,7 @@ export default function PublicProductConfigurator({
       const key = comboSelectionKey(current.rule, current.unit);
       const selection = comboPizzaSelections[key];
       if (current.rule.ingredientCount) {
-        return <ComboIngredientPicker theme="dark" count={current.rule.ingredientCount} ingredients={current.rule.ingredients ?? []} value={comboIngredientSelections[key] ?? {}} onChange={value => { setError(""); setComboIngredientSelections(state => ({...state, [key]: value})); }}/>;
+        return <ComboIngredientPicker theme="dark" stepSection={current.ingredientSection ?? 0} count={current.rule.ingredientCount} ingredients={current.rule.ingredients ?? []} value={comboIngredientSelections[key] ?? {}} onChange={value => { setError(""); setComboIngredientSelections(state => ({...state, [key]: value})); }}/>;
 
       }
 
@@ -1098,6 +1110,7 @@ export default function PublicProductConfigurator({
   const stepHeading = (() => {
     const normalized = currentTitle.toLocaleLowerCase("es");
 
+    if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount && comboIngredientSelections[comboSelectionKey(activeComboStep.rule, activeComboStep.unit)]?.mode === "HALF_HALF") return activeComboStep.ingredientSection === 1 ? "Elige la segunda mitad" : "Elige la primera mitad";
     if (normalized.includes("primer sabor")) return "Elige el primer sabor";
     if (normalized.includes("segundo sabor")) return "Elige el segundo sabor";
     if (normalized.includes("sabor")) return "Elige el sabor";
@@ -1111,7 +1124,7 @@ export default function PublicProductConfigurator({
   })();
 
   const stepHint = (() => {
-    if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount) return "Selecciona " + activeComboStep.rule.ingredientCount + " ingredientes por sección";
+    if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount) return "Selecciona " + activeComboStep.rule.ingredientCount + " ingredientes para esta sección";
     if (
       activeComboStep?.kind === "combo-group"
     ) {
@@ -1227,6 +1240,10 @@ export default function PublicProductConfigurator({
   })();
 
   const finalStep = step === totalSteps - 1;
+  const ingredientStep = activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount ? activeComboStep : null;
+  const ingredientDraft = ingredientStep ? comboIngredientSelections[comboSelectionKey(ingredientStep.rule, ingredientStep.unit)] ?? {} : {};
+  const ingredientStepReady = !ingredientStep || completeComboIngredientSection(ingredientDraft, ingredientStep.ingredientSection ?? 0, ingredientStep.rule.ingredientCount ?? 0, ingredientStep.rule.ingredients ?? []);
+  const nextHalf = ingredientStep && ingredientDraft.mode === "HALF_HALF" && ingredientStep.ingredientSection === 0;
   const pizzaPriceVisible = twoFlavors
     ? Boolean(
         firstFlavorId &&
@@ -1361,7 +1378,7 @@ export default function PublicProductConfigurator({
         </div>
 
         <footer className="shrink-0 border-t border-white/[0.08] bg-[#090a0b]/96 px-5 py-4 backdrop-blur-xl sm:px-6">
-          <div className="flex items-end justify-between gap-4">
+          <div className="flex items-end justify-between gap-2 sm:gap-4">
             <div className="min-w-0">
               <span className="block text-[8px] font-black uppercase tracking-[0.15em] text-white/28">
                 {isCombo
@@ -1408,9 +1425,10 @@ export default function PublicProductConfigurator({
                 <button
                   type="button"
                   onClick={isCombo ? nextCombo : nextPizza}
-                  className="h-11 rounded-full bg-[linear-gradient(135deg,#e21a22,#ff2933)] px-5 text-[10px] font-black uppercase tracking-[0.04em] text-white shadow-[0_10px_24px_rgba(226,26,34,.20)] transition hover:brightness-110"
+                  disabled={!ingredientStepReady}
+                  className="h-11 rounded-full bg-[linear-gradient(135deg,#e21a22,#ff2933)] px-3 sm:px-5 text-[10px] font-black uppercase tracking-[0.04em] text-white shadow-[0_10px_24px_rgba(226,26,34,.20)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Siguiente →
+                  {nextHalf ? "Siguiente mitad →" : "Siguiente →"}
                 </button>
               )}
             </div>

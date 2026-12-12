@@ -22,9 +22,13 @@ export function comboIngredientSections(draft: ComboIngredientDraft) {
     ? [{ label: "Mitad 1", ids: draft.firstHalfIngredientIds ?? [] }, { label: "Mitad 2", ids: draft.secondHalfIngredientIds ?? [] }]
     : [{ label: "Ingredientes", ids: draft.ingredientIds ?? [] }];
 }
+export function completeComboIngredientSection(draft: ComboIngredientDraft, section: number, count: number, catalog: {id:number}[]) {
+  if (!validComboIngredientCount(count) || (draft.mode !== undefined && draft.mode !== "WHOLE" && draft.mode !== "HALF_HALF")) return false;
+  const ids = comboIngredientSections(draft)[section]?.ids;
+  return !!ids && ids.length === count && new Set(ids).size === count && ids.every(id => catalog.some(item => item.id === id));
+}
 export function completeComboIngredients(draft: ComboIngredientDraft, count: number, catalog: {id:number}[]) {
-  return validComboIngredientCount(count) && (draft.mode === undefined || draft.mode === "WHOLE" || draft.mode === "HALF_HALF") &&
-    comboIngredientSections(draft).every(({ids}) => ids.length === count && new Set(ids).size === count && ids.every(id => catalog.some(item => item.id === id)));
+  return comboIngredientSections(draft).every((_, index) => completeComboIngredientSection(draft, index, count, catalog));
 }
 export type ComboCatalogSize = {
   id: number;

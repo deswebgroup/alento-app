@@ -685,3 +685,7 @@ Los combos existentes de dos ingredientes ya permiten completa o mitad y mitad s
 ## Edición comercial y opciones no disponibles de combos
 
 El precio de COMBO se modifica exclusivamente en Configurar combo y precio, mediante descuento o precio fijo por tamaño. Editar información muestra valor calculado solo lectura; PATCH rechaza basePrice directo. Catálogo y ficha pública calculan rango vigente con comboConfiguration. Las opciones vinculadas no disponibles se muestran por sección y se retiran explícitamente antes de guardar, sin reactivar ni eliminar productos. Si quedan opciones obligatorias sin disponibilidad, seleccionar alternativas activas. Ver HANDOFF.md.
+
+### Compra asistida de combos por mitades
+
+En web, seleccionar mitad y mitad agrega un paso independiente para la segunda mitad. Cada paso muestra una lista, conserva selecciones y valida su cantidad; precio y configuración persistida no cambian. POS mantiene el selector simultáneo. Ver HANDOFF.md.

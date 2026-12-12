@@ -348,3 +348,7 @@ Rediseño aprobado de /notificaciones (solo pestaña Automatizaciones WhatsApp y
 
 ### Encabezado unificado de automatizaciones WhatsApp
 Ajuste visual aprobado sobre main 21a90ee (PR #24 fusionado; Quality CI #466 aprobado; usuario verificó la visual en producción mediante captura). Se reemplazan las tres tarjetas métricas y el encabezado independiente por una tarjeta única: título, proveedor n8n, iconos de total/activas/inactivas y barra accesible del porcentaje habilitado, calculado a partir de la configuración real. En móvil se apilan los iconos de indicadores; no se muestran cifras falsas durante carga/error ni porcentaje sin automatizaciones. Encabezado de columnas oscuro, solo escritorio, sin modificar las tarjetas de eventos ni el modal. No cambia ninguna API, configuración, imagen, activación, evento, programación de reseñas, n8n, Push o campañas. Se añade prueba unitaria de porcentaje completo, parcial, cero y conjunto vacío. Rama ui/notification-summary-header, CI y comprobación visual real pendientes al registrar el cambio; sin fusión ni despliegue. Sin cambios de infraestructura, variables ni migraciones.
+
+### Compra asistida móvil: mitades de combo
+
+Una lista de ingredientes por paso, indicador visual de mitad activa, resumen de primera mitad en segunda, CTA Siguiente mitad y retorno al inicio del contenido. Mantiene escala alento-ui y diseño oscuro de compra asistida; POS sin cambios.

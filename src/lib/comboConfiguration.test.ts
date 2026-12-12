@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildComboConfiguration, createComboDraft, comboPriceRange, comboPriceRangeFromRecord, unavailableComboIds, type ComboCatalogProduct } from "./comboConfiguration";
+import { buildComboConfiguration, createComboDraft, comboPriceRange, comboPriceRangeFromRecord, unavailableComboIds, comboIngredientSections, completeComboIngredientSection, completeComboIngredients, type ComboIngredientDraft, type ComboCatalogProduct } from "./comboConfiguration";
 import { presentComboOrderConfiguration } from "./orderPresentation";
 const product: ComboCatalogProduct = { id: 5, name: "Combo", comboDiscount: 0, comboPizzaRules: [{ id: 2, quantity: 1, ingredientCount: 2, flavors: [], ingredients: [{id: 101,name:"Pepperoni",basePrice:3000},{id:102,name:"Tocineta",basePrice:5000},{id:103,name:"Piña",basePrice:1000}], sizes: [{id:27,name:"Mediana",diameterCm:27,basePrice:20000,fixedComboPrice:41900},{id:36,name:"Grande",diameterCm:36,basePrice:30000,fixedComboPrice:56900},{id:41,name:"Extra",diameterCm:41,basePrice:40000,fixedComboPrice:71900}] }], comboGroups:[{id:3,kind:"ANTOJO",name:"Antojo",minSelections:1,maxSelections:1,options:[{id:1,productId:70,productName:"Palitos",basePrice:14900,quantity:1,priceDelta:0},{id:2,productId:72,productName:"Canelones",basePrice:14900,quantity:1,priceDelta:0}]},{id:4,kind:"BEBIDA",name:"Bebida",minSelections:1,maxSelections:1,options:[{id:3,productId:71,productName:"Gaseosa 1,5 L",basePrice:7900,quantity:1,priceDelta:0}]}] };
 describe("constructor de combos",()=>{
@@ -76,4 +76,32 @@ it("detecta opciones ocultas sin cambiar la selección activa ni reactivar produ
  expect(selected.filter(id=>!unavailable.includes(id))).toEqual([1,2,3,4,5]);
  expect(unavailableComboIds(selected,[])).toEqual(selected);
  expect(unavailableComboIds([1],active)).toEqual([]);
+});
+
+describe("pasos de ingredientes en compra asistida", () => {
+ const catalog = product.comboPizzaRules![0].ingredients!;
+ it("completa usa una sola sección, mitades agregan exactamente una sección", () => {
+  expect(comboIngredientSections({}).map(s=>s.label)).toEqual(["Ingredientes"]);
+  expect(comboIngredientSections({mode:"HALF_HALF"}).map(s=>s.label)).toEqual(["Mitad 1","Mitad 2"]);
+ });
+ it("permite avanzar a la segunda mitad sin exigir completarla antes", () => {
+  const draft:ComboIngredientDraft={mode:"HALF_HALF",firstHalfIngredientIds:[101,102],secondHalfIngredientIds:[]};
+  expect(completeComboIngredientSection(draft,0,2,catalog)).toBe(true);
+  expect(completeComboIngredientSection(draft,1,2,catalog)).toBe(false);
+  expect(completeComboIngredients(draft,2,catalog)).toBe(false);
+  const completed={...draft,secondHalfIngredientIds:[102,103]};
+  expect(completeComboIngredients(completed,2,catalog)).toBe(true);
+  expect(comboIngredientSections(completed)[0].ids).toEqual([101,102]);
+ });
+ it("cambiar modalidad conserva las selecciones y no valida secciones ocultas", () => {
+  const draft:ComboIngredientDraft={mode:"HALF_HALF",ingredientIds:[101,103],firstHalfIngredientIds:[101,102],secondHalfIngredientIds:[102,103]};
+  const whole:ComboIngredientDraft={...draft,mode:"WHOLE"};
+  expect(completeComboIngredients(whole,2,catalog)).toBe(true);
+  expect(completeComboIngredientSection(whole,1,2,catalog)).toBe(false);
+  expect(comboIngredientSections({...whole,mode:"HALF_HALF"})).toEqual(comboIngredientSections(draft));
+ });
+ it("rechaza duplicados, inactivos y cantidad incorrecta de la sección actual", () => {
+  for(const ids of [[101,101],[101,999],[101],[101,102,103]]) expect(completeComboIngredientSection({ingredientIds:ids},0,2,catalog)).toBe(false);
+  expect(completeComboIngredientSection({ingredientIds:[101,102,103]},0,3,catalog)).toBe(true);
+ });
 });
