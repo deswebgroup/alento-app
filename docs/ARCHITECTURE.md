@@ -489,3 +489,7 @@ AppShell excluye únicamente la página integrada. La API GET autenticada mantie
 ### Contrato aditivo de combos de ingredientes
 
 `ComboPizzaRule.ingredientCount` y `ComboPizzaSizeOption.fixedComboPrice` determinan modalidad y precio. Catalogo vigente alimenta POS/web; `comboConfiguration.ts` comparte selección, precio y snapshot, `orderLineNormalizer.ts` reconstruye desde DB. `OrderItem.configuration` kind COMBO conserva forma anterior y añade ingredients/fixedComboPrice a pizza nueva; no representa ingredientes como especialidades. `orderPresentation.ts` normaliza lectura. La migración es aditiva y no modifica históricos.
+
+### Distribución de ingredientes en combos
+
+ComboPizzaSnapshot conserva ingredients para pizzas completas históricas y añade mode, firstHalfIngredients y secondHalfIngredients. comboConfiguration valida conteo por sección; normalizador reconstruye desde catálogo. ComboIngredientPicker comparte UI entre POS y web; Cocina reutiliza KitchenIngredientBlock. Sin nueva migración.

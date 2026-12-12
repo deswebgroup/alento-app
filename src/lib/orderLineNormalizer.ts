@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isRecord } from "@/lib/orderConfiguration";
-import { buildComboConfiguration } from "@/lib/comboConfiguration";
+import { buildComboConfiguration, validComboIngredientCount } from "@/lib/comboConfiguration";
 
 export type OrderLineInput = {
   productId: number;
@@ -325,12 +325,23 @@ async function normalizeComboLine(
   // La nueva modalidad usa el mismo constructor que POS y web; solo IDs del cliente.
   const ingredientRule = combo.comboPizzaRules.find(rule => rule.ingredientCount > 0);
   if (ingredientRule) {
-    if (combo.comboPizzaRules.length !== 1 || ingredientRule.quantity !== 1 || ingredientRule.ingredientCount !== 2 || Number(combo.comboDiscount ?? 0) !== 0) throw new Error("Configuración inválida del combo de ingredientes.");
+    if (combo.comboPizzaRules.length !== 1 || ingredientRule.quantity !== 1 || !validComboIngredientCount(ingredientRule.ingredientCount) || Number(combo.comboDiscount ?? 0) !== 0) throw new Error("Configuración inválida del combo de ingredientes.");
     const raw = pizzasRaw[0];
-    if (!isRecord(raw) || numberId(raw.ruleId) !== ingredientRule.id || !isRecord(raw.size) || !Array.isArray(raw.ingredients)) throw new Error("Completa la pizza del combo.");
-    const ingredientIds = raw.ingredients.map(item => isRecord(item) ? numberId(item.productId) : null);
-    if (ingredientIds.length !== 2 || ingredientIds.some(id => !id) || new Set(ingredientIds).size !== 2) throw new Error("Selecciona exactamente dos ingredientes diferentes.");
-    const ingredients = await prisma.product.findMany({ where: { id: { in: ingredientIds as number[] }, active: true, type: "MODIFIER", category: { slug: "ingredientes" }, OR: [{ ingredientGroupId: null }, { ingredientGroup: { is: { active: true } } }] } });
+    if (!isRecord(raw) || numberId(raw.ruleId) !== ingredientRule.id || !isRecord(raw.size)) throw new Error("Completa la pizza del combo.");
+    const mode = raw.mode === undefined ? "WHOLE" : raw.mode;
+    if (mode !== "WHOLE" && mode !== "HALF_HALF") throw new Error("Modalidad de pizza inválida.");
+    const count = ingredientRule.ingredientCount;
+    const readIds = (value: unknown) => {
+      if (!Array.isArray(value)) throw new Error("Completa los ingredientes del combo.");
+      const ids = value.map(item => isRecord(item) ? numberId(item.productId) : null);
+      if (ids.length !== count || ids.some(id => !id) || new Set(ids).size !== count) throw new Error("Selecciona exactamente " + (count === 2 ? "dos" : count) + " ingredientes diferentes por sección.");
+      return ids as number[];
+    };
+    const ingredientIds = mode === "WHOLE" ? readIds(raw.ingredients) : [];
+    const firstHalfIngredientIds = mode === "HALF_HALF" ? readIds(raw.firstHalfIngredients) : [];
+    const secondHalfIngredientIds = mode === "HALF_HALF" ? readIds(raw.secondHalfIngredients) : [];
+    const allIds = [...new Set([...ingredientIds, ...firstHalfIngredientIds, ...secondHalfIngredientIds])];
+    const ingredients = await prisma.product.findMany({ where: { id: { in: allIds }, active: true, type: "MODIFIER", category: { slug: "ingredientes" }, OR: [{ ingredientGroupId: null }, { ingredientGroup: { is: { active: true } } }] } });
     const groupsRaw = Array.isArray(configuration.groups) ? configuration.groups : [];
     const groupSelections: Record<number, number[]> = {};
     if (groupsRaw.length !== combo.comboGroups.length) throw new Error("Completa los componentes del combo.");
@@ -343,8 +354,8 @@ async function normalizeComboLine(
       groupSelections[group.id] = ids as number[];
     }
     const result = buildComboConfiguration({
-      product: { id: combo.id, name: combo.name, comboDiscount: 0, comboPizzaRules: [{ id: ingredientRule.id, quantity: 1, ingredientCount: 2, flavors: [], ingredients: ingredients.map(item => ({ id: item.id, name: item.name, basePrice: money(Number(item.basePrice ?? 0)) })), sizes: ingredientRule.sizes.filter(item => item.size.active).map(item => ({ id: item.size.id, name: item.size.name, diameterCm: item.size.diameterCm, basePrice: money(Number(item.size.basePrice)), fixedComboPrice: item.fixedComboPrice == null ? null : Number(item.fixedComboPrice) })) }], comboGroups: combo.comboGroups.map(group => ({ id: group.id, kind: group.kind, name: group.name, minSelections: group.minSelections, maxSelections: group.maxSelections, options: group.options.filter(option => option.product.active).map(option => ({ id: option.id, productId: option.productId, productName: option.product.name, basePrice: money(Number(option.product.basePrice ?? 0)), quantity: option.quantity, priceDelta: money(Number(option.priceDelta)) })) })) },
-      pizzas: [{ ruleId: ingredientRule.id, sizeId: numberId(raw.size.id), ingredientIds: ingredientIds as number[], flavorCount: 1, firstFlavorId: null, secondFlavorId: null }],
+      product: { id: combo.id, name: combo.name, comboDiscount: 0, comboPizzaRules: [{ id: ingredientRule.id, quantity: 1, ingredientCount: count, flavors: [], ingredients: ingredients.map(item => ({ id: item.id, name: item.name, basePrice: money(Number(item.basePrice ?? 0)) })), sizes: ingredientRule.sizes.filter(item => item.size.active).map(item => ({ id: item.size.id, name: item.size.name, diameterCm: item.size.diameterCm, basePrice: money(Number(item.size.basePrice)), fixedComboPrice: item.fixedComboPrice == null ? null : Number(item.fixedComboPrice) })) }], comboGroups: combo.comboGroups.map(group => ({ id: group.id, kind: group.kind, name: group.name, minSelections: group.minSelections, maxSelections: group.maxSelections, options: group.options.filter(option => option.product.active).map(option => ({ id: option.id, productId: option.productId, productName: option.product.name, basePrice: money(Number(option.product.basePrice ?? 0)), quantity: option.quantity, priceDelta: money(Number(option.priceDelta)) })) })) },
+      pizzas: [{ ruleId: ingredientRule.id, sizeId: numberId(raw.size.id), mode, ingredientIds, firstHalfIngredientIds, secondHalfIngredientIds, flavorCount: 1, firstFlavorId: null, secondFlavorId: null }],
       groupSelections,
     });
     return { product: product as NormalizedOrderLine["product"], quantity, unitPrice: result.estimatedUnitPrice, lineTotal: result.estimatedUnitPrice * quantity, eligible: false, configuration: result.configuration as unknown as Prisma.InputJsonValue };

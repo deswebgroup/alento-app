@@ -79,6 +79,9 @@ export type ComboPizzaSnapshot = {
   flavor?: PizzaFlavorSnapshot;
   flavors?: PizzaFlavorSnapshot[];
   ingredients?: CustomPizzaIngredientSnapshot[];
+  mode?: CustomPizzaMode;
+  firstHalfIngredients?: CustomPizzaIngredientSnapshot[];
+  secondHalfIngredients?: CustomPizzaIngredientSnapshot[];
   fixedComboPrice?: number;
 };
 

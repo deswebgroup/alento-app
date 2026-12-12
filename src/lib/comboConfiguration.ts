@@ -1,4 +1,4 @@
-import type { ComboOrderConfiguration } from "@/lib/orderConfiguration";
+import type { ComboOrderConfiguration, CustomPizzaMode } from "@/lib/orderConfiguration";
 
 export type ComboDraftChoice = {
   ruleId: number;
@@ -7,8 +7,25 @@ export type ComboDraftChoice = {
   firstFlavorId: number | null;
   secondFlavorId: number | null;
   ingredientIds?: number[];
+  mode?: CustomPizzaMode;
+  firstHalfIngredientIds?: number[];
+  secondHalfIngredientIds?: number[];
 };
 
+export const MAX_COMBO_INGREDIENTS = 6;
+export function validComboIngredientCount(count: number) {
+  return Number.isInteger(count) && count >= 1 && count <= MAX_COMBO_INGREDIENTS;
+}
+export type ComboIngredientDraft = Pick<ComboDraftChoice, "mode" | "ingredientIds" | "firstHalfIngredientIds" | "secondHalfIngredientIds">;
+export function comboIngredientSections(draft: ComboIngredientDraft) {
+  return draft.mode === "HALF_HALF"
+    ? [{ label: "Mitad 1", ids: draft.firstHalfIngredientIds ?? [] }, { label: "Mitad 2", ids: draft.secondHalfIngredientIds ?? [] }]
+    : [{ label: "Ingredientes", ids: draft.ingredientIds ?? [] }];
+}
+export function completeComboIngredients(draft: ComboIngredientDraft, count: number, catalog: {id:number}[]) {
+  return validComboIngredientCount(count) && (draft.mode === undefined || draft.mode === "WHOLE" || draft.mode === "HALF_HALF") &&
+    comboIngredientSections(draft).every(({ids}) => ids.length === count && new Set(ids).size === count && ids.every(id => catalog.some(item => item.id === id)));
+}
 export type ComboCatalogSize = {
   id: number;
   name: string;
@@ -142,7 +159,7 @@ export function buildComboConfiguration(input: {
 }) {
   const rules = input.product.comboPizzaRules ?? [];
   const ingredientRule = rules.find(rule => (rule.ingredientCount ?? 0) > 0);
-  if (ingredientRule && (rules.length !== 1 || ingredientRule.quantity !== 1 || ingredientRule.ingredientCount !== 2 || input.pizzas.length !== 1 || input.pizzas[0].ruleId !== ingredientRule.id || (input.product.comboDiscount ?? 0) !== 0)) {
+  if (ingredientRule && (rules.length !== 1 || ingredientRule.quantity !== 1 || !validComboIngredientCount(ingredientRule.ingredientCount ?? 0) || input.pizzas.length !== 1 || input.pizzas[0].ruleId !== ingredientRule.id || (input.product.comboDiscount ?? 0) !== 0)) {
     throw new Error("Configuración inválida del combo de ingredientes.");
   }
   if (
@@ -193,12 +210,18 @@ export function buildComboConfiguration(input: {
         (item) => item.id === choice.sizeId,
       );
       if ((rule.ingredientCount ?? 0) > 0) {
-        const ids = choice.ingredientIds ?? [];
-        if (ids.length !== rule.ingredientCount || new Set(ids).size !== ids.length) throw new Error("Selecciona exactamente dos ingredientes diferentes.");
-        const ingredients = ids.map(id => rule.ingredients?.find(item => item.id === id));
+        const count = rule.ingredientCount ?? 0;
+        const mode = choice.mode ?? "WHOLE";
+        if (!completeComboIngredients(choice, count, rule.ingredients ?? [])) {
+          throw new Error("Selecciona exactamente " + (count === 2 ? "dos" : count) + " ingredientes diferentes y disponibles " + (mode === "HALF_HALF" ? "en cada mitad." : "en la pizza."));
+        }
+        const snapshot = (ids: number[]) => ids.map(id => {
+          const item = rule.ingredients!.find(ingredient => ingredient.id === id)!;
+          return { productId: item.id, name: item.name, unitPrice: item.basePrice };
+        });
         const price = size?.fixedComboPrice;
-        if (!size || typeof price !== "number" || !Number.isSafeInteger(price) || price <= 0 || ingredients.some(item => !item)) throw new Error("El tamaño, precio o ingrediente del combo ya no está disponible.");
-        return { ruleId: rule.id, size: { id: size.id, name: size.name, diameterCm: size.diameterCm, basePrice: size.basePrice }, ingredients: ingredients.map(item => ({ productId: item!.id, name: item!.name, unitPrice: item!.basePrice })), fixedComboPrice: price };
+        if (!size || typeof price !== "number" || !Number.isSafeInteger(price) || price <= 0) throw new Error("El tamaño o precio del combo ya no está disponible.");
+        return { ruleId: rule.id, size: { id: size.id, name: size.name, diameterCm: size.diameterCm, basePrice: size.basePrice }, mode, ingredients: mode === "WHOLE" ? snapshot(choice.ingredientIds ?? []) : [], ...(mode === "HALF_HALF" ? { firstHalfIngredients: snapshot(choice.firstHalfIngredientIds ?? []), secondHalfIngredients: snapshot(choice.secondHalfIngredientIds ?? []) } : {}), fixedComboPrice: price };
       }
       const flavorIds =
         choice.flavorCount === 2
@@ -280,6 +303,7 @@ export function buildComboConfiguration(input: {
 
   const summary = [
     ...pizzas.map((pizza, index) => {
+      if (pizza.mode === "HALF_HALF") return `Pizza ${index + 1}: ${pizza.size.name} · Mitad 1: ${pizza.firstHalfIngredients?.map(item => item.name).join(" + ")} · Mitad 2: ${pizza.secondHalfIngredients?.map(item => item.name).join(" + ")}`;
       if (pizza.ingredients) return `Pizza ${index + 1}: ${pizza.size.name} · ${pizza.ingredients.map(item => item.name).join(" + ")}`;
       const flavors = pizza.flavors?.length
         ? pizza.flavors

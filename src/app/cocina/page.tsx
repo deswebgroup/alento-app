@@ -737,7 +737,7 @@ function KitchenItem({
                     {pizza.sizeLabel && (
                       <KitchenSizeBadge value={pizza.sizeLabel} />
                     )}
-                    {pizza.flavor &&
+                    {!pizza.mode && pizza.flavor &&
                       pizza.flavor
                         .split("+")
                         .map((value) => value.replace(/^\s*½\s*/, "").trim())
@@ -747,15 +747,15 @@ function KitchenItem({
                             key={`${value}-${flavorIndex}`}
                             value={value}
                             label={
-                              pizza.ingredients?.length
-                                ? "Ingrediente"
-                                : flavors.length > 1
+                              flavors.length > 1
                                   ? `Mitad ${flavorIndex + 1}`
                                   : "Sabor"
                             }
                           />
                         ))}
+                    {pizza.mode && <span className="alento-ui-control rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-2">{pizza.mode === "HALF_HALF" ? "Mitad y mitad" : "Completa"}</span>}
                   </div>
+                  {pizza.mode === "HALF_HALF" ? <div className="mt-2 grid gap-2 sm:grid-cols-2"><KitchenIngredientBlock title="Mitad 1" ingredients={pizza.firstHalfIngredients ?? []} tone="first"/><KitchenIngredientBlock title="Mitad 2" ingredients={pizza.secondHalfIngredients ?? []} tone="second"/></div> : pizza.mode === "WHOLE" ? <div className="mt-2"><KitchenIngredientBlock title="Pizza completa" ingredients={pizza.ingredients ?? []} tone="complete"/></div> : null}
                 </div>
               ))}
 

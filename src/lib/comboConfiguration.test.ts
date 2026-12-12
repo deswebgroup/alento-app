@@ -25,3 +25,25 @@ describe("constructor de combos",()=>{
   expect(result.configuration.pizzas[0].ingredients).toBeUndefined();
  });
 });
+
+describe("combos configurables por mitades", () => {
+  const draft = createComboDraft(product);
+  it("permite dos ingredientes en cada mitad sin cambiar precio", () => {
+    const result = buildComboConfiguration({product, ...draft, pizzas:[{...draft.pizzas[0], mode:"HALF_HALF", firstHalfIngredientIds:[101,102], secondHalfIngredientIds:[102,103]}]});
+    expect(result.estimatedUnitPrice).toBe(41900);
+    expect(result.configuration.pizzas[0]).toMatchObject({mode:"HALF_HALF", ingredients:[], firstHalfIngredients:[{productId:101},{productId:102}],secondHalfIngredients:[{productId:102},{productId:103}]});
+    expect(presentComboOrderConfiguration(result.configuration)?.pizzas[0]).toMatchObject({mode:"HALF_HALF",firstHalfIngredients:["Pepperoni","Tocineta"],secondHalfIngredients:["Tocineta","Piña"]});
+    expect(result.summary).toContain("Mitad 2: Tocineta + Piña");
+  });
+  it("respeta cantidad configurada distinta de dos", () => {
+    const custom = {...product, comboPizzaRules:[{...product.comboPizzaRules![0], ingredientCount:3}]};
+    const result = buildComboConfiguration({product:custom,...draft,pizzas:[{...draft.pizzas[0],ingredientIds:[101,102,103]}]});
+    expect(result.estimatedUnitPrice).toBe(41900);
+    expect(result.configuration.pizzas[0].ingredients).toHaveLength(3);
+  });
+  it("rechaza mitades incompletas, repetidas o con ingrediente fuera del catálogo", () => {
+    for(const secondHalfIngredientIds of [[101],[101,101],[101,999]]) {
+      expect(()=>buildComboConfiguration({product,...draft,pizzas:[{...draft.pizzas[0],mode:"HALF_HALF",firstHalfIngredientIds:[101,102],secondHalfIngredientIds}]})).toThrow("ingredientes");
+    }
+  });
+});

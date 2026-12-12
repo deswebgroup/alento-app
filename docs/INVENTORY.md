@@ -201,3 +201,7 @@ El catálogo de especialidades usa el mismo filtro de categoría pizzas que el e
 ### Combos de ingredientes libres (2026-12-12)
 
 El nuevo snapshot COMBO con pizza.ingredients mantiene tratamiento de pizza personalizada: aplicar base por tamaño una vez, acompañante y bebida según referencias activadas y mapas congelados. No aplicar recetas FLAVOR a IDs de ingredientes individuales ni activar descuentos incrementales; se conserva la limitación vigente de Arma Tu Pizza. Prueba de regresión de base/acompañante agregada. No se modifica saldo, recetas, ni registros históricos.
+
+### Ingredientes por mitades en combos
+
+Se conserva base por tamaño una vez y acompañante/bebida según reglas vigentes; no se habilitan recetas individuales de ingredientes. Snapshot nuevo identifica HALF_HALF, sin interpretar como recetas FLAVOR.

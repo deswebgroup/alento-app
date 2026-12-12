@@ -283,3 +283,7 @@ Primera etapa: ficha Chatwoot y respuesta estructurada 1.1, pendiente CI/desplie
 ### Promociones configurables
 
 Capacidad de combos de dos ingredientes y precio fijo por tamaño implementada en código; pendiente CI, despliegue, configuración y validación del Combo Navideño. No se amplía consumo automático de ingredientes de pizzas personalizadas en esta fase.
+
+### Ampliación de combos por mitades
+
+Cantidad configurable 1–6, completa/mitades y colores de Cocina implementados; pendientes CI, despliegue y validación. No se modifica inventario de ingredientes personalizados.

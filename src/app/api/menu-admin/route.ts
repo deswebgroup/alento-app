@@ -1,3 +1,4 @@
+import { validComboIngredientCount } from "@/lib/comboConfiguration";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -790,8 +791,8 @@ export async function POST(request: NextRequest) {
     const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
     const imageUrl2 = typeof body.imageUrl2 === "string" ? body.imageUrl2.trim() : "";
     const ingredientCount = body.ingredientCount === undefined ? 0 : Number(body.ingredientCount);
-    if (ingredientCount !== 0 && ingredientCount !== 2) return NextResponse.json({ error: "El combo debe incluir exactamente dos ingredientes libres o usar especialidades." }, { status: 400 });
-    const fixedMode = ingredientCount === 2;
+    if (ingredientCount !== 0 && !validComboIngredientCount(ingredientCount)) return NextResponse.json({ error: "Selecciona entre uno y seis ingredientes libres o usa especialidades." }, { status: 400 });
+    const fixedMode = ingredientCount > 0;
     const discountAmount = fixedMode ? 0 : Number(body.discountAmount);
     const pizzaQuantity = Math.max(0, Number(body.pizzaQuantity) || 0);
     const pizzaSizeIds = uniqueIntegerArray(body.pizzaSizeIds);
@@ -820,7 +821,7 @@ export async function POST(request: NextRequest) {
       prisma.product.findMany({ where: { id: { in: beverageProductIds }, category: { slug: "bebidas" }, active: true } }),
     ]);
 
-    if (fixedMode && await prisma.product.count({ where: { active: true, type: "MODIFIER", category: { slug: "ingredientes" }, OR: [{ ingredientGroupId: null }, { ingredientGroup: { is: { active: true } } }] } }) < 2) return NextResponse.json({ error: "Debe haber al menos dos ingredientes disponibles." }, { status: 400 });
+    if (fixedMode && await prisma.product.count({ where: { active: true, type: "MODIFIER", category: { slug: "ingredientes" }, OR: [{ ingredientGroupId: null }, { ingredientGroup: { is: { active: true } } }] } }) < ingredientCount) return NextResponse.json({ error: "No hay suficientes ingredientes disponibles." }, { status: 400 });
     if (pizzaQuantity > 0 && (sizes.length !== pizzaSizeIds.length || (!fixedMode && flavors.length !== pizzaFlavorIds.length))) return NextResponse.json({ error: "Hay tamaños o sabores inválidos en el combo." }, { status: 400 });
     if (snackQuantity > 0 && snacks.length !== snackProductIds.length) return NextResponse.json({ error: "Hay antojos inválidos en el combo." }, { status: 400 });
     if (beverageQuantity > 0 && beverages.length !== beverageProductIds.length) return NextResponse.json({ error: "Hay bebidas inválidas en el combo." }, { status: 400 });

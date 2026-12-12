@@ -24,6 +24,9 @@ export type PresentedComboPizza = {
   sizeLabel: string;
   flavor: string;
   ingredients?: string[];
+  mode?: "WHOLE" | "HALF_HALF";
+  firstHalfIngredients?: string[];
+  secondHalfIngredients?: string[];
 };
 
 export type PresentedComboGroup = {
@@ -76,13 +79,17 @@ export function presentComboOrderConfiguration(
         ? text(pizza.flavor.name)
         : "";
       const ingredients = Array.isArray(pizza.ingredients) ? pizza.ingredients.flatMap(item => isObject(item) && text(item.name) ? [text(item.name)] : []) : [];
-      const flavor = ingredients.length ? ingredients.join(" + ") :
+      const readNames = (value: unknown) => Array.isArray(value) ? value.flatMap(item => isObject(item) && text(item.name) ? [text(item.name)] : []) : [];
+      const half = pizza.mode === "HALF_HALF";
+      const firstHalfIngredients = readNames(pizza.firstHalfIngredients);
+      const secondHalfIngredients = readNames(pizza.secondHalfIngredients);
+      const flavor = half ? `Mitad 1: ${firstHalfIngredients.join(" + ")} · Mitad 2: ${secondHalfIngredients.join(" + ")}` : ingredients.length ? ingredients.join(" + ") :
         flavors.length > 1
           ? flavors.map((name) => `½ ${name}`).join(" + ")
           : flavors[0] || legacyFlavor;
 
       if (sizeName || flavor) {
-        pizzas.push({ sizeName, sizeLabel, flavor, ...(ingredients.length ? { ingredients } : {}) });
+        pizzas.push({ sizeName, sizeLabel, flavor, ...(half ? { mode: "HALF_HALF" as const, firstHalfIngredients, secondHalfIngredients } : ingredients.length ? { mode: "WHOLE" as const, ingredients } : {}) });
       }
     });
   }

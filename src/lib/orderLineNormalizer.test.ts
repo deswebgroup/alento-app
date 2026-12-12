@@ -249,4 +249,11 @@ describe("combo de dos ingredientes con precio fijo", () => {
   it("rechaza acompañante omitido", async () => {
     await expect(normalizeOrderLine({ productId: 50, quantity: 1, configuration: { ...configuration, groups: configuration.groups.slice(1) } })).rejects.toThrow("componentes");
   });
+  it("valida ambas mitades y conserva precio y snapshot desde catálogo", async () => {
+    const pizza = {...configuration.pizzas[0], mode:"HALF_HALF", ingredients:[], firstHalfIngredients:[{productId:101},{productId:102}], secondHalfIngredients:[{productId:102},{productId:101}]};
+    const result = await normalizeOrderLine({productId:50,quantity:1,configuration:{...configuration,pizzas:[pizza]}});
+    expect(result.unitPrice).toBe(41900);
+    expect(result.configuration).toMatchObject({pizzas:[{mode:"HALF_HALF", firstHalfIngredients:[{name:"Pepperoni"},{name:"Tocineta"}],secondHalfIngredients:[{name:"Tocineta"},{name:"Pepperoni"}]}]});
+    await expect(normalizeOrderLine({productId:50,quantity:1,configuration:{...configuration,pizzas:[{...pizza,secondHalfIngredients:[{productId:101}]}]}})).rejects.toThrow("dos ingredientes");
+  });
 });

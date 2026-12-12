@@ -1,5 +1,7 @@
 "use client";
 
+import ComboIngredientPicker from "@/components/ComboIngredientPicker";
+
 import { FormEvent, useEffect, useMemo, useReducer, useState } from "react";
 import {
   Bike,
@@ -727,6 +729,9 @@ export default function StructuredPosPageV2() {
           return {
             ruleId: pizza.ruleId,
             ingredientIds: pizza.ingredients?.map(item => item.productId) ?? [],
+            mode: pizza.mode,
+            firstHalfIngredientIds: pizza.firstHalfIngredients?.map(item => item.productId) ?? [],
+            secondHalfIngredientIds: pizza.secondHalfIngredients?.map(item => item.productId) ?? [],
             sizeId: pizza.size.id,
             flavorCount: flavors.length >= 2 ? 2 : 1,
             firstFlavorId: flavors[0]?.productId ?? null,
@@ -1780,7 +1785,7 @@ export default function StructuredPosPageV2() {
                         </button>
                       ))}
                     </div>
-                    {rule.ingredientCount ? <div className="mt-4 space-y-2"><p className="alento-ui-status">Elige dos ingredientes · {(choice.ingredientIds ?? []).length}/2</p><div className="grid grid-cols-2 gap-2 md:grid-cols-4">{(rule.ingredients ?? []).map(ingredient => { const ids = choice.ingredientIds ?? []; const selected = ids.includes(ingredient.id); return <button key={ingredient.id} type="button" aria-pressed={selected} disabled={!selected && ids.length >= 2} onClick={() => updateChoice({ ingredientIds: selected ? ids.filter(id => id !== ingredient.id) : [...ids, ingredient.id] })} className={`rounded-xl border p-3 text-left alento-ui-control ${selected ? "border-black bg-black text-white" : "bg-white"} disabled:opacity-40`}>{ingredient.name}{selected ? " ✓" : ""}</button>; })}</div>{!(rule.ingredients ?? []).length && <p className="alento-ui-body text-neutral-500">No hay ingredientes disponibles.</p>}</div> : <>
+                    {rule.ingredientCount ? <div className="mt-4"><ComboIngredientPicker value={choice} count={rule.ingredientCount} ingredients={rule.ingredients ?? []} onChange={updateChoice}/></div> : <>
                     <p className="mb-1.5 mt-4 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400">
                       ¿Cuántos sabores?
                     </p>
