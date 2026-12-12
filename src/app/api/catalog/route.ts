@@ -109,11 +109,14 @@ export async function GET() {
       comboPizzaRules: product.comboPizzaRules.map((rule) => ({
         id: rule.id,
         quantity: rule.quantity,
-        sizes: rule.sizes.map((item) => ({
+        ingredientCount: rule.ingredientCount,
+        ingredients: rule.ingredientCount > 0 ? modifiers.map(item => ({ id: item.id, name: item.name, basePrice: Number(item.basePrice ?? 0), imageUrl: item.imageUrl })) : [],
+        sizes: rule.sizes.filter(item => !rule.ingredientCount || (item.size.active && item.fixedComboPrice != null && Number(item.fixedComboPrice) > 0)).map((item) => ({
           id: item.size.id,
           name: item.size.name,
           diameterCm: item.size.diameterCm,
           basePrice: Number(item.size.basePrice),
+          fixedComboPrice: item.fixedComboPrice == null ? null : Number(item.fixedComboPrice),
         })),
         flavors: rule.flavors.map((item) => ({
           id: item.product.id,
@@ -129,7 +132,7 @@ export async function GET() {
         name: group.name,
         minSelections: group.minSelections,
         maxSelections: group.maxSelections,
-        options: group.options.map((option) => ({
+        options: group.options.filter(option => !product.comboPizzaRules.some(rule => rule.ingredientCount > 0) || option.product.active).map((option) => ({
           id: option.id,
           productId: option.product.id,
           productName: option.product.name,

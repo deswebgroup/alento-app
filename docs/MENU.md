@@ -673,3 +673,7 @@ Puede recibir:
 No debe reabrirse como rediseño estructural salvo solicitud explícita.
 
 Las mejoras de **tipos de producto** y **modificadores** quedan registradas como backlog futuro y no son requisito para operar el catálogo actual.
+
+## Modalidad de combos de ingredientes libres (2026-12-12)
+
+El constructor de `/interno/menu` conserva especialidades y descuento fijo. La opción Arma Tu Pizza · 2 ingredientes permite una pizza completa, dos ingredientes distintos activos (mismo catálogo que Arma Tu Pizza), un acompañante y una bebida; el administrador selecciona tamaños y precio final por cada tamaño, acompañantes y presentaciones de bebidas. No se eligen especialidades ni se aplican recargos por ingredientes/opciones incluidos. Precio validado por servidor, no por cliente. Crear Combo Navideño con Mediana $41.900, Grande $56.900, Extra $71.900, palitos con queso/canelones y bebidas 1,5 L; seleccionar productos activos reales. La configuración no crea automáticamente el producto. `ingredientCount=0` mantiene combos existentes; `ingredientCount=2` y `fixedComboPrice` habilitan el nuevo modo. Snapshot de pizza guarda ingredientes y precio fijo, lectores soportan flavor/flavors históricos. Ver HANDOFF.md, DEPLOYMENT.md e INVENTORY.md.

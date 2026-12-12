@@ -172,8 +172,10 @@ export async function GET() {
       }
     }
 
-    const comboFinalMin = product.type === "COMBO" ? Math.max(0, regularMin - comboDiscount) : null;
-    const comboFinalMax = product.type === "COMBO" ? Math.max(0, regularMax - comboDiscount) : null;
+    const ingredientMode = product.comboPizzaRules.some(rule => rule.ingredientCount > 0);
+    const fixedPrices = product.comboPizzaRules.filter(rule => rule.ingredientCount > 0).flatMap(rule => rule.sizes.filter(item => item.size.active && item.fixedComboPrice != null).map(item => Number(item.fixedComboPrice)));
+    const comboFinalMin = product.type === "COMBO" ? fixedPrices.length ? Math.min(...fixedPrices) : Math.max(0, regularMin - comboDiscount) : null;
+    const comboFinalMax = product.type === "COMBO" ? fixedPrices.length ? Math.max(...fixedPrices) : Math.max(0, regularMax - comboDiscount) : null;
 
     return {
       id: product.id,
@@ -190,13 +192,15 @@ export async function GET() {
       sortOrder: product.sortOrder,
       ingredientGroupId: product.ingredientGroupId,
       comboDiscount: product.type === "COMBO" ? comboDiscount : null,
-      comboRegularMin: product.type === "COMBO" ? regularMin : null,
-      comboRegularMax: product.type === "COMBO" ? regularMax : null,
+      comboRegularMin: product.type === "COMBO" && !ingredientMode ? regularMin : null,
+      comboRegularMax: product.type === "COMBO" && !ingredientMode ? regularMax : null,
       comboFinalMin,
       comboFinalMax,
       comboPizzaRules: product.comboPizzaRules.map((rule) => ({
         id: rule.id,
         quantity: rule.quantity,
+        ingredientCount: rule.ingredientCount,
+        fixedPrices: Object.fromEntries(rule.sizes.filter(item => item.fixedComboPrice != null).map(item => [item.sizeId, Number(item.fixedComboPrice)])),
         sizeIds: rule.sizes.map((item) => item.sizeId),
         flavorIds: rule.flavors.map((item) => item.productId),
       })),
@@ -785,7 +789,10 @@ export async function POST(request: NextRequest) {
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const imageUrl = typeof body.imageUrl === "string" ? body.imageUrl.trim() : "";
     const imageUrl2 = typeof body.imageUrl2 === "string" ? body.imageUrl2.trim() : "";
-    const discountAmount = Number(body.discountAmount);
+    const ingredientCount = body.ingredientCount === undefined ? 0 : Number(body.ingredientCount);
+    if (ingredientCount !== 0 && ingredientCount !== 2) return NextResponse.json({ error: "El combo debe incluir exactamente dos ingredientes libres o usar especialidades." }, { status: 400 });
+    const fixedMode = ingredientCount === 2;
+    const discountAmount = fixedMode ? 0 : Number(body.discountAmount);
     const pizzaQuantity = Math.max(0, Number(body.pizzaQuantity) || 0);
     const pizzaSizeIds = uniqueIntegerArray(body.pizzaSizeIds);
     const pizzaFlavorIds = uniqueIntegerArray(body.pizzaFlavorIds);
@@ -796,7 +803,10 @@ export async function POST(request: NextRequest) {
 
     if (body.action === "createCombo" && !name) return NextResponse.json({ error: "El nombre del combo es obligatorio." }, { status: 400 });
     if (!Number.isFinite(discountAmount) || discountAmount < 0) return NextResponse.json({ error: "El descuento debe ser un valor válido." }, { status: 400 });
-    if (pizzaQuantity > 0 && (!pizzaSizeIds.length || !pizzaFlavorIds.length)) return NextResponse.json({ error: "Selecciona tamaños y sabores permitidos para la pizza." }, { status: 400 });
+    if (fixedMode && (pizzaQuantity !== 1 || !pizzaSizeIds.length || snackQuantity !== 1 || beverageQuantity !== 1 || pizzaFlavorIds.length)) return NextResponse.json({ error: "Selecciona una pizza, tamaños, un acompañante y una bebida para el combo de ingredientes." }, { status: 400 });
+    const fixedPrices = fixedMode && body.fixedPrices && typeof body.fixedPrices === "object" && !Array.isArray(body.fixedPrices) ? body.fixedPrices as Record<string, unknown> : {};
+    if (fixedMode && (Object.keys(fixedPrices).some(id => !pizzaSizeIds.includes(Number(id))) || pizzaSizeIds.some(id => !Number.isSafeInteger(Number(fixedPrices[String(id)])) || Number(fixedPrices[String(id)]) <= 0 || Number(fixedPrices[String(id)]) > 9999999999))) return NextResponse.json({ error: "Ingresa un precio final válido para cada tamaño." }, { status: 400 });
+    if (pizzaQuantity > 0 && (!pizzaSizeIds.length || (!fixedMode && !pizzaFlavorIds.length))) return NextResponse.json({ error: "Selecciona tamaños y sabores permitidos para la pizza." }, { status: 400 });
     if (snackQuantity > 0 && !snackProductIds.length) return NextResponse.json({ error: "Selecciona al menos un antojo permitido." }, { status: 400 });
     if (beverageQuantity > 0 && !beverageProductIds.length) return NextResponse.json({ error: "Selecciona al menos una bebida permitida." }, { status: 400 });
     if (pizzaQuantity + snackQuantity + beverageQuantity === 0) return NextResponse.json({ error: "El combo debe incluir al menos un componente." }, { status: 400 });
@@ -810,7 +820,8 @@ export async function POST(request: NextRequest) {
       prisma.product.findMany({ where: { id: { in: beverageProductIds }, category: { slug: "bebidas" }, active: true } }),
     ]);
 
-    if (pizzaQuantity > 0 && (sizes.length !== pizzaSizeIds.length || flavors.length !== pizzaFlavorIds.length)) return NextResponse.json({ error: "Hay tamaños o sabores inválidos en el combo." }, { status: 400 });
+    if (fixedMode && await prisma.product.count({ where: { active: true, type: "MODIFIER", category: { slug: "ingredientes" }, OR: [{ ingredientGroupId: null }, { ingredientGroup: { is: { active: true } } }] } }) < 2) return NextResponse.json({ error: "Debe haber al menos dos ingredientes disponibles." }, { status: 400 });
+    if (pizzaQuantity > 0 && (sizes.length !== pizzaSizeIds.length || (!fixedMode && flavors.length !== pizzaFlavorIds.length))) return NextResponse.json({ error: "Hay tamaños o sabores inválidos en el combo." }, { status: 400 });
     if (snackQuantity > 0 && snacks.length !== snackProductIds.length) return NextResponse.json({ error: "Hay antojos inválidos en el combo." }, { status: 400 });
     if (beverageQuantity > 0 && beverages.length !== beverageProductIds.length) return NextResponse.json({ error: "Hay bebidas inválidas en el combo." }, { status: 400 });
 
@@ -821,7 +832,7 @@ export async function POST(request: NextRequest) {
 
     let regularMin = 0;
     let regularMax = 0;
-    if (pizzaQuantity > 0) {
+    if (pizzaQuantity > 0 && !fixedMode) {
       regularMin += (Math.min(...sizePrices) + Math.min(...flavorPrices)) * pizzaQuantity;
       regularMax += (Math.max(...sizePrices) + Math.max(...flavorPrices)) * pizzaQuantity;
     }
@@ -836,8 +847,8 @@ export async function POST(request: NextRequest) {
 
     if (discountAmount > regularMin) return NextResponse.json({ error: "El descuento no puede superar el valor normal mínimo del combo." }, { status: 400 });
 
-    const finalMin = Math.max(0, regularMin - discountAmount);
-    const finalMax = Math.max(0, regularMax - discountAmount);
+    const finalMin = fixedMode ? Math.min(...pizzaSizeIds.map(id => Number(fixedPrices[String(id)]))) : Math.max(0, regularMin - discountAmount);
+    const finalMax = fixedMode ? Math.max(...pizzaSizeIds.map(id => Number(fixedPrices[String(id)]))) : Math.max(0, regularMax - discountAmount);
 
     try {
       const combo = await prisma.$transaction(async (tx) => {
@@ -859,9 +870,9 @@ export async function POST(request: NextRequest) {
         }
 
         if (pizzaQuantity > 0) {
-          const rule = await tx.comboPizzaRule.create({ data: { comboProductId: productId, quantity: pizzaQuantity, sortOrder: 0 } });
-          await tx.comboPizzaSizeOption.createMany({ data: pizzaSizeIds.map((sizeId) => ({ ruleId: rule.id, sizeId })) });
-          await tx.comboPizzaFlavorOption.createMany({ data: pizzaFlavorIds.map((pizzaProductId) => ({ ruleId: rule.id, productId: pizzaProductId })) });
+          const rule = await tx.comboPizzaRule.create({ data: { comboProductId: productId, quantity: pizzaQuantity, ingredientCount, sortOrder: 0 } });
+          await tx.comboPizzaSizeOption.createMany({ data: pizzaSizeIds.map((sizeId) => ({ ruleId: rule.id, sizeId, fixedComboPrice: fixedMode ? Number(fixedPrices[String(sizeId)]) : null })) });
+          if (!fixedMode) await tx.comboPizzaFlavorOption.createMany({ data: pizzaFlavorIds.map((pizzaProductId) => ({ ruleId: rule.id, productId: pizzaProductId })) });
         }
 
         if (snackQuantity > 0) {

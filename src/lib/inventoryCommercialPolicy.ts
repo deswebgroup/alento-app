@@ -47,7 +47,7 @@ export function commercialTotals(lines:InventorySaleLine[],mapping:CommercialMap
   if(!isRecord(value)||!isRecord(value.size)||!validId(value.size.id))return;
   const sizeId=value.size.id;
   add("BASE:",sizeId,count);
-  if(value.kind==="PIZZA_CUSTOM")return;
+  if(value.kind==="PIZZA_CUSTOM"||Array.isArray(value.ingredients))return;
   const flavors=Array.isArray(value.flavors)&&value.flavors.length?value.flavors:isRecord(value.flavor)?[value.flavor]:[];
   if(flavors.length<1||flavors.length>2)return;
   const parts=flavors.filter(isRecord);

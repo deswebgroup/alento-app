@@ -68,3 +68,9 @@ describe("regresión de pizza grande con una mitad autorizada",()=>{
   expect(commercialTotals([{productId:99,quantity:1,configuration:{kind:"COMBO",pizzas:[{size:{id:36},flavors:halves}],groups:[]}}],map)).toEqual({"1":1000,"2":80125,"3":1000,"5":50000,"6":60000});
  });
 });
+
+
+it("combo de ingredientes consume base y acompañante, no recetas de sabores",()=>{
+ const configuration={kind:"COMBO",pizzas:[{size:{id:10},ingredients:[{productId:31},{productId:32}]}],groups:[{kind:"ANTOJO",selections:[{productId:20,quantity:1}]}]};
+ expect(commercialTotals([{quantity:1,productId:99,configuration}],{...mapping(),"FLAVOR:10:31":{"4":10000}})).toEqual({"1":3000,"2":95125,"3":1000});
+});

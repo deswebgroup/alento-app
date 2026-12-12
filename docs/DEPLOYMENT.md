@@ -477,3 +477,7 @@ Conservar `CHATWOOT_DASHBOARD_KEY` únicamente en entorno de alento-app y config
 ### Ficha Chatwoot compacta — 2026-12-08
 
 No hay nuevas variables ni migraciones. Conserva CHATWOOT_DASHBOARD_KEY y URL privada de iframe. Desplegar alento-app cuando CI verde, validar cambio de conversación, mapa, notas, pedidos activos e historial en escritorio/móvil. Ver HANDOFF.md; no modificar n8n.
+
+### Combos de ingredientes — migración 20261212000000_combo_ingredients
+
+Sin variables nuevas. Arranque existente `prisma migrate deploy && next start -p 3000`. Revisar backup PostgreSQL reciente y recuperable, Quality CI del commit exacto (incluye migraciones en DB efímera), desplegar manualmente solo alento-app, verificar migración y logs de arranque; no tocar DB/n8n directamente. No desplegar con CI fallido. Reversión antes de comercializar: código anterior conserva columnas aditivas. Después de vender combos nuevos, preservar lectores de ingredientes y coordinar desactivación/rollback compatible; no eliminar columnas ni datos. Ver HANDOFF.md.

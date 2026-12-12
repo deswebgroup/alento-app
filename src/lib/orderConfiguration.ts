@@ -76,8 +76,10 @@ export type ComboPizzaSnapshot = {
   // Se conserva "flavor" para compatibilidad con pedidos históricos y
   // consumidores antiguos. Los combos creados desde el POS también pueden
   // guardar "flavors" con una o dos mitades.
-  flavor: PizzaFlavorSnapshot;
+  flavor?: PizzaFlavorSnapshot;
   flavors?: PizzaFlavorSnapshot[];
+  ingredients?: CustomPizzaIngredientSnapshot[];
+  fixedComboPrice?: number;
 };
 
 export type ComboSelectionSnapshot = {

@@ -747,9 +747,11 @@ function KitchenItem({
                             key={`${value}-${flavorIndex}`}
                             value={value}
                             label={
-                              flavors.length > 1
-                                ? `Mitad ${flavorIndex + 1}`
-                                : "Sabor"
+                              pizza.ingredients?.length
+                                ? "Ingrediente"
+                                : flavors.length > 1
+                                  ? `Mitad ${flavorIndex + 1}`
+                                  : "Sabor"
                             }
                           />
                         ))}

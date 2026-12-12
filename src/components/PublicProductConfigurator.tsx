@@ -27,6 +27,7 @@ type Size = {
   name: string;
   diameterCm: number;
   basePrice: number;
+  fixedComboPrice?: number | null;
 };
 
 type Crust = {
@@ -56,6 +57,8 @@ type Product = {
   comboPizzaRules?: Array<{
     id: number;
     quantity: number;
+    ingredientCount?: number;
+    ingredients?: Array<{ id: number; name: string; basePrice: number; imageUrl?: string | null }>;
     sizes: Size[];
     flavors: Array<{
       id: number;
@@ -304,6 +307,7 @@ export default function PublicProductConfigurator({
 
     return initial;
   });
+  const [comboIngredientSelections, setComboIngredientSelections] = useState<Record<string, number[]>>({});
   const [comboGroupSelections, setComboGroupSelections] = useState<
     Record<number, number[]>
   >(() => {
@@ -356,13 +360,13 @@ export default function PublicProductConfigurator({
           });
         }
 
-        if (rule.flavors.length > 1) {
+        if (rule.ingredientCount || rule.flavors.length > 1) {
           steps.push({
             kind: "combo-flavor",
             key: "flavor:" + selectionKey,
             rule,
             unit,
-            title: "Sabor pizza" + suffix,
+            title: rule.ingredientCount ? "Ingredientes de la pizza" + suffix : "Sabor pizza" + suffix,
           });
         }
       }
@@ -480,6 +484,13 @@ export default function PublicProductConfigurator({
 
     if (current.kind === "combo-flavor") {
       const key = comboSelectionKey(current.rule, current.unit);
+      if (current.rule.ingredientCount) {
+        if ((comboIngredientSelections[key] ?? []).length !== current.rule.ingredientCount) {
+          showError("Selecciona exactamente dos ingredientes diferentes.");
+          return false;
+        }
+        return true;
+      }
       if (!comboPizzaSelections[key]?.flavorId) {
         showError("Selecciona el sabor de la pizza antes de continuar.");
         return false;
@@ -603,7 +614,8 @@ export default function PublicProductConfigurator({
 
         return {
           ruleId: rule.id,
-          sizeId: selection?.sizeId ?? fallbackSize?.id ?? null,
+          ingredientIds: comboIngredientSelections[comboSelectionKey(rule, unit)] ?? [],
+          sizeId: selection?.sizeId ?? (rule.ingredientCount ? [...rule.sizes].sort((a,b) => (a.fixedComboPrice ?? Infinity) - (b.fixedComboPrice ?? Infinity))[0]?.id : fallbackSize?.id) ?? null,
           flavorCount: 1 as const,
           firstFlavorId:
             selection?.flavorId ?? fallbackFlavor?.id ?? null,
@@ -645,6 +657,7 @@ export default function PublicProductConfigurator({
     });
   }, [
     comboGroupSelections,
+    comboIngredientSelections,
     comboPizzaSelections,
     isCombo,
     product,
@@ -732,6 +745,7 @@ export default function PublicProductConfigurator({
 
           return {
             ruleId: rule.id,
+            ingredientIds: comboIngredientSelections[comboSelectionKey(rule, unit)] ?? [],
             sizeId: selected?.sizeId ?? null,
             flavorCount: 1 as const,
             firstFlavorId: selected?.flavorId ?? null,
@@ -942,7 +956,7 @@ export default function PublicProductConfigurator({
               selected={selection?.sizeId === size.id}
               compact
               title={size.name}
-              detail={String(size.diameterCm) + " cm"}
+              detail={String(size.diameterCm) + " cm" + (current.rule.ingredientCount && size.fixedComboPrice != null ? " · " + money(size.fixedComboPrice) : "")}
               onClick={() => {
                 setError("");
                 setComboPizzaSelections((state) => ({
@@ -962,6 +976,10 @@ export default function PublicProductConfigurator({
     if (current.kind === "combo-flavor") {
       const key = comboSelectionKey(current.rule, current.unit);
       const selection = comboPizzaSelections[key];
+      if (current.rule.ingredientCount) {
+        const ids = comboIngredientSelections[key] ?? [];
+        return <div className="space-y-3"><p className="alento-ui-body text-white/80">Elige dos ingredientes para toda la pizza · {ids.length}/2</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{(current.rule.ingredients ?? []).map(ingredient => <button key={ingredient.id} type="button" aria-pressed={ids.includes(ingredient.id)} disabled={!ids.includes(ingredient.id) && ids.length >= 2} onClick={() => { setError(""); setComboIngredientSelections(state => { const previous = state[key] ?? []; return { ...state, [key]: previous.includes(ingredient.id) ? previous.filter(id => id !== ingredient.id) : previous.length < 2 ? [...previous, ingredient.id] : previous }; }); }} className={`min-h-12 rounded-xl border p-3 text-left alento-ui-control ${ids.includes(ingredient.id) ? "border-red-400 bg-red-500/25 text-white" : "border-white/20 bg-white/5 text-white"} disabled:opacity-40`}>{ingredient.name}{ids.includes(ingredient.id) ? " ✓" : ""}</button>)}</div>{!(current.rule.ingredients ?? []).length && <p className="alento-ui-body">No hay ingredientes disponibles.</p>}</div>;
+      }
 
       return (
         <>
@@ -1081,7 +1099,7 @@ export default function PublicProductConfigurator({
     if (normalized.includes("sabor")) return "Elige el sabor";
     if (normalized.includes("tamaño")) return "Elige el tamaño";
     if (normalized.includes("borde")) return "Elige tu borde";
-    if (normalized.includes("ingredientes")) return "Personaliza tu pizza";
+    if (normalized.includes("ingredientes")) return isCombo ? "Elige dos ingredientes" : "Personaliza tu pizza";
     if (normalized.includes("nota")) return "Indicaciones para cocina";
     if (normalized.includes("listo")) return "Tu combo está listo";
 
@@ -1089,6 +1107,7 @@ export default function PublicProductConfigurator({
   })();
 
   const stepHint = (() => {
+    if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount) return "Selecciona exactamente dos ingredientes";
     if (
       activeComboStep?.kind === "combo-group"
     ) {
@@ -1137,7 +1156,11 @@ export default function PublicProductConfigurator({
           if (size?.name) {
             lines.push({ label: prefix + "Tamaño", value: size.name });
           }
-          if (flavor?.name) {
+          if (rule.ingredientCount) {
+            const ids = comboIngredientSelections[comboSelectionKey(rule, unit)] ?? [];
+            const names = (rule.ingredients ?? []).filter(item => ids.includes(item.id)).map(item => item.name);
+            if (names.length) lines.push({ label: prefix + "Ingredientes", value: names.join(" + ") });
+          } else if (flavor?.name) {
             lines.push({ label: prefix + "Sabor", value: flavor.name });
           }
         }
@@ -1218,6 +1241,7 @@ export default function PublicProductConfigurator({
           );
         }
         if (current.kind === "combo-flavor") {
+          if (current.rule.ingredientCount) return (comboIngredientSelections[comboSelectionKey(current.rule, current.unit)] ?? []).length === current.rule.ingredientCount;
           return Boolean(
             comboPizzaSelections[
               comboSelectionKey(current.rule, current.unit)

@@ -279,3 +279,7 @@ Dashboard App de Chatwoot de consulta se conserva y restaura; retirada de notifi
 ### Contexto de cliente para atención e IA
 
 Primera etapa: ficha Chatwoot y respuesta estructurada 1.1, pendiente CI/despliegue/validación. Siguiente etapa, por aprobar: API específica de contexto de cliente para agente n8n, credencial separada, identidad de remitente verificada, seguridad, límites y contrato mínimo. Sin creación de pedidos ni envío de mensajes en esta etapa.
+
+### Promociones configurables
+
+Capacidad de combos de dos ingredientes y precio fijo por tamaño implementada en código; pendiente CI, despliegue, configuración y validación del Combo Navideño. No se amplía consumo automático de ingredientes de pizzas personalizadas en esta fase.

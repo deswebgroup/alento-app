@@ -214,3 +214,39 @@ describe("normalización canónica de líneas", () => {
     expect(configuration.ingredientCharge).toBe(2_500);
   });
 });
+
+
+describe("combo de dos ingredientes con precio fijo", () => {
+  const product = { ...standardProduct, id: 50, name: "Combo Navideño", type: "COMBO", couponEligible: false, comboDiscount: 0 };
+  const ingredients = [{ id: 101, name: "Pepperoni", basePrice: 3000 }, { id: 102, name: "Tocineta", basePrice: 8000 }];
+  const groups = [
+    { id: 3, kind: "ANTOJO", name: "Antojo", minSelections: 1, maxSelections: 1, options: [{ id: 31, productId: 70, quantity: 1, priceDelta: 0, product: { id: 70, name: "Canelones", active: true, basePrice: 14900 } }] },
+    { id: 4, kind: "BEBIDA", name: "Bebida", minSelections: 1, maxSelections: 1, options: [{ id: 41, productId: 71, quantity: 1, priceDelta: 0, product: { id: 71, name: "Gaseosa 1,5 L", active: true, basePrice: 7900 } }] },
+  ];
+  const configuration = { kind: "COMBO", pizzas: [{ ruleId: 5, size: { id: 20, basePrice: 1 }, fixedComboPrice: 1, ingredients: [{ productId: 101, name: "Manipulado" }, { productId: 102 }] }], groups: [{ groupId: 3, selections: [{ productId: 70 }] }, { groupId: 4, selections: [{ productId: 71 }] }] };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.productFindUnique.mockResolvedValue(product);
+    mocks.productFindFirst.mockResolvedValue({ ...product, comboPizzaRules: [{ id: 5, quantity: 1, ingredientCount: 2, sizes: [{ sizeId: 20, fixedComboPrice: 41900, size }], flavors: [] }], comboGroups: groups });
+    mocks.productFindMany.mockResolvedValue(ingredients);
+  });
+  it("recalcula con el precio fijo del catálogo y guarda IDs y nombres reales", async () => {
+    const result = await normalizeOrderLine({ productId: 50, quantity: 2, configuration });
+    expect(result.unitPrice).toBe(41900);
+    expect(result.lineTotal).toBe(83800);
+    expect(result.eligible).toBe(false);
+    expect(result.configuration).toMatchObject({ kind: "COMBO", pizzas: [{ fixedComboPrice: 41900, ingredients: [{ productId: 101, name: "Pepperoni" }, { productId: 102, name: "Tocineta" }] }], groups: [{ selections: [{ productId: 70 }] }, { selections: [{ productId: 71 }] }] });
+  });
+  it("rechaza selección duplicada o incompleta", async () => {
+    for (const selected of [[{ productId: 101 }], [{ productId: 101 }, { productId: 101 }], [{ productId: 101 }, { productId: 102 }, { productId: 103 }]]) {
+      await expect(normalizeOrderLine({ productId: 50, quantity: 1, configuration: { ...configuration, pizzas: [{ ...configuration.pizzas[0], ingredients: selected }] } })).rejects.toThrow("dos ingredientes");
+    }
+  });
+  it("rechaza un ingrediente que ya no está activo", async () => {
+    mocks.productFindMany.mockResolvedValueOnce(ingredients.slice(0, 1));
+    await expect(normalizeOrderLine({ productId: 50, quantity: 1, configuration })).rejects.toThrow("ingrediente");
+  });
+  it("rechaza acompañante omitido", async () => {
+    await expect(normalizeOrderLine({ productId: 50, quantity: 1, configuration: { ...configuration, groups: configuration.groups.slice(1) } })).rejects.toThrow("componentes");
+  });
+});

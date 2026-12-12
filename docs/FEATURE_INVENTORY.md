@@ -293,3 +293,7 @@ Rediseño aprobado de /notificaciones (solo pestaña Automatizaciones WhatsApp y
 ### Ficha Chatwoot — consulta estructurada
 
 `/integraciones/chatwoot` sin barra lateral, ficha de identidad, dirección e indicaciones, notas, cobertura, Club, pedidos en curso e historial con tarjetas de detalle siempre visibles (V3). GET `/api/integrations/chatwoot/customer` amplía respuesta compatible (1.1) con pedidos activos/históricos separados, reglas Club y detalle de producto. API para IA aún no implementada. Ver HANDOFF.md.
+
+### Combos de ingredientes libres
+
+Constructor administrativo, POS y web admiten una pizza de dos ingredientes distintos de Arma Tu Pizza, acompañante y bebida elegibles, precio final por tamaño. Cocina y presentación compartida distinguen ingredientes de mitades. No altera combos anteriores. Ver MENU.md y HANDOFF.md; publicación de producto y validación productiva pendientes.

@@ -474,6 +474,7 @@ model PizzaCrustPrice {
 model ComboPizzaRule {
   id             Int                      @id @default(autoincrement())
   comboProductId Int
+  ingredientCount Int                      @default(0)
   quantity       Int                      @default(1)
   sortOrder      Int                      @default(0)
   comboProduct   Product                  @relation("ComboPizzaProduct", fields: [comboProductId], references: [id], onDelete: Cascade)
@@ -487,6 +488,7 @@ model ComboPizzaSizeOption {
   id     Int            @id @default(autoincrement())
   ruleId Int
   sizeId Int
+  fixedComboPrice Decimal? @db.Decimal(12, 2)
   rule   ComboPizzaRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   size   PizzaSize      @relation(fields: [sizeId], references: [id], onDelete: Cascade)
 

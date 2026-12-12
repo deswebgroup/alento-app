@@ -40,10 +40,10 @@ type CustomerAddress = { id: number; label: string | null; address: string; form
 type Customer = { id: number; name: string; countryCode: string; phone: string | null; email: string | null; notes: string | null; addresses: CustomerAddress[] };
 type ProductType = "STANDARD" | "PIZZA_SINGLE" | "PIZZA_TWO_FLAVORS" | "PIZZA_CUSTOM" | "COMBO" | "MODIFIER" | "INTERNAL";
 type FulfillmentType = "DELIVERY" | "PICKUP" | "STORE";
-type PizzaSize = { id: number; name: string; diameterCm: number; basePrice: number };
+type PizzaSize = { id: number; name: string; diameterCm: number; basePrice: number; fixedComboPrice?: number | null };
 type Modifier = { id: number; name: string; description: string | null; imageUrl: string | null; basePrice: number };
 type Crust = { id: number; name: string; prices: { sizeId: number; price: number }[] };
-type ComboPizzaRule = { id: number; quantity: number; sizes: PizzaSize[]; flavors: { id: number; name: string; basePrice: number; imageUrl: string | null }[] };
+type ComboPizzaRule = { id: number; quantity: number; ingredientCount?: number; ingredients?: Array<{ id: number; name: string; basePrice: number; imageUrl?: string | null }>; sizes: PizzaSize[]; flavors: { id: number; name: string; basePrice: number; imageUrl: string | null }[] };
 type ComboGroup = { id: number; kind: string; name: string; minSelections: number; maxSelections: number; options: { id: number; productId: number; productName: string; productType: ProductType; basePrice: number; imageUrl: string | null; quantity: number; priceDelta: number }[] };
 type CatalogProduct = { id: number; name: string; description: string | null; imageUrl: string | null; imageUrl2: string | null; type: ProductType; basePrice: number | null; featured: boolean; comboDiscount?: number; comboPizzaRules?: ComboPizzaRule[]; comboGroups?: ComboGroup[] };
 type CatalogCategory = { id: number; name: string; slug: string; imageUrl: string | null; products: CatalogProduct[] };
@@ -726,6 +726,7 @@ export default function StructuredPosPageV2() {
           const flavors = pizza.flavors?.length ? pizza.flavors : [pizza.flavor];
           return {
             ruleId: pizza.ruleId,
+            ingredientIds: pizza.ingredients?.map(item => item.productId) ?? [],
             sizeId: pizza.size.id,
             flavorCount: flavors.length >= 2 ? 2 : 1,
             firstFlavorId: flavors[0]?.productId ?? null,
@@ -1775,11 +1776,11 @@ export default function StructuredPosPageV2() {
                             choice.sizeId === size.id ? "bg-black text-white" : "bg-white"
                           }`}
                         >
-                          {size.name}
+                          {size.name}{rule.ingredientCount && size.fixedComboPrice != null ? " · " + formatCOP(size.fixedComboPrice) : ""}
                         </button>
                       ))}
                     </div>
-
+                    {rule.ingredientCount ? <div className="mt-4 space-y-2"><p className="alento-ui-status">Elige dos ingredientes · {(choice.ingredientIds ?? []).length}/2</p><div className="grid grid-cols-2 gap-2 md:grid-cols-4">{(rule.ingredients ?? []).map(ingredient => { const ids = choice.ingredientIds ?? []; const selected = ids.includes(ingredient.id); return <button key={ingredient.id} type="button" aria-pressed={selected} disabled={!selected && ids.length >= 2} onClick={() => updateChoice({ ingredientIds: selected ? ids.filter(id => id !== ingredient.id) : [...ids, ingredient.id] })} className={`rounded-xl border p-3 text-left alento-ui-control ${selected ? "border-black bg-black text-white" : "bg-white"} disabled:opacity-40`}>{ingredient.name}{selected ? " ✓" : ""}</button>; })}</div>{!(rule.ingredients ?? []).length && <p className="alento-ui-body text-neutral-500">No hay ingredientes disponibles.</p>}</div> : <>
                     <p className="mb-1.5 mt-4 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400">
                       ¿Cuántos sabores?
                     </p>
@@ -1862,6 +1863,7 @@ export default function StructuredPosPageV2() {
                         </div>
                       </>
                     )}
+                    </>}
                   </section>
                 );
               })}

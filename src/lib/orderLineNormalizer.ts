@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isRecord } from "@/lib/orderConfiguration";
+import { buildComboConfiguration } from "@/lib/comboConfiguration";
 
 export type OrderLineInput = {
   productId: number;
@@ -320,6 +321,34 @@ async function normalizeComboLine(
   const pizzasRaw = Array.isArray(configuration.pizzas) ? configuration.pizzas : [];
   const expectedPizzaCount = combo.comboPizzaRules.reduce((sum, rule) => sum + rule.quantity, 0);
   if (pizzasRaw.length !== expectedPizzaCount) throw new Error(`${product.name}: la cantidad de pizzas del combo no coincide.`);
+
+  // La nueva modalidad usa el mismo constructor que POS y web; solo IDs del cliente.
+  const ingredientRule = combo.comboPizzaRules.find(rule => rule.ingredientCount > 0);
+  if (ingredientRule) {
+    if (combo.comboPizzaRules.length !== 1 || ingredientRule.quantity !== 1 || ingredientRule.ingredientCount !== 2 || Number(combo.comboDiscount ?? 0) !== 0) throw new Error("Configuración inválida del combo de ingredientes.");
+    const raw = pizzasRaw[0];
+    if (!isRecord(raw) || numberId(raw.ruleId) !== ingredientRule.id || !isRecord(raw.size) || !Array.isArray(raw.ingredients)) throw new Error("Completa la pizza del combo.");
+    const ingredientIds = raw.ingredients.map(item => isRecord(item) ? numberId(item.productId) : null);
+    if (ingredientIds.length !== 2 || ingredientIds.some(id => !id) || new Set(ingredientIds).size !== 2) throw new Error("Selecciona exactamente dos ingredientes diferentes.");
+    const ingredients = await prisma.product.findMany({ where: { id: { in: ingredientIds as number[] }, active: true, type: "MODIFIER", category: { slug: "ingredientes" }, OR: [{ ingredientGroupId: null }, { ingredientGroup: { is: { active: true } } }] } });
+    const groupsRaw = Array.isArray(configuration.groups) ? configuration.groups : [];
+    const groupSelections: Record<number, number[]> = {};
+    if (groupsRaw.length !== combo.comboGroups.length) throw new Error("Completa los componentes del combo.");
+    for (const group of combo.comboGroups) {
+      const matches = groupsRaw.filter(item => isRecord(item) && numberId(item.groupId) === group.id);
+      const rawGroup = matches[0];
+      if (matches.length !== 1 || !isRecord(rawGroup) || !Array.isArray(rawGroup.selections)) throw new Error("Selección de combo inválida.");
+      const ids = rawGroup.selections.map(item => isRecord(item) ? numberId(item.productId) : null);
+      if (ids.some(id => !id)) throw new Error("Selección de combo inválida.");
+      groupSelections[group.id] = ids as number[];
+    }
+    const result = buildComboConfiguration({
+      product: { id: combo.id, name: combo.name, comboDiscount: 0, comboPizzaRules: [{ id: ingredientRule.id, quantity: 1, ingredientCount: 2, flavors: [], ingredients: ingredients.map(item => ({ id: item.id, name: item.name, basePrice: money(Number(item.basePrice ?? 0)) })), sizes: ingredientRule.sizes.filter(item => item.size.active).map(item => ({ id: item.size.id, name: item.size.name, diameterCm: item.size.diameterCm, basePrice: money(Number(item.size.basePrice)), fixedComboPrice: item.fixedComboPrice == null ? null : Number(item.fixedComboPrice) })) }], comboGroups: combo.comboGroups.map(group => ({ id: group.id, kind: group.kind, name: group.name, minSelections: group.minSelections, maxSelections: group.maxSelections, options: group.options.filter(option => option.product.active).map(option => ({ id: option.id, productId: option.productId, productName: option.product.name, basePrice: money(Number(option.product.basePrice ?? 0)), quantity: option.quantity, priceDelta: money(Number(option.priceDelta)) })) })) },
+      pizzas: [{ ruleId: ingredientRule.id, sizeId: numberId(raw.size.id), ingredientIds: ingredientIds as number[], flavorCount: 1, firstFlavorId: null, secondFlavorId: null }],
+      groupSelections,
+    });
+    return { product: product as NormalizedOrderLine["product"], quantity, unitPrice: result.estimatedUnitPrice, lineTotal: result.estimatedUnitPrice * quantity, eligible: false, configuration: result.configuration as unknown as Prisma.InputJsonValue };
+  }
 
   const pizzaSnapshots: Prisma.InputJsonObject[] = [];
   let regularPrice = 0;

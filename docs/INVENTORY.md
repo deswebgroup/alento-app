@@ -197,3 +197,7 @@ Se añade regresión explícita para pizza grande mitad Hawaiana Clásica y mita
 
 ### Trazabilidad y revisión integral de especialidades (2026-12-05)
 El catálogo de especialidades usa el mismo filtro de categoría pizzas que el editor de recetas (producto activo PIZZA_SINGLE; no exige adicionalmente categoría activa), manteniendo la lista autorizada y coincidencia única. La ficha individual consulta el mapa comercial activo compartido y muestra Descuento activo en referencias no bebidas cuando corresponde. Se añade prueba integrada con catálogo simulado, dos líneas (Fiesta Pepperoni y Pizza 2 Sabores), mitad Hawaiana autorizada, mitad pendiente y deltas idempotentes. No se modifican mapas ni movimientos históricos. El caso POS-1184 fue creado a las 17:19 según captura, antes del reporte de activación Hawaiana; verificar snapshot y despliegue antes de cualquier ajuste histórico. No se tiene acceso a datos productivos. Sin migraciones.
+
+### Combos de ingredientes libres (2026-12-12)
+
+El nuevo snapshot COMBO con pizza.ingredients mantiene tratamiento de pizza personalizada: aplicar base por tamaño una vez, acompañante y bebida según referencias activadas y mapas congelados. No aplicar recetas FLAVOR a IDs de ingredientes individuales ni activar descuentos incrementales; se conserva la limitación vigente de Arma Tu Pizza. Prueba de regresión de base/acompañante agregada. No se modifica saldo, recetas, ni registros históricos.

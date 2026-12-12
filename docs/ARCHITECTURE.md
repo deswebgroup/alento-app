@@ -485,3 +485,7 @@ Chatwoot (iframe, origen autorizado) → `/integraciones/chatwoot` → API de co
 ### Contexto Chatwoot 1.1
 
 AppShell excluye únicamente la página integrada. La API GET autenticada mantiene contrato previo y usa la misma selección/serialización para pedidos recientes, activos e históricos. Reutiliza reglas de dominio existentes. La consulta para el futuro agente será una etapa separada; sin acceso directo a PostgreSQL ni reutilizar clave de Dashboard App.
+
+### Contrato aditivo de combos de ingredientes
+
+`ComboPizzaRule.ingredientCount` y `ComboPizzaSizeOption.fixedComboPrice` determinan modalidad y precio. Catalogo vigente alimenta POS/web; `comboConfiguration.ts` comparte selección, precio y snapshot, `orderLineNormalizer.ts` reconstruye desde DB. `OrderItem.configuration` kind COMBO conserva forma anterior y añade ingredients/fixedComboPrice a pizza nueva; no representa ingredientes como especialidades. `orderPresentation.ts` normaliza lectura. La migración es aditiva y no modifica históricos.

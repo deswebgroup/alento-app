@@ -23,6 +23,7 @@ export type PresentedComboPizza = {
   sizeName: string;
   sizeLabel: string;
   flavor: string;
+  ingredients?: string[];
 };
 
 export type PresentedComboGroup = {
@@ -74,13 +75,14 @@ export function presentComboOrderConfiguration(
       const legacyFlavor = isObject(pizza.flavor)
         ? text(pizza.flavor.name)
         : "";
-      const flavor =
+      const ingredients = Array.isArray(pizza.ingredients) ? pizza.ingredients.flatMap(item => isObject(item) && text(item.name) ? [text(item.name)] : []) : [];
+      const flavor = ingredients.length ? ingredients.join(" + ") :
         flavors.length > 1
           ? flavors.map((name) => `½ ${name}`).join(" + ")
           : flavors[0] || legacyFlavor;
 
       if (sizeName || flavor) {
-        pizzas.push({ sizeName, sizeLabel, flavor });
+        pizzas.push({ sizeName, sizeLabel, flavor, ...(ingredients.length ? { ingredients } : {}) });
       }
     });
   }

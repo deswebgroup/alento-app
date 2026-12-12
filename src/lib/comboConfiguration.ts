@@ -6,6 +6,7 @@ export type ComboDraftChoice = {
   flavorCount: 1 | 2;
   firstFlavorId: number | null;
   secondFlavorId: number | null;
+  ingredientIds?: number[];
 };
 
 export type ComboCatalogSize = {
@@ -13,6 +14,7 @@ export type ComboCatalogSize = {
   name: string;
   diameterCm: number;
   basePrice: number;
+  fixedComboPrice?: number | null;
 };
 
 export type ComboCatalogFlavor = {
@@ -26,6 +28,8 @@ export type ComboCatalogRule = {
   quantity: number;
   sizes: ComboCatalogSize[];
   flavors: ComboCatalogFlavor[];
+  ingredientCount?: number;
+  ingredients?: ComboCatalogFlavor[];
 };
 
 export type ComboCatalogOption = {
@@ -65,6 +69,7 @@ export function createComboDraft(product: ComboCatalogProduct) {
         flavorCount: 1,
         firstFlavorId: rule.flavors[0]?.id ?? null,
         secondFlavorId: null,
+        ...(rule.ingredientCount ? { ingredientIds: [] } : {}),
       });
     }
   }
@@ -84,6 +89,12 @@ export function estimateComboPrice(input: {
   pizzas: ComboDraftChoice[];
   groupSelections: Record<number, number[]>;
 }) {
+  const ingredientRule = input.product.comboPizzaRules?.find(rule => (rule.ingredientCount ?? 0) > 0);
+  if (ingredientRule) {
+    const selected = input.pizzas.find(pizza => pizza.ruleId === ingredientRule.id);
+    const price = ingredientRule.sizes.find(size => size.id === selected?.sizeId)?.fixedComboPrice;
+    return typeof price === "number" && Number.isFinite(price) && price > 0 ? price : 0;
+  }
   let regular = 0;
 
   for (const choice of input.pizzas) {
@@ -129,12 +140,17 @@ export function buildComboConfiguration(input: {
   pizzas: ComboDraftChoice[];
   groupSelections: Record<number, number[]>;
 }) {
+  const rules = input.product.comboPizzaRules ?? [];
+  const ingredientRule = rules.find(rule => (rule.ingredientCount ?? 0) > 0);
+  if (ingredientRule && (rules.length !== 1 || ingredientRule.quantity !== 1 || ingredientRule.ingredientCount !== 2 || input.pizzas.length !== 1 || input.pizzas[0].ruleId !== ingredientRule.id || (input.product.comboDiscount ?? 0) !== 0)) {
+    throw new Error("Configuración inválida del combo de ingredientes.");
+  }
   if (
     input.pizzas.some(
       (pizza) =>
         !pizza.sizeId ||
-        !pizza.firstFlavorId ||
-        (pizza.flavorCount === 2 && !pizza.secondFlavorId),
+        (!ingredientRule && (!pizza.firstFlavorId ||
+        (pizza.flavorCount === 2 && !pizza.secondFlavorId))),
     )
   ) {
     throw new Error("Completa todas las pizzas del combo.");
@@ -143,16 +159,21 @@ export function buildComboConfiguration(input: {
   if (
     input.pizzas.some(
       (pizza) =>
-        pizza.flavorCount === 2 &&
+        !ingredientRule && pizza.flavorCount === 2 &&
         pizza.firstFlavorId === pizza.secondFlavorId,
     )
   ) {
     throw new Error("Los dos sabores de una pizza deben ser diferentes.");
   }
 
+  if (ingredientRule) {
+    const groups = input.product.comboGroups ?? [];
+    if (groups.length !== 2 || !["ANTOJO", "BEBIDA"].every(kind => groups.filter(group => group.kind === kind && group.minSelections === 1 && group.maxSelections === 1).length === 1)) throw new Error("El combo debe incluir un acompañante y una bebida.");
+  }
   for (const group of input.product.comboGroups ?? []) {
-    const count = (input.groupSelections[group.id] ?? []).length;
-    if (count < group.minSelections || count > group.maxSelections) {
+    const selected = input.groupSelections[group.id] ?? [];
+    const count = selected.length;
+    if (count < group.minSelections || count > group.maxSelections || (ingredientRule && new Set(selected).size !== count)) {
       throw new Error(`Completa la selección de ${group.name}.`);
     }
   }
@@ -171,6 +192,14 @@ export function buildComboConfiguration(input: {
       const size = rule.sizes.find(
         (item) => item.id === choice.sizeId,
       );
+      if ((rule.ingredientCount ?? 0) > 0) {
+        const ids = choice.ingredientIds ?? [];
+        if (ids.length !== rule.ingredientCount || new Set(ids).size !== ids.length) throw new Error("Selecciona exactamente dos ingredientes diferentes.");
+        const ingredients = ids.map(id => rule.ingredients?.find(item => item.id === id));
+        const price = size?.fixedComboPrice;
+        if (!size || typeof price !== "number" || !Number.isSafeInteger(price) || price <= 0 || ingredients.some(item => !item)) throw new Error("El tamaño, precio o ingrediente del combo ya no está disponible.");
+        return { ruleId: rule.id, size: { id: size.id, name: size.name, diameterCm: size.diameterCm, basePrice: size.basePrice }, ingredients: ingredients.map(item => ({ productId: item!.id, name: item!.name, unitPrice: item!.basePrice })), fixedComboPrice: price };
+      }
       const flavorIds =
         choice.flavorCount === 2
           ? [choice.firstFlavorId!, choice.secondFlavorId!]
@@ -251,13 +280,14 @@ export function buildComboConfiguration(input: {
 
   const summary = [
     ...pizzas.map((pizza, index) => {
+      if (pizza.ingredients) return `Pizza ${index + 1}: ${pizza.size.name} · ${pizza.ingredients.map(item => item.name).join(" + ")}`;
       const flavors = pizza.flavors?.length
         ? pizza.flavors
         : [pizza.flavor];
       const flavorText =
         flavors.length > 1
           ? flavors
-              .map((flavor) => `½ ${flavor.name}`)
+              .map((flavor) => `½ ${flavor?.name ?? ""}`)
               .join(" + ")
           : flavors[0]?.name ?? "";
       return `Pizza ${index + 1}: ${pizza.size.name} ${flavorText}`;
