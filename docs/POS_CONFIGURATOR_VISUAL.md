@@ -48,3 +48,6 @@ La descripción anterior queda como referencia histórica de los modales legacy.
 
 
 Refinamiento aprobado 2026-12-13: no usar PizzaHalfIndicator en /interno ni PublicPurchaseOptional para secciones operativas; conservar imágenes de opciones del catálogo, colores y contadores. El cliente no cambia. Borde visible y deshabilitado si falta tamaño. Los controles de precio y acción permanecen fijos al pie. Ver HANDOFF.md.
+
+
+Actualización 2026-12-13: las opciones de producto de todos los grupos muestran imagen cuadrada 1:1 siempre que esté disponible en catálogo, incluso si el grupo contiene una sola opción. Sin cambio de selección automática ni de límites comerciales.

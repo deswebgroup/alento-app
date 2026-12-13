@@ -99,6 +99,11 @@ Las tarjetas con ingredientes personalizables muestran un contador compacto por 
 
 El POS activo /interno (StructuredPosPageV2) reutiliza PublicPurchaseHeader y PublicPurchaseControls (Choice, Footer, OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel) en tema claro. Los productos configurables nuevos deben integrarse en esta presentación por tipo/reglas del catálogo, sin crear modales paralelos. El cliente conserva pasos guiados y tema oscuro; POS usa una pantalla desplazable con secciones fijas sin flechas: tamaño, borde (si aplica), forma/ingredientes/sabores y demás opciones, notas admitidas al final. Mitades simultáneas en ancho suficiente, conteos reales por mitad y filtros de catálogo; no mostrar PizzaHalfIndicator ni ayudas gráficas propias del cliente. Los productos con opciones conservan imágenes de catálogo. Usar OperatorPurchaseSection y PurchaseSelectionPanel, no PublicPurchaseOptional en el POS activo. Los builders y estimadores compartidos son la autoridad, también para indicar si se puede confirmar; conservar los handlers y contratos de alta/edición. No cambiar permisos, precios, snapshots, borradores o notas admitidas por un ajuste visual. Pedidos conserva sus recorridos actuales hasta aprobación de su rediseño. Ver POS.md, POS_CONFIGURATOR_VISUAL.md y UI_VISUAL_SYSTEM.md.
 
+
+### Carrito integral cliente/POS
+
+PublicCartLine es la tarjeta compartida de /cart y /interno; PosCartLine adapta el tema claro y las acciones operativas. Reutilizar presentPublicCartConfiguration para detalles y contadores de ingredientes. Resolver imagen POS desde catálogo sin cambiar el borrador; mantener fallback si falta. Editar con botón independiente de cantidades y solo cuando el producto configurable esté disponible. Los grupos de productos de combos POS muestran imagen cuadrada cuando existe, incluso con una sola opción. No duplicar presentadores, precios ni acciones.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

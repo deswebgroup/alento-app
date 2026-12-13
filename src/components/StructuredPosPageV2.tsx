@@ -1305,9 +1305,13 @@ export default function StructuredPosPageV2() {
                   <PosCartLine
                     key={item.key}
                     item={item}
+                    imageUrl={findProduct(item.productId)?.imageUrl ?? null}
                     editable={
-                      item.configuration.kind === "PIZZA" ||
-                      item.configuration.kind === "COMBO"
+                      !!findProduct(item.productId) && (
+                        item.configuration.kind === "PIZZA" ||
+                        item.configuration.kind === "PIZZA_CUSTOM" ||
+                        item.configuration.kind === "COMBO"
+                      )
                     }
                     onEdit={() => editCartItem(item)}
                     onChangeQty={(delta) => changeQty(item.key, delta)}
@@ -1798,7 +1802,7 @@ export default function StructuredPosPageV2() {
             const title=group.kind==="ANTOJO"?"Acompañante":group.name;
             return <OperatorPurchaseSection key={group.id} title={title} detail={chosen.join(", ")||"Por elegir"}>
               <p className="alento-ui-control text-neutral-700">{choiceText} · {selectedIds.length}/{group.maxSelections}</p>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{group.options.map(option=><PublicPurchaseChoice theme="light" key={option.id} selected={selectedIds.includes(option.productId)} disabled={!selectedIds.includes(option.productId)&&group.maxSelections>1&&selectedIds.length>=group.maxSelections} title={option.productName} imageUrl={group.options.length>1?option.imageUrl:undefined} detail={option.quantity>1?"Incluye "+option.quantity:undefined} onClick={()=>{toggleComboOption(group,option.productId);setConfigError("");}}/>)}</div>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{group.options.map(option=><PublicPurchaseChoice theme="light" key={option.id} selected={selectedIds.includes(option.productId)} disabled={!selectedIds.includes(option.productId)&&group.maxSelections>1&&selectedIds.length>=group.maxSelections} title={option.productName} imageUrl={option.imageUrl} detail={option.quantity>1?"Incluye "+option.quantity:undefined} onClick={()=>{toggleComboOption(group,option.productId);setConfigError("");}}/>)}</div>
               {!group.options.length&&<p role="status" className="alento-ui-body">No hay opciones disponibles.</p>}
             </OperatorPurchaseSection>;
           })}

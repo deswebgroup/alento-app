@@ -722,3 +722,8 @@ presentPublicCartConfiguration añade ingredientCount opcional por fila de ingre
 ### Relación con sistema de configuración operativa (2026-12-13)
 
 La experiencia pública conserva el recorrido guiado oscuro aprobado; los controles comunes de PublicPurchaseControls y PublicPurchaseHeader admiten la variante clara de POS. No cambiar publicPurchaseFlow ni pasos de cliente para acelerar al operador. Ambos usan catálogo, builders y estimadores compartidos. Ver POS.md y UI_VISUAL_SYSTEM.md.
+
+
+### Reutilización del carrito en POS (2026-12-13)
+
+La tarjeta pública es ahora compartida con POS (tema claro y acciones propias mediante PosCartLine). El cliente conserva tema oscuro, detalle, contadores, eliminación y reglas de cantidades anteriores. No cambia el presentador ni los contratos de carrito/checkout.
