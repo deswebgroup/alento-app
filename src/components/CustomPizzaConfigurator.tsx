@@ -529,7 +529,7 @@ export default function CustomPizzaConfigurator({
           <h3 className="text-[21px] font-extrabold leading-tight">{title}</h3>
           {step === 0 ? <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{catalog.sizes.map(size=><PublicPurchaseChoice key={size.id} compact selected={draft.sizeId===size.id} title={size.name} detail={String(size.diameterCm)+" cm"} onClick={()=>setSize(size.id)}/>)}</div>
-            {draft.sizeId && <PublicPurchaseOptional title="Borde" value={validPublicCrust ? selectedCrust?.name : "Elige un borde"} required={!validPublicCrust}>
+            {draft.sizeId && <PublicPurchaseOptional kind="crust" title="Borde" value={validPublicCrust ? selectedCrust?.name : "Elige un borde"} required={!validPublicCrust}>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{catalog.crusts.map(crust=>{const amount=pizzaCrustPrice(crust,draft.sizeId);return <PublicPurchaseChoice key={crust.id} compact selected={draft.crustId===crust.id} disabled={amount==null} title={crust.name} detail={amount==null?"No disponible":amount===0?"Incluido":"+ "+money(amount)} onClick={()=>{setDraft({...draft,crustId:crust.id});setError("");}}/>;})}</div>
             </PublicPurchaseOptional>}
           </div> : <div className="mt-4 space-y-3">
@@ -544,10 +544,9 @@ export default function CustomPizzaConfigurator({
                 {ingredientGrid(target)}
               </section>
               {draft.mode==="HALF_HALF" && <p className="text-[13px] text-white/85">Se cobra la mitad con más ingredientes. Si tienen la misma cantidad, se cobra la de mayor valor.</p>}
-              {finalStep && <details className="rounded-xl border border-white/20 px-3 py-2 text-[13px]">
-                <summary className="min-h-12 cursor-pointer py-3 font-bold">Ver mi elección</summary>
+              {finalStep && <PublicPurchaseOptional kind="review" title="Ver mi elección">
                 {draft.mode==="WHOLE" ? <p>{ingredientNames(draft.wholeIngredientIds)}</p> : <><p className="py-1">Mitad 1: {ingredientNames(draft.firstHalfIngredientIds)}</p><p className="py-1">Mitad 2: {ingredientNames(draft.secondHalfIngredientIds)}</p></>}
-              </details>}
+              </PublicPurchaseOptional>}
             </>}
           </div>}
           {error && <p role="alert" className="mt-3 rounded-xl border border-red-400/50 bg-red-500/10 p-3 text-[14px] text-red-200">{error}</p>}

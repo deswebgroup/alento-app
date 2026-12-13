@@ -1010,16 +1010,17 @@ export default function PublicProductConfigurator({
           {stepHint && <p className="mt-1 text-[14px] text-white/85">{stepHint}</p>}
           <div className="mt-4">{isCombo ? renderComboStep() : renderPizzaStep()}</div>
           {!isCombo && step === 0 && sizeId && <div className="mt-3 space-y-2">
-            <PublicPurchaseOptional title="Borde" value={validCrust ? selectedCrust?.name : "Elige un borde"} required={!validCrust}>{renderPizzaStep(3)}</PublicPurchaseOptional>
-            {!twoFlavors && catalog.modifiers.length > 0 && <PublicPurchaseOptional title="Ingredientes extra" value={modifierIds.length ? String(modifierIds.length) + " elegidos" : "Opcional"}>{renderPizzaStep(4)}</PublicPurchaseOptional>}
+            <PublicPurchaseOptional kind="crust" title="Borde" value={validCrust ? selectedCrust?.name : "Elige un borde"} required={!validCrust}>{renderPizzaStep(3)}</PublicPurchaseOptional>
+            {!twoFlavors && catalog.modifiers.length > 0 && <PublicPurchaseOptional kind="extras" title="Ingredientes extra" value={modifierIds.length ? String(modifierIds.length) + " elegidos" : "Opcional"}>{renderPizzaStep(4)}</PublicPurchaseOptional>}
           </div>}
-          {finalStep && hasPizza && (isCombo || sizeId) && <div className="mt-3"><PublicPurchaseOptional title="Agregar una nota" value={note.trim() ? "Nota escrita" : "Opcional"}>
+          {finalStep && hasPizza && (isCombo || sizeId) && <div className="mt-3"><PublicPurchaseOptional kind="note" title="Agregar una nota" value={note.trim() ? "Nota escrita" : "Opcional"}>
             <textarea aria-label="Nota para cocina" value={note} maxLength={120} onChange={event=>setNote(event.target.value)} placeholder="Ej. Pizza bien dorada" className="min-h-24 w-full rounded-xl border border-white/25 bg-black/25 p-3 text-[14px] text-white placeholder:text-white/60"/>
           </PublicPurchaseOptional></div>}
-          {finalStep && finalReady && selectionSummary && <details className="mt-3 rounded-xl border border-white/20 px-3 py-2 text-[13px]">
-            <summary className="min-h-12 cursor-pointer py-3 font-bold">Ver mi elección</summary>
-            {selectionSummary.lines.map((line,index)=><p key={index} className="py-1 text-white/85">{line.label}: <b>{line.value}</b></p>)}
-          </details>}
+          {finalStep && finalReady && selectionSummary && <div className="mt-3">
+            <PublicPurchaseOptional kind="review" title="Ver mi elección">
+              {selectionSummary.lines.map((line,index)=><p key={index} className="py-1 text-white/85">{line.label}: <b>{line.value}</b></p>)}
+            </PublicPurchaseOptional>
+          </div>}
           {error && <p role="alert" className="mt-3 rounded-xl border border-red-400/50 bg-red-500/10 p-3 text-[14px] text-red-200">{error}</p>}
         </div>
         <PublicPurchaseFooter price={isCombo ? (comboPrice > 0 || finalReady ? money(comboPrice) : undefined) : pizzaPriceVisible ? money(pizzaPrice) : undefined}
