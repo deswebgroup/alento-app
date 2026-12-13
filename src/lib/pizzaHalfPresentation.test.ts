@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, pizzaIngredientPanelClass, pizzaIngredientChoiceClass } from "./pizzaHalfPresentation";
+import { purchaseValidationError, customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, pizzaIngredientPanelClass, pizzaIngredientChoiceClass } from "./pizzaHalfPresentation";
 import { buildCustomPizzaConfiguration, type CustomPizzaDraftChoice } from "./customPizzaConfiguration";
 
 describe("presentación de mitades", () => {
@@ -38,4 +38,18 @@ it("comparte tarjetas y paneles de ingredientes sin imponer límites de selecci�
  expect(pizzaIngredientPanelClass(undefined,true)).toContain("emerald");
  expect(pizzaIngredientPanelClass(1,true)).toContain("red");
  expect(pizzaIngredientPanelClass(2,true)).toContain("sky");
+});
+
+
+describe("validación de la configuración operativa",()=>{
+  it("no modifica ni añade reglas al resultado del constructor",()=>{
+    const result={estimatedUnitPrice:30900};
+    expect(purchaseValidationError(()=>result)).toBeUndefined();
+    expect(result.estimatedUnitPrice).toBe(30900);
+  });
+  it("expone el error del constructor existente y bloquea una configuración incompleta",()=>{
+    expect(purchaseValidationError(()=>{throw new Error("Selecciona el borde.");})).toBe("Selecciona el borde.");
+    expect(purchaseValidationError(()=>{throw new Error("");})).toBe("Revisa la configuración.");
+    expect(purchaseValidationError(()=>{throw null;})).toBe("Revisa la configuración.");
+  });
 });

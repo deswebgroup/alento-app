@@ -1,6 +1,9 @@
 "use client";
 
 import ComboIngredientPicker from "@/components/ComboIngredientPicker";
+import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
+import { OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel, PublicPurchaseChoice, PublicPurchaseOptional } from "@/components/PublicPurchaseControls";
+import { purchaseValidationError } from "@/lib/pizzaHalfPresentation";
 
 import { FormEvent, useEffect, useMemo, useReducer, useState } from "react";
 import {
@@ -43,7 +46,7 @@ type Customer = { id: number; name: string; countryCode: string; phone: string |
 type ProductType = "STANDARD" | "PIZZA_SINGLE" | "PIZZA_TWO_FLAVORS" | "PIZZA_CUSTOM" | "COMBO" | "MODIFIER" | "INTERNAL";
 type FulfillmentType = "DELIVERY" | "PICKUP" | "STORE";
 type PizzaSize = { id: number; name: string; diameterCm: number; basePrice: number; fixedComboPrice?: number | null };
-type Modifier = { id: number; name: string; description: string | null; imageUrl: string | null; basePrice: number };
+type Modifier = { id: number; name: string; description: string | null; imageUrl: string | null; basePrice: number; ingredientGroupId?: number | null; ingredientGroupName?: string | null; ingredientGroupSortOrder?: number | null };
 type Crust = { id: number; name: string; prices: { sizeId: number; price: number }[] };
 type ComboPizzaRule = { id: number; quantity: number; ingredientCount?: number; ingredients?: Array<{ id: number; name: string; basePrice: number; imageUrl?: string | null }>; sizes: PizzaSize[]; flavors: { id: number; name: string; basePrice: number; imageUrl: string | null }[] };
 type ComboGroup = { id: number; kind: string; name: string; minSelections: number; maxSelections: number; options: { id: number; productId: number; productName: string; productType: ProductType; basePrice: number; imageUrl: string | null; quantity: number; priceDelta: number }[] };
@@ -1687,6 +1690,7 @@ export default function StructuredPosPageV2() {
           initialConfiguration={customPizzaConfig.configuration}
           theme="light"
           halfLayout="columns"
+          operatorLayout="compact"
           actionLabel={editingCartKey ? "Guardar cambios" : "Agregar al pedido"}
           onClose={() => {
             setCustomPizzaConfig(null);
@@ -1726,240 +1730,87 @@ export default function StructuredPosPageV2() {
         />
       )}
 
-      {pizzaConfig && catalog && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"><div className="alento-card flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-[26px]"><div className="flex items-center justify-between border-b px-5 py-4"><div><p className="text-[10px] font-black uppercase text-neutral-400">{editingCartKey ? "Editar pizza" : "Configurar pizza"}</p><h2 className="text-2xl font-black">{pizzaConfig.product.name}</h2></div><button onClick={closePizzaConfig} className="rounded-full bg-neutral-100 px-3 py-2 text-sm">Cerrar</button></div><div className="alento-scroll min-h-0 flex-1 space-y-4 overflow-y-auto p-5"><section className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3.5"><div className="mb-2 flex items-center justify-between"><h3 className="font-black">Tamaño</h3><span className="text-[11px] text-neutral-400">Define precio base y borde</span></div><div className="grid grid-cols-2 gap-2 md:grid-cols-4">{catalog.sizes.map((size) => <button key={size.id} onClick={() => updatePizzaSize(size.id)} className={`rounded-xl border p-3 text-left ${pizzaConfig.sizeId === size.id ? "bg-black text-white" : "bg-white"}`}><b>{size.name}</b><span className="block text-xs opacity-70">{size.diameterCm} cm</span></button>)}</div></section>{isTwoFlavorPizza(pizzaConfig.product) && <><section className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3.5"><h3 className="mb-2 font-black">Sabor 1</h3><div className="grid grid-cols-2 gap-2 md:grid-cols-4">{catalog.pizzaFlavors.map((flavor) => <button key={flavor.id} onClick={() => setPizzaConfig({ ...pizzaConfig, firstFlavorId: flavor.id, secondFlavorId: pizzaConfig.secondFlavorId === flavor.id ? null : pizzaConfig.secondFlavorId })} className={`rounded-xl border p-3 text-left ${pizzaConfig.firstFlavorId === flavor.id ? "bg-black text-white" : "bg-white"}`}>{flavor.name}</button>)}</div></section><section className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3.5"><h3 className="mb-2 font-black">Sabor 2</h3><div className="grid grid-cols-2 gap-2 md:grid-cols-4">{catalog.pizzaFlavors.map((flavor) => <button key={flavor.id} disabled={pizzaConfig.firstFlavorId === flavor.id} onClick={() => setPizzaConfig({ ...pizzaConfig, secondFlavorId: flavor.id })} className={`rounded-xl border p-3 text-left ${pizzaConfig.secondFlavorId === flavor.id ? "bg-black text-white" : pizzaConfig.firstFlavorId === flavor.id ? "bg-neutral-100 text-neutral-300" : "bg-white"}`}>{flavor.name}</button>)}</div></section></>}<section className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3.5"><div className="mb-2 flex items-center justify-between gap-3"><h3 className="font-black">Borde</h3><span className="text-[11px] font-semibold text-neutral-400">Precio para {catalog.sizes.find((size) => size.id === pizzaConfig.sizeId)?.name ?? "tamaño seleccionado"}</span></div><div className="grid grid-cols-2 gap-2 md:grid-cols-3">{catalog.crusts.map((crust) => { const price = crustPriceForSize(crust, pizzaConfig.sizeId); const selected = pizzaConfig.crustId === crust.id; const unavailable = price == null; return <button key={crust.id} disabled={unavailable} onClick={() => setPizzaConfig({ ...pizzaConfig, crustId: crust.id })} className={`flex min-h-[58px] items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left ${selected ? "border-black bg-black text-white" : unavailable ? "cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-300" : "border-neutral-300 bg-white hover:border-neutral-500"}`}><div className="min-w-0"><b className="block truncate text-sm">{crust.name}</b><span className={`mt-0.5 block text-xs ${selected ? "text-white/65" : unavailable ? "text-neutral-300" : "text-neutral-500"}`}>{unavailable ? "No disponible" : price === 0 ? "Incluido" : `+ ${formatCOP(price)}`}</span></div><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-black ${selected ? "border-white/30 bg-white text-black" : "border-neutral-300 text-neutral-400"}`}>{selected ? "✓" : ""}</span></button>; })}</div></section>{!isTwoFlavorPizza(pizzaConfig.product) && (<section className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3.5"><div className="mb-2 flex items-center justify-between gap-3"><h3 className="font-black">Ingredientes extra</h3><span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-500">{pizzaConfig.modifierIds.length ? `${pizzaConfig.modifierIds.length} seleccionado${pizzaConfig.modifierIds.length === 1 ? "" : "s"}` : "Opcional"}</span></div><div className="grid grid-cols-2 gap-2 md:grid-cols-4">{catalog.modifiers.map((modifier) => { const selected = pizzaConfig.modifierIds.includes(modifier.id); return <button key={modifier.id} onClick={() => setPizzaConfig({ ...pizzaConfig, modifierIds: selected ? pizzaConfig.modifierIds.filter((id) => id !== modifier.id) : [...pizzaConfig.modifierIds, modifier.id] })} className={`flex min-h-[58px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left ${selected ? "border-[var(--brand-red)] bg-red-50 shadow-[0_4px_12px_rgba(229,28,17,0.08)]" : "border-neutral-300 bg-white hover:border-neutral-500"}`}><div className="min-w-0"><b className="block truncate text-[13px]">{modifier.name}</b><span className={`mt-0.5 block text-[11px] ${selected ? "font-semibold text-[var(--brand-red)]" : "text-neutral-500"}`}>+ {formatCOP(modifier.basePrice)}</span></div><span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-black ${selected ? "bg-[var(--brand-red)] text-white" : "border border-neutral-300 text-neutral-400"}`}>{selected ? "✓" : "+"}</span></button>; })}</div></section>)}<section className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3.5"><div className="flex items-center justify-between gap-3"><div><h3 className="font-black">Nota para cocina</h3><p className="mt-0.5 text-[11px] text-neutral-400">Opcional · instrucción corta para esta pizza</p></div><span className="text-[10px] font-semibold text-neutral-400">{pizzaConfig.note.length}/120</span></div><input value={pizzaConfig.note} maxLength={120} onChange={(event) => setPizzaConfig({ ...pizzaConfig, note: event.target.value })} className="alento-input mt-2 w-full rounded-xl bg-white px-3.5 py-3 text-sm" placeholder="Ej. Ligera en salsa" /></section>{configError && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{configError}</p>}</div><div className="flex items-center justify-between border-t p-4"><b className="text-2xl text-[var(--brand-red)]">{formatCOP(pizzaPrice(pizzaConfig))}</b><button onClick={confirmPizza} className="rounded-2xl bg-[var(--brand-red)] px-6 py-3 font-black text-white">{editingCartKey ? "Guardar cambios" : "Agregar al pedido"}</button></div></div></div>}
-
-      {comboConfig && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4">
-          <div className="alento-card flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-[26px]">
-            <div className="flex items-center justify-between border-b px-5 py-4">
-              <div>
-                <p className="text-[10px] font-black uppercase text-neutral-400">
-                  {editingCartKey ? "Editar combo" : "Configurar combo"}
-                </p>
-                <h2 className="text-2xl font-black">{comboConfig.product.name}</h2>
-              </div>
-              <button onClick={closeComboConfig} className="rounded-full bg-neutral-100 px-3 py-2 text-sm">
-                Cerrar
-              </button>
-            </div>
-
-            <div className="alento-scroll min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
-              {comboConfig.pizzas.map((choice, index) => {
-                const rule = comboConfig.product.comboPizzaRules?.find(
-                  (item) => item.id === choice.ruleId,
-                );
-                if (!rule) return null;
-
-                const updateChoice = (patch: Partial<ComboDraftChoice>) => {
-                  const pizzas = [...comboConfig.pizzas];
-                  pizzas[index] = { ...pizzas[index], ...patch };
-                  setComboConfig({ ...comboConfig, pizzas });
+      {pizzaConfig && catalog && (() => {
+        const twoFlavors = isTwoFlavorPizza(pizzaConfig.product);
+        const crust = catalog.crusts.find(item=>item.id===pizzaConfig.crustId);
+        const validCrust = !!crust && crustPriceForSize(crust,pizzaConfig.sizeId)!=null;
+        const validationError = purchaseValidationError(()=>buildPizzaConfiguration({product:pizzaConfig.product,draft:pizzaConfig,sizes:catalog.sizes,flavors:catalog.pizzaFlavors,crusts:catalog.crusts,modifiers:catalog.modifiers}));
+        const crustChoices = <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{catalog.crusts.map(item=>{
+          const amount=crustPriceForSize(item,pizzaConfig.sizeId);
+          return <PublicPurchaseChoice theme="light" key={item.id} selected={pizzaConfig.crustId===item.id} disabled={amount==null} title={item.name} detail={amount==null?"No disponible":amount===0?"Incluido":"+ "+formatCOP(amount)} onClick={()=>{setPizzaConfig({...pizzaConfig,crustId:item.id});setConfigError("");}}/>;
+        })}</div>;
+        return <OperatorPurchaseShell name={pizzaConfig.product.name} price={pizzaConfig.sizeId ? formatCOP(pizzaPrice(pizzaConfig)) : undefined} validationError={validationError} error={configError} onClose={closePizzaConfig} onAction={confirmPizza} actionLabel={editingCartKey?"Guardar cambios":"Agregar al pedido"}>
+          <OperatorPurchaseSection title="Tamaño">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{catalog.sizes.map(size=><PublicPurchaseChoice theme="light" key={size.id} selected={pizzaConfig.sizeId===size.id} title={size.name} detail={size.diameterCm+" cm"} onClick={()=>{updatePizzaSize(size.id);setConfigError("");}}/>)}</div>
+          </OperatorPurchaseSection>
+          {twoFlavors && <OperatorPurchaseSection title="Mitad y mitad">
+            <PizzaHalfIndicator theme="light" flavor/>
+            <div className="grid gap-3 md:grid-cols-2">{([1,2] as const).map(half=>{
+              const chosen=half===1?pizzaConfig.firstFlavorId:pizzaConfig.secondFlavorId;
+              return <PurchaseSelectionPanel key={half} title={"Mitad "+half} half={half} summary={catalog.pizzaFlavors.find(flavor=>flavor.id===chosen)?.name || "Por elegir"}>
+                <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">{catalog.pizzaFlavors.map(flavor=><PublicPurchaseChoice theme="light" key={flavor.id} half={half} selected={chosen===flavor.id} disabled={half===2&&pizzaConfig.firstFlavorId===flavor.id} title={flavor.name} onClick={()=>{
+                  if(half===1) setPizzaConfig({...pizzaConfig,firstFlavorId:flavor.id,secondFlavorId:pizzaConfig.secondFlavorId===flavor.id?null:pizzaConfig.secondFlavorId});
+                  else setPizzaConfig({...pizzaConfig,secondFlavorId:flavor.id});
                   setConfigError("");
-                };
+                }}/>)}</div>
+              </PurchaseSelectionPanel>;
+            })}</div>
+          </OperatorPurchaseSection>}
+          {twoFlavors ? <PublicPurchaseOptional theme="light" kind="crust" title="Borde" value={validCrust?crust?.name:"Elige un borde"} required={!validCrust}>{crustChoices}</PublicPurchaseOptional> :
+            <OperatorPurchaseSection title="Borde">{crustChoices}</OperatorPurchaseSection>}
+          {!twoFlavors && <PublicPurchaseOptional theme="light" kind="extras" title="Ingredientes extra" value={pizzaConfig.modifierIds.length?pizzaConfig.modifierIds.length+" seleccionados":"Opcional"}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{catalog.modifiers.map(modifier=>{
+              const selected=pizzaConfig.modifierIds.includes(modifier.id);
+              return <PublicPurchaseChoice theme="light" key={modifier.id} selected={selected} title={modifier.name} detail={"+ "+formatCOP(modifier.basePrice)} onClick={()=>{setPizzaConfig({...pizzaConfig,modifierIds:selected?pizzaConfig.modifierIds.filter(id=>id!==modifier.id):[...pizzaConfig.modifierIds,modifier.id]});setConfigError("");}}/>;
+            })}</div>
+          </PublicPurchaseOptional>}
+          <PublicPurchaseOptional theme="light" kind="note" title="Agregar una nota" value={pizzaConfig.note.trim()?"Nota escrita":"Opcional"}>
+            <input aria-label="Nota para cocina" value={pizzaConfig.note} maxLength={120} onChange={event=>setPizzaConfig({...pizzaConfig,note:event.target.value})} className="alento-input min-h-12 w-full rounded-xl bg-white px-3 alento-ui-body" placeholder="Ej. Ligera en salsa"/>
+          </PublicPurchaseOptional>
+        </OperatorPurchaseShell>;
+      })()}
 
-                return (
-                  <section
-                    key={`${choice.ruleId}-${index}`}
-                    className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-4"
-                  >
-                    <div className="mb-3 flex items-center justify-between">
-                      <h3 className="font-black">Pizza {index + 1}</h3>
-                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-500">
-                        Incluida en el combo
-                      </span>
-                    </div>
+      {comboConfig && (() => {
+        const validationError=purchaseValidationError(()=>buildComboConfiguration({product:comboConfig.product,pizzas:comboConfig.pizzas,groupSelections:comboConfig.groupSelections}));
+        return <OperatorPurchaseShell name={comboConfig.product.name} price={formatCOP(comboPrice(comboConfig))} validationError={validationError} error={configError} savings={(comboConfig.product.comboDiscount??0)>0?"Ahorra "+formatCOP(comboConfig.product.comboDiscount??0):undefined} onClose={closeComboConfig} onAction={confirmCombo} actionLabel={editingCartKey?"Guardar cambios":"Agregar al pedido"}>
+          {comboConfig.pizzas.map((choice,index)=>{
+            const rule=comboConfig.product.comboPizzaRules?.find(item=>item.id===choice.ruleId);
+            if(!rule) return <p key={index} role="status" className="alento-ui-body text-red-800">Esta pizza ya no está disponible.</p>;
+            const updateChoice=(patch:Partial<ComboDraftChoice>)=>{
+              const pizzas=[...comboConfig.pizzas];
+              pizzas[index]={...pizzas[index],...patch};
+              setComboConfig({...comboConfig,pizzas});setConfigError("");
+            };
+            return <OperatorPurchaseSection key={choice.ruleId+"-"+index} title={"Pizza "+(index+1)} detail="Incluida en el combo">
+              <h4 className="alento-ui-body font-bold">Tamaño</h4>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{rule.sizes.map(size=><PublicPurchaseChoice theme="light" key={size.id} selected={choice.sizeId===size.id} title={size.name} detail={rule.ingredientCount&&size.fixedComboPrice!=null?formatCOP(size.fixedComboPrice):size.diameterCm+" cm"} onClick={()=>updateChoice({sizeId:size.id})}/>)}</div>
+              {rule.ingredientCount ? <ComboIngredientPicker operator value={choice} count={rule.ingredientCount} ingredients={rule.ingredients??[]} ingredientCatalog={catalog?.modifiers} onChange={updateChoice}/> : <>
+                <h4 className="alento-ui-body font-bold">Forma de la pizza</h4>
+                <div className="grid grid-cols-2 gap-2">{([1,2] as const).map(count=><PublicPurchaseChoice theme="light" key={count} selected={choice.flavorCount===count} title={count===1?"Completa":"Mitad y mitad"} onClick={()=>updateChoice({flavorCount:count,secondFlavorId:count===1?null:choice.secondFlavorId})}/>)}</div>
+                {choice.flavorCount===2&&<PizzaHalfIndicator theme="light" flavor/>}
+                <div className={choice.flavorCount===2?"grid gap-3 md:grid-cols-2":"space-y-2"}>{(choice.flavorCount===2?[1,2] as const:[1] as const).map(half=>{
+                  const selected=half===1?choice.firstFlavorId:choice.secondFlavorId;
+                  return <PurchaseSelectionPanel key={half} title={choice.flavorCount===2?"Mitad "+half:"Sabor"} half={choice.flavorCount===2?half:undefined} summary={rule.flavors.find(item=>item.id===selected)?.name||"Por elegir"}>
+                    <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">{rule.flavors.map(flavor=><PublicPurchaseChoice theme="light" key={flavor.id} half={choice.flavorCount===2?half:undefined} selected={selected===flavor.id} disabled={half===2&&choice.firstFlavorId===flavor.id} title={flavor.name} onClick={()=>half===1?updateChoice({firstFlavorId:flavor.id,secondFlavorId:choice.secondFlavorId===flavor.id?null:choice.secondFlavorId}):updateChoice({secondFlavorId:flavor.id})}/>)}</div>
+                  </PurchaseSelectionPanel>;
+                })}</div>
+              </>}
+            </OperatorPurchaseSection>;
+          })}
+          {comboConfig.product.comboGroups?.map(group=>{
+            const selectedIds=comboConfig.groupSelections[group.id]??[];
+            const chosen=group.options.filter(option=>selectedIds.includes(option.productId)).map(option=>option.productName);
+            const choiceText=group.minSelections===group.maxSelections?"Elige "+group.minSelections:"Elige "+group.minSelections+" a "+group.maxSelections;
+            const title=group.kind==="ANTOJO"?"Acompañante":group.name;
+            return <PublicPurchaseOptional theme="light" kind="group" key={group.id} title={title} value={chosen.join(", ")||"Por elegir"} initiallyOpen={comboConfig.pizzas.length===0} required={selectedIds.length<group.minSelections}>
+              <p className="alento-ui-control text-neutral-700">{choiceText} · {selectedIds.length}/{group.maxSelections}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{group.options.map(option=><PublicPurchaseChoice theme="light" key={option.id} selected={selectedIds.includes(option.productId)} disabled={!selectedIds.includes(option.productId)&&group.maxSelections>1&&selectedIds.length>=group.maxSelections} title={option.productName} imageUrl={group.options.length>1?option.imageUrl:undefined} detail={option.quantity>1?"Incluye "+option.quantity:undefined} onClick={()=>{toggleComboOption(group,option.productId);setConfigError("");}}/>)}</div>
+              {!group.options.length&&<p role="status" className="alento-ui-body">No hay opciones disponibles.</p>}
+            </PublicPurchaseOptional>;
+          })}
+        </OperatorPurchaseShell>;
+      })()}
 
-                    <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-                      Tamaño
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {rule.sizes.map((size) => (
-                        <button
-                          key={size.id}
-                          type="button"
-                          onClick={() => updateChoice({ sizeId: size.id })}
-                          className={`rounded-xl border px-4 py-2 text-sm ${
-                            choice.sizeId === size.id ? "bg-black text-white" : "bg-white"
-                          }`}
-                        >
-                          {size.name}{rule.ingredientCount && size.fixedComboPrice != null ? " · " + formatCOP(size.fixedComboPrice) : ""}
-                        </button>
-                      ))}
-                    </div>
-                    {rule.ingredientCount ? <div className="mt-4"><ComboIngredientPicker value={choice} count={rule.ingredientCount} ingredients={rule.ingredients ?? []} onChange={updateChoice}/></div> : <>
-                    <p className="mb-1.5 mt-4 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-                      ¿Cuántos sabores?
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {([1, 2] as const).map((count) => (
-                        <button
-                          key={count}
-                          type="button"
-                          onClick={() =>
-                            updateChoice({
-                              flavorCount: count,
-                              secondFlavorId: count === 1 ? null : choice.secondFlavorId,
-                            })
-                          }
-                          className={`rounded-xl border px-4 py-2 text-sm font-bold ${
-                            choice.flavorCount === count
-                              ? "border-black bg-black text-white"
-                              : "border-neutral-300 bg-white"
-                          }`}
-                        >
-                          {count === 1 ? "1 sabor" : "2 sabores"}
-                        </button>
-                      ))}
-                    </div>
-
-                    <p className="mb-1.5 mt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-                      {choice.flavorCount === 2 ? "Sabor 1" : "Sabor"}
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                      {rule.flavors.map((flavor) => (
-                        <button
-                          key={flavor.id}
-                          type="button"
-                          onClick={() =>
-                            updateChoice({
-                              firstFlavorId: flavor.id,
-                              secondFlavorId:
-                                choice.secondFlavorId === flavor.id
-                                  ? null
-                                  : choice.secondFlavorId,
-                            })
-                          }
-                          className={`rounded-xl border p-3 text-left text-sm ${
-                            choice.firstFlavorId === flavor.id
-                              ? "bg-black text-white"
-                              : "bg-white"
-                          }`}
-                        >
-                          {flavor.name}
-                        </button>
-                      ))}
-                    </div>
-
-                    {choice.flavorCount === 2 && (
-                      <>
-                        <p className="mb-1.5 mt-3 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-                          Sabor 2
-                        </p>
-                        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                          {rule.flavors.map((flavor) => {
-                            const disabled = choice.firstFlavorId === flavor.id;
-                            return (
-                              <button
-                                key={flavor.id}
-                                type="button"
-                                disabled={disabled}
-                                onClick={() => updateChoice({ secondFlavorId: flavor.id })}
-                                className={`rounded-xl border p-3 text-left text-sm ${
-                                  choice.secondFlavorId === flavor.id
-                                    ? "bg-black text-white"
-                                    : disabled
-                                      ? "cursor-not-allowed bg-neutral-100 text-neutral-300"
-                                      : "bg-white"
-                                }`}
-                              >
-                                {flavor.name}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                    </>}
-                  </section>
-                );
-              })}
-
-              {comboConfig.product.comboGroups?.map((group) => {
-                const selectedIds = comboConfig.groupSelections[group.id] ?? [];
-                const choiceText =
-                  group.minSelections === group.maxSelections
-                    ? `Elige ${group.minSelections}`
-                    : `Elige ${group.minSelections} a ${group.maxSelections}`;
-                return (
-                  <section
-                    key={group.id}
-                    className="rounded-2xl border border-neutral-200 bg-[#faf9f7] p-4"
-                  >
-                    <div className="mb-2 flex items-center justify-between gap-3">
-                      <h3 className="font-black">{group.name}</h3>
-                      <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-500">
-                        {selectedIds.length}/{group.maxSelections} · {choiceText}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
-                      {group.options.map((option) => {
-                        const selected = selectedIds.includes(option.productId);
-                        return (
-                          <button
-                            key={option.id}
-                            type="button"
-                            onClick={() => toggleComboOption(group, option.productId)}
-                            className={`flex min-h-[52px] items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left ${
-                              selected
-                                ? "border-black bg-black text-white"
-                                : "border-neutral-300 bg-white hover:border-neutral-500"
-                            }`}
-                          >
-                            <div>
-                              <b className="text-[13px]">{option.productName}</b>
-                              {option.quantity > 1 && (
-                                <span
-                                  className={`block text-[11px] ${
-                                    selected ? "text-white/65" : "text-neutral-400"
-                                  }`}
-                                >
-                                  Incluye {option.quantity}
-                                </span>
-                              )}
-                            </div>
-                            <span
-                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${
-                                selected
-                                  ? "bg-white text-black"
-                                  : "border border-neutral-300 text-neutral-400"
-                              }`}
-                            >
-                              {selected ? "✓" : ""}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })}
-
-              {configError && (
-                <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{configError}</p>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between border-t p-4">
-              <div>
-                <b className="block text-2xl text-[var(--brand-red)]">
-                  {formatCOP(comboPrice(comboConfig))}
-                </b>
-                {(comboConfig.product.comboDiscount ?? 0) > 0 && (
-                  <span className="text-xs font-bold text-emerald-600">
-                    Ahorra {formatCOP(comboConfig.product.comboDiscount ?? 0)}
-                  </span>
-                )}
-              </div>
-              <button
-                onClick={confirmCombo}
-                className="rounded-2xl bg-[var(--brand-red)] px-6 py-3 font-black text-white"
-              >
-                {editingCartKey ? "Guardar cambios" : "Agregar combo"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

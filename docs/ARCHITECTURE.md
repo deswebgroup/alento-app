@@ -512,3 +512,8 @@ PublicCartLine consume presentPublicCartConfiguration, una adaptación de presen
 ### Contador de ingredientes en carrito público (2026-12-13)
 
 PresentedCartRow añade ingredientCount opcional, exclusivamente de presentación. El presentador compartido de combos permite solicitar metadatos de conteo de listas sin modificar su salida por defecto. PublicCartLine consume el número sin recalcular ni analizar texto. groupRows identifica grupos de combo sin depender de etiquetas comerciales. Ver MENU.md.
+
+
+### Sistema integral de configuración cliente/POS (2026-12-13)
+
+PublicPurchaseControls y PublicPurchaseHeader proporcionan tema oscuro guiado y tema claro operativo. OperatorPurchaseShell, OperatorPurchaseSection y PurchaseSelectionPanel son presentación compartida para StructuredPosPageV2 y la opción operatorLayout=compact de CustomPizzaConfigurator. ComboIngredientPicker ofrece operator explícito; busca/filtra por metadatos de ingredientes del catálogo existente y conserva comboIngredientSections. purchaseValidationError adapta errores de los builders a la disponibilidad de la acción, sin fórmulas nuevas. Se mantienen handlers, estimadores, builders, normalización, almacenamiento y contratos de pedido. OrderEditStructuredAdder mantiene layout por defecto, sin activar la variante compacta; no retirar CSS legacy ni StructuredPosPage sin inventario/autorización. Ver POS.md y UI_VISUAL_SYSTEM.md.

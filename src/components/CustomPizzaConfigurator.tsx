@@ -13,9 +13,10 @@ import {
 } from "@/lib/customPizzaConfiguration";
 import PublicPurchaseHeader from "@/components/PublicPurchaseHeader";
 import { publicCustomPizzaStepTitles, publicPurchaseShellClass, publicPurchasePrimaryClass, publicPurchaseConfirmClass, publicPurchaseBackClass, publicPurchaseFooterClass, pizzaIngredientPanelClass } from "@/lib/pizzaHalfPresentation";
-import { PublicPurchaseChoice, PublicPurchaseFooter, PublicPurchaseOptional } from "@/components/PublicPurchaseControls";
+import { PublicPurchaseChoice, PublicPurchaseFooter, PublicPurchaseOptional, OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel } from "@/components/PublicPurchaseControls";
 import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
 import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, type PizzaHalfLayout } from "@/lib/pizzaHalfPresentation";
+import { purchaseValidationError } from "@/lib/pizzaHalfPresentation";
 import { pizzaCrustPrice } from "@/lib/pizzaConfiguration";
 
 type Product = {
@@ -93,6 +94,7 @@ export default function CustomPizzaConfigurator({
   theme = "dark",
   pricingMode = "operator",
   halfLayout = "steps",
+  operatorLayout,
   actionLabel = "Agregar al carrito",
   kitchenNote = "",
   onKitchenNoteChange,
@@ -105,6 +107,7 @@ export default function CustomPizzaConfigurator({
   theme?: "dark" | "light";
   pricingMode?: "customer" | "operator";
   halfLayout?: PizzaHalfLayout;
+  operatorLayout?: "compact";
   actionLabel?: string;
   kitchenNote?: string;
   onKitchenNoteChange?: (note:string)=>void;
@@ -137,6 +140,7 @@ export default function CustomPizzaConfigurator({
 
   const isDark = theme === "dark";
   const publicFlow = pricingMode === "customer" && isDark;
+  const compactOperator = pricingMode === "operator" && !isDark && operatorLayout === "compact";
   const steps = useMemo(() => publicFlow ? publicCustomPizzaStepTitles(draft.mode) : customPizzaStepTitles(draft.mode, halfLayout), [draft.mode, halfLayout, publicFlow]);
   const sideBySide = !publicFlow && halfLayout === "columns" && draft.mode === "HALF_HALF";
   const selectedSize = catalog.sizes.find(
@@ -297,7 +301,7 @@ export default function CustomPizzaConfigurator({
             onChange={(event) => setIngredientQuery(event.target.value)}
             placeholder="Buscar ingrediente..."
             className={
-              (publicFlow ? "min-h-12 text-[14px] " : "h-11 text-[12px] ") + "w-full rounded-[14px] border px-4 outline-none transition " +
+              (compactOperator ? "min-h-12 alento-ui-body " : publicFlow ? "min-h-12 text-[14px] " : "h-11 text-[12px] ") + "w-full rounded-[14px] border px-4 outline-none transition " +
               (isDark
                 ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/25 focus:border-red-400/50"
                 : "border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400")
@@ -310,7 +314,7 @@ export default function CustomPizzaConfigurator({
             type="button"
             onClick={() => setIngredientGroupFilter("ALL")}
             className={
-              (publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
+              (compactOperator ? "min-h-12 alento-ui-control " : publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
               (ingredientGroupFilter === "ALL"
                 ? "border-[var(--brand-red)] bg-[var(--brand-red)] text-white"
                 : isDark
@@ -331,7 +335,7 @@ export default function CustomPizzaConfigurator({
                 key={group.id}
                 onClick={() => setIngredientGroupFilter(group.id)}
                 className={
-                  (publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
+                  (compactOperator ? "min-h-12 alento-ui-control " : publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
                   (ingredientGroupFilter === group.id
                     ? "border-[var(--brand-red)] bg-[var(--brand-red)] text-white"
                     : isDark
@@ -349,7 +353,7 @@ export default function CustomPizzaConfigurator({
               type="button"
               onClick={() => setIngredientGroupFilter("UNGROUPED")}
               className={
-                (publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
+                (compactOperator ? "min-h-12 alento-ui-control " : publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
                 (ingredientGroupFilter === "UNGROUPED"
                   ? "border-[var(--brand-red)] bg-[var(--brand-red)] text-white"
                   : isDark
@@ -383,7 +387,7 @@ export default function CustomPizzaConfigurator({
 
     const ingredientButton = (ingredient: Ingredient) => {
       const active = selected.includes(ingredient.id);
-      if (publicFlow) return <PublicPurchaseChoice key={ingredient.id} selected={active} half={half} title={ingredient.name} detail={"+ " + money(ingredient.basePrice)} onClick={() => toggleIngredient(target, ingredient.id)}/>;
+      if (publicFlow || compactOperator) return <PublicPurchaseChoice theme={theme} key={ingredient.id} selected={active} half={half} title={ingredient.name} detail={"+ " + money(ingredient.basePrice)} onClick={() => toggleIngredient(target, ingredient.id)}/>;
       return (
         <button
           type="button"
@@ -515,6 +519,36 @@ export default function CustomPizzaConfigurator({
   const card = isDark
     ? "border-white/10 bg-white/[0.04]"
     : "border-neutral-200 bg-white";
+
+  if (compactOperator) {
+    const validationError = purchaseValidationError(() => buildCustomPizzaConfiguration({product, draft, sizes:catalog.sizes, crusts:catalog.crusts, ingredients:catalog.modifiers}));
+    const ingredientNames = (ids: number[]) => ids.map(id=>catalog.modifiers.find(item=>item.id===id)?.name ?? "No disponible").join(", ");
+    const targets = draft.mode === "HALF_HALF" ? (["firstHalfIngredientIds", "secondHalfIngredientIds"] as const) : (["wholeIngredientIds"] as const);
+    return <OperatorPurchaseShell layered name={product.name} onClose={onClose} onAction={confirm} actionLabel={actionLabel} price={draft.sizeId ? money(price) : undefined} validationError={validationError} error={error}>
+      <OperatorPurchaseSection title="Tamaño">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{catalog.sizes.map(size=><PublicPurchaseChoice key={size.id} theme="light" selected={draft.sizeId===size.id} title={size.name} detail={size.diameterCm+" cm · "+money(size.basePrice)} onClick={()=>setSize(size.id)}/>)}</div>
+      </OperatorPurchaseSection>
+      <OperatorPurchaseSection title="Forma de la pizza">
+        <div className="grid grid-cols-2 gap-2">{(["WHOLE","HALF_HALF"] as const).map(mode=><PublicPurchaseChoice theme="light" key={mode} selected={draft.mode===mode} title={mode==="WHOLE"?"Completa":"Mitad y mitad"} onClick={()=>{setDraft({...draft,mode});setError("");}}/>)}</div>
+      </OperatorPurchaseSection>
+      {draft.mode && <OperatorPurchaseSection title="Ingredientes">
+        {draft.mode==="HALF_HALF" && <PizzaHalfIndicator theme="light"/>}
+        {ingredientFilters()}
+        <div className={draft.mode==="HALF_HALF"?"grid gap-3 md:grid-cols-2":"space-y-2"}>
+          {targets.map((target,index)=><PurchaseSelectionPanel key={target} half={draft.mode==="HALF_HALF"?index===0?1:2:undefined} title={draft.mode==="HALF_HALF"?"Mitad "+(index+1):"Pizza completa"} count={String(new Set(draft[target]).size)} summary={ingredientNames(draft[target])||undefined}>
+            {ingredientGrid(target)}
+          </PurchaseSelectionPanel>)}
+        </div>
+        {draft.mode==="HALF_HALF" && <p className="alento-ui-control text-neutral-700">Se cobra la mitad con más ingredientes; si tienen la misma cantidad, la de mayor valor.</p>}
+      </OperatorPurchaseSection>}
+      {draft.sizeId && <PublicPurchaseOptional theme="light" kind="crust" title="Borde" value={validPublicCrust ? selectedCrust?.name : "Elige un borde"} required={!validPublicCrust}>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{catalog.crusts.map(crust=>{const amount=pizzaCrustPrice(crust,draft.sizeId);return <PublicPurchaseChoice theme="light" key={crust.id} selected={draft.crustId===crust.id} disabled={amount==null} title={crust.name} detail={amount==null?"No disponible":amount===0?"Incluido":"+ "+money(amount)} onClick={()=>{setDraft({...draft,crustId:crust.id});setError("");}}/>;})}</div>
+      </PublicPurchaseOptional>}
+      {onKitchenNoteChange && <PublicPurchaseOptional theme="light" kind="note" title="Agregar una nota" value={kitchenNote.trim()?"Nota escrita":"Opcional"}>
+        <input aria-label="Nota para cocina" maxLength={120} value={kitchenNote} onChange={event=>onKitchenNoteChange(event.target.value)} className="alento-input min-h-12 w-full rounded-xl bg-white px-3 alento-ui-body" placeholder="Ej. Ligera en salsa"/>
+      </PublicPurchaseOptional>}
+    </OperatorPurchaseShell>;
+  }
 
   if (publicFlow) {
     const half = draft.mode === "HALF_HALF" ? step === 1 ? 1 : 2 : undefined;

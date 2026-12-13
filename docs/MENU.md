@@ -717,3 +717,8 @@ Toda opción con foto dentro de la compra guiada usa PublicPurchaseChoice con me
 ### Cantidad visible de ingredientes en carrito (2026-12-13)
 
 presentPublicCartConfiguration añade ingredientCount opcional por fila de ingredientes; deriva de listas válidas del snapshot, no de billableIngredientCount, precio, texto o recetas de especialidades. PIZZA_CUSTOM: completa y cada mitad por separado; COMBO de ingredientes: cada pizza y cada mitad por separado, incluso selección vacía explícita (0); si el dato falta o es incompleto se omite el número. Pizza tradicional: solo extras seleccionados, una selección por entrada y cantidades de unidades conservadas en el texto. No contar sabores, borde, bebidas, acompañantes o grupos. El presentador de combos expone conteos opcionales exclusivamente cuando el carrito los solicita, preservando la salida de los demás consumidores. PublicCartLine usa contador compacto y filas de grupo diferenciadas. Sin cambios de cálculo, checkout, snapshots, persistencia o inventario.
+
+
+### Relación con sistema de configuración operativa (2026-12-13)
+
+La experiencia pública conserva el recorrido guiado oscuro aprobado; los controles comunes de PublicPurchaseControls y PublicPurchaseHeader admiten la variante clara de POS. No cambiar publicPurchaseFlow ni pasos de cliente para acelerar al operador. Ambos usan catálogo, builders y estimadores compartidos. Ver POS.md y UI_VISUAL_SYSTEM.md.

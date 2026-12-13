@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PublicPurchaseChoice, PublicPurchaseOptional } from "./PublicPurchaseControls";
+import { PublicPurchaseChoice, PublicPurchaseOptional, OperatorPurchaseShell, PurchaseSelectionPanel } from "./PublicPurchaseControls";
 
 describe("presentación oficial de compra guiada", () => {
   const choice = {title: "Bebida", selected: false, onClick: () => {}};
@@ -46,5 +46,51 @@ describe("presentación oficial de compra guiada", () => {
     expect(html).toContain('open=""');
     expect(html).toContain("Elige un borde");
     expect(html).toContain("Tradicional");
+  });
+});
+
+
+describe("sistema de configuración operativa", () => {
+  const choice = {title:"Chicharrona", selected:true, onClick:()=>{}};
+  it("comparte tarjetas claras con estado accesible y color independiente por mitad", () => {
+    const first = renderToStaticMarkup(createElement(PublicPurchaseChoice,{...choice,theme:"light",half:1}));
+    const second = renderToStaticMarkup(createElement(PublicPurchaseChoice,{...choice,theme:"light",half:2}));
+    expect(first).toContain("bg-red-50");
+    expect(second).toContain("bg-sky-50");
+    expect(first).toContain('aria-pressed="true"');
+    expect(second).toContain('aria-pressed="true"');
+  });
+  it("mantiene imágenes cuadradas en la variante clara y estado no disponible", () => {
+    const html=renderToStaticMarkup(createElement(PublicPurchaseChoice,{...choice,theme:"light",disabled:true,imageUrl:"/producto.png"}));
+    expect(html).toContain("aspect-square");
+    expect(html).toContain("object-contain");
+    expect(html).toContain('disabled=""');
+  });
+  it("usa desplegable rojo y contenido claro para las opciones operativas",()=>{
+    const html=renderToStaticMarkup(createElement(PublicPurchaseOptional,{theme:"light",kind:"group",title:"Bebida",value:"Sprite",initiallyOpen:true},"Opciones"));
+    expect(html).toContain("from-[#a4111c]");
+    expect(html).toContain("bg-white");
+    expect(html).toContain('open=""');
+    expect(html).toContain("Sprite");
+  });
+  it("muestra conteos por mitad sin mezclar selecciones",()=>{
+    const first=renderToStaticMarkup(createElement(PurchaseSelectionPanel,{title:"Mitad 1",half:1,count:"3",summary:"Jamón, Pollo, Piña"},"Ingredientes"));
+    const second=renderToStaticMarkup(createElement(PurchaseSelectionPanel,{title:"Mitad 2",half:2,count:"2/2",summary:"Tocineta, Cebolla"},"Ingredientes"));
+    expect(first).toContain("bg-[#b91c2c]");
+    expect(second).toContain("bg-[#245d98]");
+    expect(second).toContain("2/2");
+    expect(first).toContain("Jamón, Pollo, Piña");
+    expect(first).not.toContain("Tocineta");
+  });
+  it("presenta un solo paso operativo y deshabilita la confirmación incompleta",()=>{
+    const base={name:"Combo",actionLabel:"Guardar cambios",price:"$ 41.900",onClose:()=>{},onAction:()=>{}};
+    const blocked=renderToStaticMarkup(createElement(OperatorPurchaseShell,{...base,validationError:"Completa la selección."},"Opciones"));
+    const ready=renderToStaticMarkup(createElement(OperatorPurchaseShell,base,"Opciones"));
+    expect(blocked).toContain("Precio estimado");
+    expect(blocked).toContain("Completa la selección.");
+    expect(blocked).toContain('disabled=""');
+    expect(ready).toContain("Guardar cambios");
+    expect(ready).not.toContain('disabled=""');
+    expect(ready).not.toContain("progressbar");
   });
 });

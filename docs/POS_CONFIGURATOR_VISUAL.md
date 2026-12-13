@@ -40,3 +40,8 @@ Este bloque es exclusivamente de UX/CSS. No modifica Prisma, contratos de API, I
 - `src/components/StructuredPosPage.tsx`
 
 Los estilos de este archivo se cargan después de `pos-polish.css` para aislar el pulido de configuradores del resto del sistema.
+
+
+## Estándar vigente — sistema integral 2026-12-13
+
+La descripción anterior queda como referencia histórica de los modales legacy. /interno ahora usa OperatorPurchaseShell y controles comunes PublicPurchaseControls en tema claro, sin depender de los selectores globales de los antiguos modales z-50/alento-card. Pizzas simples, dos sabores, Arma tu pizza y combos: una pantalla desplazable, secciones plegables, mitades paralelas en escritorio/apiladas en móvil, conteos, buscador/filtros de ingredientes, imágenes cuadradas de opciones de combo cuando hay elección. Conserva precio fijo al pie, ahorro existente, alta o Guardar cambios. No obliga al operador a navegar por pasos ni agrega opciones no admitidas. Ver UI_VISUAL_SYSTEM.md y POS.md para reglas vigentes. Los CSS antiguos se mantienen porque otros consumidores pueden depender de ellos; no se retiran sin revisión separada.

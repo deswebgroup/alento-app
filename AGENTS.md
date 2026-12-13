@@ -94,6 +94,11 @@ Las tarjetas del carrito oficial /cart reutilizan `PublicCartLine` y `presentPub
 
 Las tarjetas con ingredientes personalizables muestran un contador compacto por sección a partir de las selecciones reales del snapshot, no de ingredientes cobrados ni de separadores del texto. No inferir ingredientes de especialidades ni mostrar contador para grupos de combo. Para extras se cuenta el número de selecciones distintas (no las unidades de una misma selección). Ver UI_VISUAL_SYSTEM.md y MENU.md.
 
+
+### Sistema integral de configuración de productos: variante operativa POS
+
+El POS activo /interno (StructuredPosPageV2) reutiliza PublicPurchaseHeader y PublicPurchaseControls (Choice, Optional, Footer, OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel) en tema claro. Los productos configurables nuevos deben integrarse en esta presentación por tipo/reglas del catálogo, sin crear modales paralelos. El cliente conserva pasos guiados y tema oscuro; POS usa una pantalla desplazable con secciones plegables, mitades simultáneas en ancho suficiente, conteos reales por mitad y filtros de catálogo. Los builders y estimadores compartidos son la autoridad, también para indicar si se puede confirmar; conservar los handlers y contratos de alta/edición. No cambiar permisos, precios, snapshots, borradores o notas admitidas por un ajuste visual. Pedidos conserva sus recorridos actuales hasta aprobación de su rediseño. Ver POS.md, POS_CONFIGURATOR_VISUAL.md y UI_VISUAL_SYSTEM.md.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

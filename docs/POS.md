@@ -446,16 +446,7 @@ No reintroducir selectores manuales de tarifa/zona en la edición.
 
 El POS reconoce `Product.type = PIZZA_CUSTOM` y abre el asistente compartido `CustomPizzaConfigurator`.
 
-Flujo obligatorio:
-
-```text
-Tamaño
-→ Borde
-→ Completa / Mitad y mitad
-→ Ingredientes
-```
-
-Para Mitad y mitad se muestran dos pasos de ingredientes. El valor cobrable usa la mitad con mayor cantidad de ingredientes; si ambas tienen la misma cantidad, se usa la de mayor valor.
+Flujo vigente en /interno desde 2026-12-13: una pantalla desplazable con tamaño, forma e ingredientes; borde plegable con valor visible. Las mitades se presentan simultáneamente en escritorio y apiladas/plegables en móvil, con contador independiente y búsqueda/filtros. La variante de Pedidos conserva el asistente anterior. El valor cobrable usa la mitad con mayor cantidad de ingredientes; si ambas tienen la misma cantidad, se usa la de mayor valor.
 
 Los ingredientes provienen dinámicamente de los `MODIFIER` activos de la categoría `ingredientes`. Cada uno conserva su propio `basePrice`, y las subcategorías `IngredientGroup` se muestran como filtros (Carnes y Embutidos, Verduras/Vegetales/Legumbres, Frutas, Otros o cualquier grupo nuevo creado en Menú).
 
@@ -471,3 +462,8 @@ El backend recalcula el precio en `src/lib/orderLineNormalizer.ts`; nunca confia
 El POS conserva el pedido en construcción y el contexto visual al cambiar a otros módulos y regresar a `/interno`. Incluye carrito, cliente, modalidad, configuradores abiertos, formulario de cliente, categoría/búsqueda y posición de scroll. Al crear el pedido se limpia el borrador. El detalle técnico y límites de almacenamiento están en `docs/POS_DRAFT_AND_WHATSAPP.md`.
 
 La navegación interna dispone además de un acceso flotante a WhatsApp Web, que abre una ventana independiente para escanear QR e iniciar sesión. La implementación actual no incrusta WhatsApp en la ventana de Alentó porque el proyecto es una PWA/Next.js sin contenedor Electron.
+
+
+### Sistema integral de configuración POS (2026-12-13)
+
+StructuredPosPageV2 reutiliza PublicPurchaseControls y PublicPurchaseHeader con tema claro y OperatorPurchaseShell. Pizzas tradicionales: tamaño/borde visibles, extras y nota opcionales plegables. Dos sabores: mitades simultáneas/plegables, borde y nota plegables. Arma tu pizza: variante operatorLayout compact con filtros y conteos por sección. Combos: cada unidad de pizza y grupos definidos en catálogo, mitades y límites existentes, imágenes cuadradas cuando hay elección de productos, grupos plegables con selección visible; Combo Antojo abre sus grupos. Acción Agregar al pedido/Guardar cambios con precio fijo al pie y ahorro existente; si el builder no acepta el borrador, se indica motivo, precio estimado y no se permite confirmar. Productos simples se agregan directamente. No se cambia el contrato de borrador, edición, nota, reglas, precios, descuento, inventario o backend. Carrito interno y edición desde Pedidos fuera del alcance. Reutilizar esta capa para futuros configurables; ver UI_VISUAL_SYSTEM.md, AGENTS.md y POS_CONFIGURATOR_VISUAL.md.

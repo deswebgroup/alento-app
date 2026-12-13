@@ -57,3 +57,10 @@ export function pizzaIngredientChoiceClass(half: PizzaHalf | undefined, selected
       : dark ? "border-white/20 bg-white/5 text-white" : "border-neutral-200 bg-white text-neutral-800"
   );
 }
+
+
+// Present the existing canonical builder validation, without copying business rules.
+export function purchaseValidationError(build: () => unknown): string | undefined {
+  try { build(); return undefined; }
+  catch (error) { return error instanceof Error ? error.message || "Revisa la configuración." : "Revisa la configuración."; }
+}
