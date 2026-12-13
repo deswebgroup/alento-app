@@ -11,6 +11,8 @@ import {
   estimateCustomPizzaPrice,
   type CustomPizzaDraftChoice,
 } from "@/lib/customPizzaConfiguration";
+import PublicPurchaseHeader from "@/components/PublicPurchaseHeader";
+import { publicPurchasePrimaryClass, publicPurchaseConfirmClass, publicPurchaseBackClass, publicPurchaseFooterClass, pizzaIngredientPanelClass, pizzaIngredientChoiceClass } from "@/lib/pizzaHalfPresentation";
 import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
 import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, type PizzaHalfLayout } from "@/lib/pizzaHalfPresentation";
 import { pizzaCrustPrice } from "@/lib/pizzaConfiguration";
@@ -132,6 +134,7 @@ export default function CustomPizzaConfigurator({
   const sideBySide = halfLayout === "columns" && draft.mode === "HALF_HALF";
 
   const isDark = theme === "dark";
+  const publicFlow = pricingMode === "customer" && isDark;
   const selectedSize = catalog.sizes.find(
     (size) => size.id === draft.sizeId,
   );
@@ -189,9 +192,10 @@ export default function CustomPizzaConfigurator({
   const goToStep = (next: number) => {
     setError("");
     setStep(Math.max(0, Math.min(steps.length - 1, next)));
-    requestAnimationFrame(() =>
-      contentRef.current?.scrollTo({ top: 0, behavior: "smooth" }),
-    );
+    requestAnimationFrame(() => {
+      if (publicFlow && contentRef.current) contentRef.current.scrollTop = 0;
+      else contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    });
   };
 
   function setSize(sizeId: number) {
@@ -363,10 +367,15 @@ export default function CustomPizzaConfigurator({
   ) {
     const selected = draft[target];
     const second = target === "secondHalfIngredientIds";
-    const gridClass = sideBySide ? "grid grid-cols-1 gap-2 lg:grid-cols-2" : "grid grid-cols-2 gap-2 sm:grid-cols-3";
+    const half = target === "wholeIngredientIds" ? undefined : second ? 2 : 1;
+    const gridClass = publicFlow ? "grid grid-cols-2 gap-2" : sideBySide ? "grid grid-cols-1 gap-2 lg:grid-cols-2" : "grid grid-cols-2 gap-2 sm:grid-cols-3";
 
     const ingredientButton = (ingredient: Ingredient) => {
       const active = selected.includes(ingredient.id);
+      if (publicFlow) return <button type="button" key={ingredient.id} aria-pressed={active} onClick={() => toggleIngredient(target, ingredient.id)} className={pizzaIngredientChoiceClass(half, active, true) + " min-w-0 transition"}>
+        <span className="flex items-start justify-between gap-1"><span className="min-w-0 break-words">{ingredient.name}</span>{active && <span aria-hidden="true" className="shrink-0">✓</span>}</span>
+        <span className={`mt-1 block alento-ui-micro ${active ? "text-white/90" : "text-white/70"}`}>+ {money(ingredient.basePrice)}</span>
+      </button>;
       return (
         <button
           type="button"
@@ -508,9 +517,10 @@ export default function CustomPizzaConfigurator({
       <div
         className={
           "flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-[30px] border shadow-[0_30px_90px_rgba(0,0,0,.48)] sm:rounded-[30px] " +
-          (halfLayout === "columns" ? "sm:max-w-[1080px] " : "sm:max-w-[780px] ") + shell
+          (publicFlow ? "font-sans sm:max-w-[760px] " : halfLayout === "columns" ? "sm:max-w-[1080px] " : "sm:max-w-[780px] ") + shell
         }
       >
+        {publicFlow ? <PublicPurchaseHeader name={product.name} current={step} total={steps.length} title={currentTitle} onClose={onClose}/> : (
         <header
           className={
             "shrink-0 border-b px-5 pb-4 pt-5 sm:px-6 " +
@@ -564,13 +574,14 @@ export default function CustomPizzaConfigurator({
             ))}
           </div>
         </header>
+        )}
 
         <div
           ref={contentRef}
           className="alento-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6"
         >
           <div>
-            <h3 className="text-[23px] font-black tracking-[-0.03em]">
+            <h3 className={publicFlow ? "text-[24px] font-black leading-none tracking-[-0.035em] text-white sm:text-[27px]" : "text-[23px] font-black tracking-[-0.03em]"}>
               {step === 0
                 ? "Elige el tamaño"
                 : step === 1
@@ -583,7 +594,7 @@ export default function CustomPizzaConfigurator({
                         : "Ingredientes de la segunda mitad"
                       : "Elige los ingredientes"}
             </h3>
-            <p className={"mt-1.5 text-[11px] " + muted}>
+            <p className={publicFlow ? "mt-2 alento-ui-body text-white/70" : "mt-1.5 text-[11px] " + muted}>
               {step >= 3
                 ? "El valor mostrado es el precio real de cada ingrediente. Puedes elegir los que quieras."
                 : step === 2
@@ -599,10 +610,11 @@ export default function CustomPizzaConfigurator({
                   <button
                     type="button"
                     key={size.id}
+                    aria-pressed={draft.sizeId === size.id}
                     onClick={() => setSize(size.id)}
                     className={
-                      "rounded-[15px] border p-3 text-left transition " +
-                      (draft.sizeId === size.id
+                      (publicFlow ? "min-h-12 rounded-xl border p-3 text-left alento-ui-control transition " : "rounded-[15px] border p-3 text-left transition ") +
+                      (publicFlow ? pizzaModeChoiceClass(draft.sizeId === size.id, true) : draft.sizeId === size.id
                         ? "border-[var(--brand-red)] bg-red-500/15 text-white shadow-[0_0_0_1px_rgba(239,68,68,.12)]"
                         : card)
                     }
@@ -632,13 +644,14 @@ export default function CustomPizzaConfigurator({
                     <button
                       type="button"
                       key={crust.id}
+                      aria-pressed={selected}
                       disabled={unavailable}
                       onClick={() =>
                         setDraft({ ...draft, crustId: crust.id })
                       }
                       className={
                         "rounded-[15px] border p-3 text-left transition " +
-                        (selected
+                        (publicFlow && !unavailable ? pizzaModeChoiceClass(selected, true) : selected
                           ? "border-[var(--brand-red)] bg-red-500/15 text-white shadow-[0_0_0_1px_rgba(239,68,68,.12)]"
                           : unavailable
                             ? isDark
@@ -662,7 +675,7 @@ export default function CustomPizzaConfigurator({
             )}
 
             {step === 2 && (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className={publicFlow ? "space-y-3" : undefined}><div className={publicFlow ? "grid grid-cols-2 gap-2" : "grid gap-3 sm:grid-cols-2"}>
                 {([
                   [
                     "WHOLE",
@@ -687,12 +700,12 @@ export default function CustomPizzaConfigurator({
                           setError("");
                         }}
                         className={
-                          "rounded-[18px] border p-4 text-left transition " +
+                          (publicFlow ? "min-h-12 rounded-xl border p-2 text-center alento-ui-control " : "rounded-[18px] border p-4 text-left transition ") +
                           pizzaModeChoiceClass(selected, isDark)
                         }
                       >
-                        <div className="flex items-center justify-between gap-3">
-                          <b className="text-[16px]">{title}</b>
+                        <div className={publicFlow ? "flex items-center justify-center gap-1" : "flex items-center justify-between gap-3"}>
+                          <b className={publicFlow ? "alento-ui-control" : "text-[16px]"}>{publicFlow && mode === "WHOLE" ? "Completa" : title}</b>
                           <span
                             className={
                               "flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-black " +
@@ -706,21 +719,27 @@ export default function CustomPizzaConfigurator({
                             {selected ? "✓" : ""}
                           </span>
                         </div>
-                        <p className={"mt-2 alento-ui-body leading-5 " + (selected ? "text-white/80" : muted)}>
-                          {description}
-                        </p>
+                        {!publicFlow && <p className={"mt-2 alento-ui-body leading-5 " + (selected ? "text-white/80" : muted)}>{description}</p>}
                       </button>
                     );
                   },
                 )}
-              </div>
+              </div>{publicFlow && draft.mode === "HALF_HALF" && <PizzaHalfIndicator theme={theme}/>} {publicFlow && draft.mode && <p className="alento-ui-body text-white/80">{draft.mode === "WHOLE" ? "Los ingredientes que elijas van en toda la pizza." : "Elige los ingredientes de cada mitad en pasos separados."}</p>}</div>
             )}
 
             {step >= 3 && (
               <div className="space-y-3">
                 {draft.mode === "HALF_HALF" && <PizzaHalfIndicator theme={theme} activeHalf={sideBySide ? undefined : step === 3 ? 1 : 2} firstSelection={draft.firstHalfIngredientIds.map(id => catalog.modifiers.find(item => item.id === id)?.name).filter(Boolean).join(" + ") || "Sin ingredientes"}/>}
                 {ingredientFilters()}
-                {sideBySide ? (
+                {publicFlow ? (() => {
+                  const target = draft.mode === "WHOLE" ? "wholeIngredientIds" : step === 3 ? "firstHalfIngredientIds" : "secondHalfIngredientIds";
+                  const half = draft.mode === "WHOLE" ? undefined : step === 3 ? 1 : 2;
+                  const count = draft[target].length;
+                  return <section className={`min-w-0 rounded-xl border p-3 ${pizzaIngredientPanelClass(half, true)}`}>
+                    <div className="mb-3 flex items-center justify-between gap-2 alento-ui-status"><span>{half === undefined ? "Pizza completa" : `Mitad ${half}`}</span><span>{count} ingrediente{count === 1 ? "" : "s"}</span></div>
+                    {ingredientGrid(target)}
+                  </section>;
+                })() : sideBySide ? (
                   <div className="grid gap-3 md:grid-cols-2">
                     {([1, 2] as const).map(half => {
                       const target = half === 1 ? "firstHalfIngredientIds" : "secondHalfIngredientIds";
@@ -746,7 +765,7 @@ export default function CustomPizzaConfigurator({
           >
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <span className={"block text-[9px] font-bold uppercase " + muted}>
+                <span className={publicFlow ? "block alento-ui-label uppercase text-white/60" : "block text-[9px] font-bold uppercase " + muted}>
                   Tamaño
                 </span>
                 <b className="mt-1 block text-[11px]">
@@ -801,15 +820,15 @@ export default function CustomPizzaConfigurator({
 
         <footer
           className={
-            "shrink-0 border-t px-5 py-4 sm:px-6 " +
+            publicFlow ? publicPurchaseFooterClass : "shrink-0 border-t px-5 py-4 sm:px-6 " +
             (isDark
               ? "border-white/10 bg-black/30"
               : "border-neutral-200 bg-white")
           }
         >
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <span className={"block text-[9px] font-bold uppercase " + muted}>
+          <div className={publicFlow ? "flex flex-wrap items-end justify-between gap-2 sm:flex-nowrap" : "flex items-end justify-between gap-3"}>
+            <div className={publicFlow ? "min-w-[120px] flex-1" : undefined}>
+              <span className={publicFlow ? "block alento-ui-label uppercase text-white/60" : "block text-[9px] font-bold uppercase " + muted}>
                 {showCustomerPrice
                   ? "Precio de tu pizza"
                   : "Tu precio se calcula al armarla"}
@@ -818,7 +837,7 @@ export default function CustomPizzaConfigurator({
                 className={
                   "mt-1 block font-black tracking-[-0.03em] " +
                   (showCustomerPrice
-                    ? "text-[24px] text-[var(--brand-red)]"
+                    ? publicFlow ? "text-[23px] text-[#ff3439] sm:text-[25px]" : "text-[24px] text-[var(--brand-red)]"
                     : "max-w-[190px] text-[12px] leading-4 " + muted)
                 }
               >
@@ -829,19 +848,20 @@ export default function CustomPizzaConfigurator({
                   : "Elige tus ingredientes y verás el total aquí."}
               </b>
             </div>
-            <div className="flex items-center gap-2">
+            <div className={publicFlow ? "flex shrink-0 items-center gap-2" : "flex items-center gap-2"}>
               {step > 0 && (
                 <button
                   type="button"
                   onClick={() => goToStep(step - 1)}
-                  className={
+                  aria-label="Regresar"
+                  className={publicFlow ? publicPurchaseBackClass :
                     "h-11 rounded-xl border px-4 text-[11px] font-bold " +
                     (isDark
                       ? "border-white/10 bg-white/[0.04] text-white/65"
                       : "border-neutral-200 bg-white text-neutral-600")
                   }
                 >
-                  ← Atrás
+                  ← {publicFlow ? <span className="hidden sm:inline">Regresar</span> : "Atrás"}
                 </button>
               )}
               {finalStep ? (
@@ -849,7 +869,7 @@ export default function CustomPizzaConfigurator({
                   type="button"
                   disabled={!ready}
                   onClick={confirm}
-                  className="h-11 rounded-xl bg-[var(--brand-red)] px-5 text-[11px] font-black text-white disabled:cursor-not-allowed disabled:opacity-35"
+                  className={publicFlow ? publicPurchaseConfirmClass : "h-11 rounded-xl bg-[var(--brand-red)] px-5 text-[11px] font-black text-white disabled:cursor-not-allowed disabled:opacity-35"}
                 >
                   {actionLabel}
                 </button>
@@ -857,9 +877,9 @@ export default function CustomPizzaConfigurator({
                 <button
                   type="button"
                   onClick={next}
-                  className="h-11 rounded-xl bg-[var(--brand-red)] px-5 text-[11px] font-black text-white"
+                  className={publicFlow ? publicPurchasePrimaryClass : "h-11 rounded-xl bg-[var(--brand-red)] px-5 text-[11px] font-black text-white"}
                 >
-                  Siguiente →
+                  {publicFlow && draft.mode === "HALF_HALF" && step === 3 ? "Siguiente mitad →" : "Siguiente →"}
                 </button>
               )}
             </div>

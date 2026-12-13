@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass } from "./pizzaHalfPresentation";
+import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, pizzaIngredientPanelClass, pizzaIngredientChoiceClass } from "./pizzaHalfPresentation";
 import { buildCustomPizzaConfiguration, type CustomPizzaDraftChoice } from "./customPizzaConfiguration";
 
 describe("presentación de mitades", () => {
@@ -26,4 +26,16 @@ describe("presentación de mitades", () => {
     expect(result.configuration.secondHalfIngredients.map(item=>item.productId)).toEqual([3]);
     expect(result.configuration.wholeIngredients).toEqual([]);
   });
+});
+
+it("comparte tarjetas y paneles de ingredientes sin imponer límites de selección",()=>{
+ for(const half of [undefined,1,2] as const){
+  expect(pizzaIngredientChoiceClass(half,false,true)).toContain("bg-white/5");
+  expect(pizzaIngredientChoiceClass(half,true,true)).toContain("text-white");
+ }
+ expect(pizzaIngredientChoiceClass(1,true,true)).toContain("bg-red-700");
+ expect(pizzaIngredientChoiceClass(2,true,true)).toContain("bg-sky-700");
+ expect(pizzaIngredientPanelClass(undefined,true)).toContain("emerald");
+ expect(pizzaIngredientPanelClass(1,true)).toContain("red");
+ expect(pizzaIngredientPanelClass(2,true)).toContain("sky");
 });

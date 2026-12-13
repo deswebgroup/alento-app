@@ -15,6 +15,8 @@ import {
   isTwoFlavorPizzaProduct,
   pizzaCrustPrice,
 } from "@/lib/pizzaConfiguration";
+import PublicPurchaseHeader from "@/components/PublicPurchaseHeader";
+import { publicPurchasePrimaryClass, publicPurchaseConfirmClass, publicPurchaseBackClass, publicPurchaseFooterClass } from "@/lib/pizzaHalfPresentation";
 import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
 import ComboIngredientPicker from "@/components/ComboIngredientPicker";
 import type { PublicCartItem } from "@/lib/publicCart";
@@ -148,38 +150,6 @@ function isTwoFlavorPizza(product: Product) {
 
 function crustPriceForSize(crust: Crust, sizeId: number | null) {
   return pizzaCrustPrice(crust, sizeId);
-}
-
-function Progress({
-  current,
-  total,
-  title,
-}: {
-  current: number;
-  total: number;
-  title: string;
-}) {
-  const safeTotal = Math.max(1, total);
-  const percent = Math.min(100, Math.max(0, ((current + 1) / safeTotal) * 100));
-
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="truncate text-[10px] font-semibold text-white/48">
-          Paso {Math.min(current + 1, safeTotal)} de {safeTotal} · {title}
-        </span>
-        <span className="shrink-0 text-[10px] font-black text-[#ff454b]">
-          {Math.round(percent)}%
-        </span>
-      </div>
-      <div className="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.10]">
-        <div
-          className="h-full rounded-full bg-[linear-gradient(90deg,#e21a22,#ff3941)] transition-all duration-300"
-          style={{ width: String(percent) + "%" }}
-        />
-      </div>
-    </div>
-  );
 }
 
 function ChoiceButton({
@@ -1298,31 +1268,7 @@ export default function PublicProductConfigurator({
       }}
     >
       <div className="flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-[30px] border border-white/[0.12] bg-[radial-gradient(circle_at_82%_0%,rgba(226,26,34,.12),transparent_24%),linear-gradient(180deg,#111214_0%,#0d0e10_100%)] font-sans text-white shadow-[0_30px_90px_rgba(0,0,0,.58)] md:max-w-[760px] md:rounded-[30px]">
-        <header className="shrink-0 border-b border-white/[0.08] px-5 pb-4 pt-5 sm:px-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#ff454b]">
-                Compra asistida
-              </p>
-              <h2 className="mt-1.5 truncate text-[23px] font-black tracking-[-0.035em] text-white sm:text-[26px]">
-                {product.name}
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/[0.12] bg-white/[0.055] text-[18px] text-white/65 transition hover:bg-white/[0.09] hover:text-white"
-              aria-label="Cerrar"
-            >
-              ×
-            </button>
-          </div>
-
-          <div className="mt-4">
-            <Progress current={step} total={totalSteps} title={currentTitle} />
-          </div>
-        </header>
+        <PublicPurchaseHeader name={product.name} current={step} total={totalSteps} title={currentTitle} onClose={onClose}/>
 
         <div
           ref={contentRef}
@@ -1379,7 +1325,7 @@ export default function PublicProductConfigurator({
           )}
         </div>
 
-        <footer className="shrink-0 border-t border-white/[0.08] bg-[#090a0b]/96 px-5 py-4 backdrop-blur-xl sm:px-6">
+        <footer className={publicPurchaseFooterClass}>
           <div className="flex items-end justify-between gap-2 sm:gap-4">
             <div className="min-w-0">
               <span className="block text-[8px] font-black uppercase tracking-[0.15em] text-white/28">
@@ -1408,7 +1354,7 @@ export default function PublicProductConfigurator({
                 <button
                   type="button"
                   onClick={back}
-                  className="h-11 min-w-11 rounded-full border border-white/[0.13] bg-white/[0.035] px-3 text-[10px] font-bold text-white/62 transition hover:bg-white/[0.07] hover:text-white sm:px-4"
+                  aria-label="Regresar" className={publicPurchaseBackClass}
                 >
                   ← <span className="hidden sm:inline">Regresar</span>
                 </button>
@@ -1419,7 +1365,7 @@ export default function PublicProductConfigurator({
                   type="button"
                   disabled={!finalReady}
                   onClick={isCombo ? addComboToCart : addPizzaToCart}
-                  className="h-11 rounded-full bg-[linear-gradient(135deg,#e21a22,#ff2933)] px-5 text-[10px] font-black uppercase tracking-[0.04em] text-white shadow-[0_10px_24px_rgba(226,26,34,.22)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none"
+                  className={publicPurchaseConfirmClass}
                 >
                   {finalReady ? "Agregar al carrito" : "Completa lo que falta"}
                 </button>
@@ -1428,7 +1374,7 @@ export default function PublicProductConfigurator({
                   type="button"
                   onClick={isCombo ? nextCombo : nextPizza}
                   disabled={!ingredientStepReady}
-                  className="h-11 rounded-full bg-[linear-gradient(135deg,#e21a22,#ff2933)] px-3 sm:px-5 text-[10px] font-black uppercase tracking-[0.04em] text-white shadow-[0_10px_24px_rgba(226,26,34,.20)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={publicPurchasePrimaryClass}
                 >
                   {nextHalf ? "Siguiente mitad →" : "Siguiente →"}
                 </button>

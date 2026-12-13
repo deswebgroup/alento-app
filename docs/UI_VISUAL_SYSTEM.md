@@ -356,3 +356,7 @@ Una lista de ingredientes por paso, indicador visual de mitad activa, resumen de
 ### Indicador de pizza dividida y paneles de mitades
 
 PizzaHalfIndicator y PizzaHalfGlyph son la referencia visual compartida: mitad 1 roja, mitad 2 azul, inactiva gris; POS muestra las dos activas y web una activa por paso. pizzaHalfPresentation comparte tonos y clases del selector. POS Arma Tu Pizza usa dos paneles hermanos con contadores, filtro común y tarjetas compactas; en móvil los paneles se apilan. Cocina usa el glifo compacto en etiqueta de modalidad, sin modificar colores de familias.
+
+### Patrón de compra asistida pública
+
+Referencia visual para futuras configuraciones públicas: PublicPurchaseHeader, clases de CTA y pie compartidas, pizzaIngredientPanelClass y pizzaIngredientChoiceClass en pizzaHalfPresentation.ts. Se reutiliza en combos y Arma Tu Pizza sin compartir reglas comerciales distintas; el gráfico de mitad activa sigue en PizzaHalfIndicator. Aplicar gradualmente en nuevos cambios aprobados, no rediseñar globalmente sin alcance específico.

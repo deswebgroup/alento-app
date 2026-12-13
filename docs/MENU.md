@@ -693,3 +693,7 @@ En web, seleccionar mitad y mitad agrega un paso independiente para la segunda m
 ### Presentación unificada de pizzas por mitades
 
 Arma Tu Pizza en POS muestra ambas mitades en el último paso, dos columnas responsive con búsqueda y filtro compartidos, selecciones independientes y precio vigente. En web, Arma Tu Pizza y Pizza de 2 sabores conservan pasos separados con indicador gráfico de mitad activa y resumen de primera mitad. Los combos reutilizan el mismo indicador. Sin cambios comerciales. Ver HANDOFF.md.
+
+### Compra asistida pública de Arma Tu Pizza
+
+Adopta encabezado, progreso, tarjetas, colores de ingredientes y acciones del configurador público de combos; mantiene pasos, filtro/búsqueda y precios por ingrediente. Completa usa un panel verde; mitades usan rojo y azul en pasos separados. POS conserva el layout de dos columnas. Ver HANDOFF.md.
