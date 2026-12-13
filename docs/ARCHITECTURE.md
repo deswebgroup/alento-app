@@ -535,3 +535,8 @@ KitchenOrderAlerts mantiene Web Push y sonido local; Push solo refresca /cocina,
 ### Preferencias de voz operativa (2026-12-13)
 
 kitchenSpeech construye mensaje con campos opcionales sobre snapshots preparables, kitchenAudio normaliza voz/tono/velocidad/timbre y conserva cola. KitchenOrderAlerts guarda ID de trabajador y preferencias en localStorage, consulta GET /api/cocina/staff (ADMIN/KITCHEN, proyección id/name y activos rol KITCHEN, no-store). No se cambian endpoints administrativos. Selección por dispositivo, no relación persistida ni acceso a nómina. No TTS externo, no cambios comerciales. Pagos fuera de alcance.
+
+
+### Avisos de pagos — investigación 2026-12-13
+
+Propuesta no implementada: ver PAYMENT_ALERTS_PROPOSAL.md. Captura n8n y aviso de voz separado de pagos financieros, sin escribir pedidos, Caja ni saldos. Pendiente validar muestras reales y aprobar diseño. No se modifica este módulo ni infraestructura en el corte.

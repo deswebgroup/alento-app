@@ -583,3 +583,8 @@ Por aprobación del usuario se retira la tarjeta Inventario adquirido y su modal
 
 ### Descuentos de nómina sin restricción mensual (2026-12-07)
 Caja > Salidas > Pagar turnos pendientes muestra préstamos con saldo del trabajador desde su selección, sin exigir coincidencia entre payrollMonth y meses de turnos. La API GET excluye pagados; POST valida pertenencia, saldo vigente, importe positivo y límite del bruto, sin filtro mensual. El mes original permanece en los registros y comprobantes. Se conserva selección manual, abonos parciales, salida neta, transacción, auditoría, bloqueo de Caja y reversión existente. Sin migraciones ni mutación de datos históricos. Pruebas de política añadidas; CI y validación funcional en producción pendientes. Conciliación histórica de especialidades sigue fuera de alcance.
+
+
+### Avisos de pagos — investigación 2026-12-13
+
+Propuesta no implementada: ver PAYMENT_ALERTS_PROPOSAL.md. Captura n8n y aviso de voz separado de pagos financieros, sin escribir pedidos, Caja ni saldos. Pendiente validar muestras reales y aprobar diseño. No se modifica este módulo ni infraestructura en el corte.

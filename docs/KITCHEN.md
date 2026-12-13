@@ -487,3 +487,6 @@ La campana abre configuración por dispositivo. Modo tradicional (predeterminado
 ## Personalización de anuncios — 2026-12-13
 
 Además de tradicional/resumido/detallado, modo personalizado con número, cantidades, tamaño, borde, sabores, ingredientes, acompañantes y notas. Selección manual de trabajador activo con rol KITCHEN desde directorio mínimo; opcional anunciar primer nombre en cualquier modo de voz. Se conserva solo ID local, se refresca directorio y se omite nombre si falla o no está disponible. Revisar asignación al cambiar turno; no modifica WorkShift ni asigna pedidos. Voz local española seleccionable, velocidad/tono, volumen hasta 100%, timbre normal/reforzado o solo voz; fallback tradicional vigente. Timbre reforzado duplica ganancia nominal (0,24 → 0,48), no volumen percibido ni ganancia de voz. Probar anuncio y vista previa comparten generador. Conserva ajustes anteriores, cola y detector de ingresos. Ver HANDOFF para CI y validación real.
+
+
+Resultado posterior: CI #493 aprobado para db56ed8, suite completa en Actions. Validación acústica integral y SHA de EasyPanel pendientes de evidencia. Próxima reutilización del motor de audio en pagos según propuesta separada, sin modificar Cocina todavía.

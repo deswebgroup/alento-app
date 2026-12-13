@@ -299,4 +299,4 @@ Sistema integral de compra guiada, configuración POS fija y carrito compartido 
 Aprobada e implementada primera etapa de voz en Cocina; pendiente CI y prueba real. Avisos de pagos Nequi/Notipay quedan para investigación y diseño separados; no se modifican pagos ni n8n en esta etapa.
 
 
-Actualización voz operativa 2026-12-13: primera etapa CI #492 aprobado y funcionamiento reportado por responsable; ampliación de personalización aprobada, pendiente CI nuevo y prueba real. Avisos de pagos siguen separados.
+Actualización voz operativa 2026-12-13: primera etapa CI #492 aprobado y funcionamiento reportado por responsable; ampliación de personalización CI #493 aprobado; pendiente validación real completa. Avisos de pagos: investigación y propuesta en PAYMENT_ALERTS_PROPOSAL.md; no implementados.

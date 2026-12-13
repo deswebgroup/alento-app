@@ -1,6 +1,6 @@
 # Alentó App
 
-> **Continuidad vigente (2026-12-13):** repositorio oficial `deswebgroup/alento-app` (main). Último código funcional verificado d2c5008, [Quality CI #490 aprobado](https://github.com/deswebgroup/alento-app/actions/runs/49167303509). Consultar [CURRENT_STATE](docs/CURRENT_STATE.md) y [HANDOFF](docs/HANDOFF.md) para SHA productivo, pendientes y resultados. Configuración y carrito compartidos entre cliente oscuro y POS claro; ver [UI_VISUAL_SYSTEM](docs/UI_VISUAL_SYSTEM.md), [MENU](docs/MENU.md) y [POS](docs/POS.md). No se confirma la revisión exacta de producción en este corte; registros anteriores históricos.
+> **Continuidad vigente (2026-12-13):** repositorio oficial `deswebgroup/alento-app` (main). Último código funcional verificado db56ed8, [Quality CI #493 aprobado](https://github.com/deswebgroup/alento-app/actions/runs/49175819690). Consultar [CURRENT_STATE](docs/CURRENT_STATE.md) y [HANDOFF](docs/HANDOFF.md) para SHA productivo, pendientes y resultados. Configuración y carrito compartidos entre cliente oscuro y POS claro; ver [UI_VISUAL_SYSTEM](docs/UI_VISUAL_SYSTEM.md), [MENU](docs/MENU.md) y [POS](docs/POS.md). No se confirma la revisión exacta de producción en este corte; registros anteriores históricos.
 
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
@@ -443,3 +443,6 @@ La operación genérica no debe depender de integraciones externas de n8n ni de 
 Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Notifier legacy se conserva hasta retiro posterior autorizado. CI de la revisión pendiente; no desplegado.
 
 **Actualización PR #23 (2026-12-08):** Alentó App programa y ejecuta internamente las reseñas de primera compra a los 60 minutos del cierre; n8n únicamente recibe el webhook. Ver contrato vigente en docs/HANDOFF.md y docs/DEPLOYMENT.md. No se requiere disparador periódico externo. CI de revisión pendiente, no desplegado.
+
+
+Propuesta de avisos de pagos (no implementada): [PAYMENT_ALERTS_PROPOSAL](docs/PAYMENT_ALERTS_PROPOSAL.md). Cocina: [KITCHEN](docs/KITCHEN.md).

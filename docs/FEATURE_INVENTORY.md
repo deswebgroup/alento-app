@@ -343,4 +343,4 @@ Campana con modo tradicional, voz resumida/detallada, volumen y prueba ficticia.
 
 ### Cocina — personalización de voz (2026-12-13)
 
-Modo personalizado, trabajador de mesa fría opcional, número y campos independientes, voz local seleccionable, velocidad/tono, timbre reforzado y vista previa/prueba ficticia. Asignación por dispositivo, directorio mínimo protegido. Base CI #492 verde; CI de ampliación y validación acústica pendientes. Ver KITCHEN.md.
+Modo personalizado, trabajador de mesa fría opcional, número y campos independientes, voz local seleccionable, velocidad/tono, timbre reforzado y vista previa/prueba ficticia. Asignación por dispositivo, directorio mínimo protegido. CI #492 y #493 aprobados; validación acústica integral y SHA productivo pendientes. Ver KITCHEN.md.
