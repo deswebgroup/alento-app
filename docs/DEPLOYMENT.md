@@ -2,7 +2,7 @@
 
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
-Este proyecto se despliega en EasyPanel desde la rama `main` del repositorio `alentopizza/alento-app`.
+Este proyecto se despliega en EasyPanel desde la rama `main` del repositorio `deswebgroup/alento-app`.
 
 ## Servicio
 
@@ -481,3 +481,8 @@ No hay nuevas variables ni migraciones. Conserva CHATWOOT_DASHBOARD_KEY y URL pr
 ### Combos de ingredientes — migración 20261212000000_combo_ingredients
 
 Sin variables nuevas. Arranque existente `prisma migrate deploy && next start -p 3000`. Revisar backup PostgreSQL reciente y recuperable, Quality CI del commit exacto (incluye migraciones en DB efímera), desplegar manualmente solo alento-app, verificar migración y logs de arranque; no tocar DB/n8n directamente. No desplegar con CI fallido. Reversión antes de comercializar: código anterior conserva columnas aditivas. Después de vender combos nuevos, preservar lectores de ingredientes y coordinar desactivación/rollback compatible; no eliminar columnas ni datos. Ver HANDOFF.md.
+
+
+### Corte de despliegue 2026-12-13 — compra y POS
+
+Último código funcional verificado d2c5008 (Quality CI #490 aprobado). Consolidación documental posterior sin nuevas migraciones, variables ni infraestructura. Verificar SHA exacto y CI de main antes de desplegar manualmente alento-app; si se parte de versión anterior a migración de combos, verificar backup y aplicación de 20261212000000_combo_ingredients mediante arranque vigente. No se confirma SHA desplegado en EasyPanel; consultar CURRENT_STATE.md y HANDOFF.md para checklist, riesgos y reversión. No reinstalar notifier retirado ni alterar n8n/DB por ajustes visuales.

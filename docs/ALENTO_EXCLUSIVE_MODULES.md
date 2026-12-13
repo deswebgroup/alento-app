@@ -2,7 +2,7 @@
 
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
-Última actualización: 2026-09-23.
+Última revisión de continuidad de integraciones: 2026-12-13.
 
 Este documento define qué partes del repositorio pertenecen a la operación particular de **Alentó Pizza** y no forman parte del núcleo genérico/reutilizable de una futura distribución comercial del proyecto para otras pizzerías.
 
@@ -92,7 +92,7 @@ Antes de preparar una versión reutilizable, fork, paquete comercial o instalaci
 4. revisar que no queden fórmulas, imágenes, nombres de plantilla, dominios, secretos o configuraciones exclusivas de Alentó;
 5. verificar que POS → Pedidos → Cocina → Pago/Caja → Reparto funcione sin estas extensiones.
 
-## Continuidad de integraciones — 2026-11-29
+## Continuidad de integraciones — 2026-11-29 (histórico, sustituido por corte n8n del 2026-12-08)
 
 Se trasladaron app, DB y notifier; Chatwoot, Meta/WhatsApp y Make conservaron su infraestructura/configuración. La app usa `NOTIFIER_WEBHOOK_URL=http://app_alento_alento-notifier:3000/events` con secreto compartido. El dominio público del notifier no es requisito de ese flujo; no retirarlo sin inventario de consumidores. WhatsApp real confirmado por responsable. OTP y sincronización Make pendientes de prueba específica. No duplicar schedulers ni cambiar tokens válidos por rutina. Ver `services/notifier/README.md`.
 
@@ -106,7 +106,7 @@ La fórmula y tamaños existentes se centralizan en src/lib/doughRecipe.ts; ADN 
 La pantalla de Preparación distingue planificación y producción real. Se puede guardar, editar y eliminar un borrador sin lote; registrar el lote bloquea su preparación permanentemente, incluso después de una reversión. La eliminación de borrador no contabiliza mermas físicas. Fórmula fija y componentes compartidos; ver docs/INVENTORY.md.
 
 ### Automatizaciones WhatsApp — contrato n8n (2026-12-08)
-Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Notifier legacy se conserva hasta retiro posterior autorizado. CI de la revisión pendiente; no desplegado.
+Ver docs/HANDOFF.md y docs/DEPLOYMENT.md (PR #23) como referencia vigente de los siete eventos, configuración, pruebas y corte. No hay integración directa Chatwoot ni dependencia de plantillas/versiones Meta o de consentimiento comercial interno en el despachador de eventos. La reseña conserva 60 minutos tras el cierre de la primera compra. Push PWA, OTP y campañas en borrador son independientes. Registro histórico previo a la retirada confirmada del notifier el 2026-12-08; prevalece la nota de vigencia inicial. Ver HANDOFF.md para estado de validación.
 
 **Actualización PR #23 (2026-12-08):** Alentó App programa y ejecuta internamente las reseñas de primera compra a los 60 minutos del cierre; n8n únicamente recibe el webhook. Ver contrato vigente en docs/HANDOFF.md y docs/DEPLOYMENT.md. No se requiere disparador periódico externo. CI de revisión pendiente, no desplegado.
 

@@ -1,6 +1,47 @@
 # Handoff y continuidad del proyecto
 
-Producción desde 2026-11-29: nueva VPS, mismo repositorio oficial `alentopizza/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18, app y notifier en red privada. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
+## Corte vigente — 2026-12-13, 16:50 (America/Bogota)
+
+Repositorio oficial: https://github.com/deswebgroup/alento-app, rama main. Último SHA funcional verificado: [d2c5008](https://github.com/deswebgroup/alento-app/commit/d2c500814515d12f173e094dd0bd1d5b9c5b621a), [Quality CI #490](https://github.com/deswebgroup/alento-app/actions/runs/49167303509) aprobado. Instalación, Prisma, migraciones en DB efímera, consistencia de esquema, ESLint, TypeScript, tests y build exitosos. Incidente #483 corregido por #484; #484–#490 verdes. La consolidación documental posterior no modifica código funcional: comprobar SHA y CI propios en GitHub. Los registros históricos de CI pendiente quedan actualizados por la tabla de HANDOFF.md.
+
+**Producción:** EasyPanel app_alento/alento-app, despliegue manual. Capturas del responsable muestran compra guiada, POS de orden fijo, carrito compartido y edición de Arma tu pizza, pero no identifican el SHA instalado. No se confirma despliegue de d2c5008 ni validación integral posterior de la densidad compacta. EasyPanel no modificado en esta actualización. PR #22 de automatizaciones WhatsApp n8n permanece abierto; no cerrar ni fusionar sin autorización.
+
+**Estado del código vigente:**
+- /menu: compra guiada oscura, pasos adaptados al catálogo, mitades separadas cuando corresponde, omisión de opciones fijas, imágenes cuadradas, desplegables rojos y resumen; productos simples de alta directa.
+- /interno: StructuredPosPageV2, tema claro, pantalla fija en orden tamaño → borde cuando aplica → forma/ingredientes/sabores y grupos → notas admitidas. Sin flechas ni gráfico explicativo de pizza; dos mitades rojo/azul simultáneas cuando cabe, filtros y contadores, pie fijo con precio y confirmación por builders. Toda opción de grupo con foto se muestra cuadrada, incluso si es única.
+- /cart e /interno: PublicCartLine compartido, PosCartLine adaptador claro y presentPublicCartConfiguration como presentador común. Conteos por selección, no por cobro; no inferir cantidades de especialidades. POS compacto: miniatura 48 px, contador 26 px, margen 8 px, Editar independiente a la derecha, control 32 px de alto con puntero fino y 48 px táctil por defecto. Edición PIZZA_CUSTOM habilitada; cantidades/decremento vigentes. Cliente oscuro conserva densidad.
+- Pedidos: edición de Arma tu pizza, comprobantes HTML térmico/PNG estructurados de combos de ingredientes. El rediseño de /interno no cambia el layout del editor de Pedidos. Conservar snapshots históricos y presentación Cocina.
+- Reutilizar PublicPurchaseControls, PublicPurchaseHeader, ComboIngredientPicker, CustomPizzaConfigurator, PublicCartLine y orderPresentation.ts. Builders, estimadores y normalizador server-side son autoridad comercial. Ajustes visuales no cambian cobro, inventario ni persistencia.
+
+**Siguiente acción:** verificar SHA en EasyPanel, backup recuperable y migraciones ya aplicadas, incluida 20261212000000_combo_ingredients si se parte de una versión anterior. Arranque vigente: prisma migrate deploy && next start -p 3000. Si falta desplegar, verificar CI del SHA exacto y desplegar manualmente solo alento-app. Sin migración nueva en esta consolidación. Validar sin crear venta real: cliente móvil/escritorio, POS todos los tipos, tamaño/borde, mitades/límites, fotos únicas, edición/cantidades/precio, recuperación de borrador, panel angosto y táctil; reimpresión existente HTML/PNG, regresión Pedidos/Cocina. Registrar SHA y evidencia. Revertir commit visual si falla, no restaurar DB por rutina. Pendientes previos de backups/restore, integraciones, inventario y Club no se cierran por este corte.
+
+### CI verificado — resultados posteriores a registros de implementación
+
+| Quality CI | Commit | Cambio | Resultado |
+| --- | --- | --- | --- |
+| [#476](https://github.com/deswebgroup/alento-app/actions/runs/49041762633) | 6624241 | Precios y opciones de combos | Aprobado |
+| [#477](https://github.com/deswebgroup/alento-app/actions/runs/49042434780) | 9b22705 | Paso por mitad | Aprobado |
+| [#478](https://github.com/deswebgroup/alento-app/actions/runs/49044094664) | 799004a | Mitades POS/web/Cocina | Aprobado |
+| [#479](https://github.com/deswebgroup/alento-app/actions/runs/49048303248) | 765080c | Arma tu pizza pública | Aprobado |
+| [#480](https://github.com/deswebgroup/alento-app/actions/runs/49049181701) | c42cfe5 | Edición Pedidos | Aprobado |
+| [#481](https://github.com/deswebgroup/alento-app/actions/runs/49056536486) | 68f3e3a | Comprobantes | Aprobado |
+| [#482](https://github.com/deswebgroup/alento-app/actions/runs/49154954856) | 36b2f9a | Compra guiada | Aprobado |
+| [#483](https://github.com/deswebgroup/alento-app/actions/runs/49156372653) | 5019609 | Fallo ESLint, resuelto por #484 | Fallido (corregido en #484) |
+| [#484](https://github.com/deswebgroup/alento-app/actions/runs/49157199729) | ea4b381 | Corrección children | Aprobado |
+| [#485](https://github.com/deswebgroup/alento-app/actions/runs/49158763847) | 3d46e79 | Carrito público | Aprobado |
+| [#486](https://github.com/deswebgroup/alento-app/actions/runs/49159407730) | c79f5c0 | Contadores | Aprobado |
+| [#487](https://github.com/deswebgroup/alento-app/actions/runs/49161859221) | 9cb4567 | Configuración POS | Aprobado |
+| [#488](https://github.com/deswebgroup/alento-app/actions/runs/49163385081) | b46e937 | Orden fijo POS | Aprobado |
+| [#489](https://github.com/deswebgroup/alento-app/actions/runs/49165622917) | bbb5cb2 | Carrito compartido y fotos | Aprobado |
+| [#490](https://github.com/deswebgroup/alento-app/actions/runs/49167303509) | d2c5008 | Densidad compacta | Aprobado |
+
+La suite completa se ejecutó en Actions, no en el entorno local con limitación DNS. No equivale a validación productiva. Los registros anteriores se conservan como historial.
+
+### Ruta de lectura para continuar
+
+AGENTS.md → CURRENT_STATE.md → HANDOFF.md (corte y registros históricos) → FEATURE_INVENTORY.md → ARCHITECTURE.md → documento canónico del módulo (MENU.md, POS.md, UI_VISUAL_SYSTEM.md, POS_CONFIGURATOR_VISUAL.md, ORDERS.md). Consultar DEPLOYMENT.md y BACKUPS_AND_RECOVERY.md antes de desplegar; ROADMAP.md para trabajo futuro. Revalidar main y CI antes de editar. Propuesta visual y aprobación previa para cambios nuevos. Consolidación documental solicitada por el responsable de cambios ya aprobados; sin código funcional.
+
+Producción desde 2026-11-29: nueva VPS, repositorio oficial vigente `deswebgroup/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18 y app en red privada; notifier retirado según corte del 2026-12-08. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
 
 Última actualización: **2026-11-29**
 

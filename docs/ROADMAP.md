@@ -282,8 +282,13 @@ Primera etapa: ficha Chatwoot y respuesta estructurada 1.1, pendiente CI/desplie
 
 ### Promociones configurables
 
-Capacidad de combos de dos ingredientes y precio fijo por tamaño implementada en código; pendiente CI, despliegue, configuración y validación del Combo Navideño. No se amplía consumo automático de ingredientes de pizzas personalizadas en esta fase.
+Capacidad de combos de ingredientes y precio fijo por tamaño implementada en código; CI de la serie aprobado hasta #490. Capturas de uso del Combo Navideño; confirmar SHA productivo y validación integral. No se amplía consumo automático de ingredientes de pizzas personalizadas en esta fase.
 
 ### Ampliación de combos por mitades
 
-Cantidad configurable 1–6, completa/mitades y colores de Cocina implementados; pendientes CI, despliegue y validación. No se modifica inventario de ingredientes personalizados.
+Cantidad configurable 1–6, completa/mitades y colores de Cocina implementados; CI de la serie aprobado hasta #490. Pendiente validar revisión exacta en producción. No se modifica inventario de ingredientes personalizados.
+
+
+### Compra y POS — corte 2026-12-13
+
+Sistema integral de compra guiada, configuración POS fija y carrito compartido compacto, contadores, fotos y edición completados en main; Quality CI #490 verde. Confirmar SHA en EasyPanel y validar en producción según CURRENT_STATE.md/HANDOFF.md. No abrir otro rediseño ni cerrar pendientes de integraciones, Club o inventario por este avance.

@@ -1,6 +1,6 @@
 # Sistema visual y tipográfico de Alentó
 
-Última actualización: 2026-12-01.
+Última actualización del sistema de compra y carrito: 2026-12-13.
 
 Este documento es la fuente canónica para tipografía operativa en superficies internas de Alentó App.
 

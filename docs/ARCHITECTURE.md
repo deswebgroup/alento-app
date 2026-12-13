@@ -2,9 +2,9 @@
 
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
-Producción desde 2026-11-29: nueva VPS, mismo repositorio oficial `alentopizza/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18, app y notifier en red privada. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
+Producción desde 2026-11-29: nueva VPS, repositorio oficial vigente `deswebgroup/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18 y app en red privada; notifier retirado según corte del 2026-12-08. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
 
-Flujo vigente en código: navegador HTTPS → Traefik → alento-app HTTP :3000 → PostgreSQL 18 (:5432); eventos WhatsApp: alento-app → n8n HTTPS autenticado → Meta/WhatsApp. reviewScheduler procesa la cola de reseñas en PostgreSQL. EasyPanel respalda PostgreSQL en Google Drive; CI usa PostgreSQL 16 efímero. Retirada física del notifier pendiente.
+Flujo vigente en código: navegador HTTPS → Traefik → alento-app HTTP :3000 → PostgreSQL 18 (:5432); eventos WhatsApp: alento-app → n8n HTTPS autenticado → Meta/WhatsApp. reviewScheduler procesa la cola de reseñas en PostgreSQL. EasyPanel respalda PostgreSQL en Google Drive; CI usa PostgreSQL 16 efímero. Retirada física del notifier confirmada según registro del 2026-12-08; services/notifier no existe en el árbol de main verificado el 2026-12-13.
 
 Este documento describe la arquitectura actual y las decisiones que deben respetarse al continuar el desarrollo.
 
@@ -522,3 +522,6 @@ PublicPurchaseControls y PublicPurchaseHeader proporcionan tema oscuro guiado y 
 ### Carrito integral cliente/POS (2026-12-13)
 
 PublicCartLine admite tema light/dark y callbacks opcionales Editar/Eliminar; PosCartLine se limita a adaptar acciones, imagen, precio de línea y detalle simple. Se reutiliza presentPublicCartConfiguration sin cambios en su salida. StructuredPosPageV2 resuelve imágenes desde catálogo y habilita el manejador existente de edición PIZZA_CUSTOM cuando el producto está disponible. No modifica snapshots ni contratos de persistencia. CSS legacy queda intacto.
+
+
+Corte 2026-12-13: PublicCartLine tiene densidad compacta específica del POS; no modifica tema público ni presentador. Ver UI_VISUAL_SYSTEM.md y CURRENT_STATE.md. CI #490 aprobado; no acredita versión productiva.

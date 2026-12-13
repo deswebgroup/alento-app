@@ -2,7 +2,7 @@
 
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
-Última actualización: **2026-11-29**
+Última actualización de continuidad y compra/POS: **2026-12-13**
 
 Este documento es el índice canónico entre lo que existe en `main` y la documentación funcional del proyecto. Su objetivo es evitar dos fallas:
 
@@ -313,24 +313,24 @@ Se permite añadir y reconfigurar PIZZA_CUSTOM desde Pedidos usando el configura
 
 ### Compra guiada pública — simplificación (2026-12-13)
 
-UI compartida en /menu (pizzas tradicionales, dos sabores, personalizadas y combos). 1 / 3 / 2–3 pasos respectivamente; combos adaptan cantidad de pasos a catálogo, incluidas mitades y múltiples unidades. Nota opcional dentro del último paso cuando ya estaba soportada; opciones fijas preseleccionadas se omiten; productos simples conservan alta directa. Componentes canónicos y nuevas regresiones en MENU.md, UI_VISUAL_SYSTEM.md y AGENTS.md. Pendiente CI exacto y validación productiva tras despliegue manual.
+UI compartida en /menu (pizzas tradicionales, dos sabores, personalizadas y combos). 1 / 3 / 2–3 pasos respectivamente; combos adaptan cantidad de pasos a catálogo, incluidas mitades y múltiples unidades. Nota opcional dentro del último paso cuando ya estaba soportada; opciones fijas preseleccionadas se omiten; productos simples conservan alta directa. Componentes canónicos y nuevas regresiones en MENU.md, UI_VISUAL_SYSTEM.md y AGENTS.md. CI #482 y corrección #484 aprobados; validación productiva integral pendiente.
 
 
 ### Carrito público — organización de productos (2026-12-13)
 
-Tarjetas estructuradas para pizzas tradicionales, dos sabores, Arma Tu Pizza, combos completos, por mitades o con múltiples pizzas; acompañantes, bebidas y grupos en bloques; compatibilidad de detalle histórico y notas. Solo presentación; sin nuevas acciones comerciales. Pendiente validación visual productiva y CI del cambio. Ver MENU.md y HANDOFF.md.
+Tarjetas estructuradas para pizzas tradicionales, dos sabores, Arma Tu Pizza, combos completos, por mitades o con múltiples pizzas; acompañantes, bebidas y grupos en bloques; compatibilidad de detalle histórico y notas. Solo presentación; sin nuevas acciones comerciales. CI #485 aprobado; validación visual productiva integral pendiente. Ver MENU.md y HANDOFF.md.
 
 
 ### Carrito público — cantidades de ingredientes (2026-12-13)
 
-Indicador compacto por pizza completa o mitad de ingredientes personalizables, y extras de pizzas tradicionales; omite especialidades y datos no verificables. No altera cobro ni almacenamiento. Pendiente CI y validación visual productiva. Ver MENU.md.
+Indicador compacto por pizza completa o mitad de ingredientes personalizables, y extras de pizzas tradicionales; omite especialidades y datos no verificables. No altera cobro ni almacenamiento. CI #486 aprobado; validación visual productiva integral pendiente. Ver MENU.md.
 
 
 ### Configuración de productos POS — sistema integral (2026-12-13)
 
-/interno: ventana clara compartida de una pantalla para pizzas tradicionales, dos sabores, Arma tu pizza, combos con especialidades/ingredientes o grupos; mitades simultáneas, secciones fijas ordenadas sin flechas ni gráfico de pizza, conteos y filtros, validación de acción por builder, edición de líneas vigente. Producto simple sigue alta directa. No cambia carrito interno ni edición posterior desde Pedidos. Pendiente CI exacto y validación productiva. Ver POS.md.
+/interno: ventana clara compartida de una pantalla para pizzas tradicionales, dos sabores, Arma tu pizza, combos con especialidades/ingredientes o grupos; mitades simultáneas, secciones fijas ordenadas sin flechas ni gráfico de pizza, conteos y filtros, validación de acción por builder, edición de líneas vigente. Producto simple sigue alta directa. La edición posterior desde Pedidos conserva su layout; el carrito interno se unificó después. CI #487–#488 aprobados; validación productiva integral pendiente. Ver POS.md.
 
 
 ### Carrito integral y fotos de combos POS (2026-12-13)
 
-/interno comparte presentación con /cart: miniatura, detalles completos, mitades, contadores, grupos, notas y precio; edición explícita de configurables disponibles incluida Arma tu pizza. Opciones de combo con fotografía incluso cuando son únicas. Sin cambio de reglas comerciales ni flujo de pago. Pendiente CI y validación real.
+/interno comparte presentación con /cart: miniatura, detalles completos, mitades, contadores, grupos, notas y precio; edición explícita de configurables disponibles incluida Arma tu pizza. Opciones de combo con fotografía incluso cuando son únicas. Sin cambio de reglas comerciales ni flujo de pago. CI #489–#490 aprobados; densidad compacta POS con miniatura 48 px, contador 26 px y margen 8 px. Validación real de la revisión final pendiente.

@@ -1,6 +1,6 @@
 # Pulido visual de configuradores del POS
 
-Última actualización: 2026-09-16.
+Última actualización: 2026-12-13. Las reglas iniciales son referencia legacy; prevalece el estándar integral final.
 
 Este documento registra el criterio visual aplicado a los configuradores de pizza y combo del POS.
 
@@ -44,7 +44,7 @@ Los estilos de este archivo se cargan después de `pos-polish.css` para aislar e
 
 ## Estándar vigente — sistema integral 2026-12-13
 
-La descripción anterior queda como referencia histórica de los modales legacy. /interno ahora usa OperatorPurchaseShell y controles comunes PublicPurchaseControls en tema claro, sin depender de los selectores globales de los antiguos modales z-50/alento-card. Pizzas simples, dos sabores, Arma tu pizza y combos: una pantalla desplazable, secciones fijas sin flechas en orden tamaño, borde si aplica, forma/ingredientes/sabores y demás opciones, notas existentes al final, mitades paralelas en escritorio/apiladas en móvil, conteos, buscador/filtros de ingredientes, imágenes cuadradas de opciones de combo cuando hay elección. Conserva precio fijo al pie, ahorro existente, alta o Guardar cambios. No obliga al operador a navegar por pasos ni agrega opciones no admitidas. Ver UI_VISUAL_SYSTEM.md y POS.md para reglas vigentes. Los CSS antiguos se mantienen porque otros consumidores pueden depender de ellos; no se retiran sin revisión separada.
+La descripción anterior queda como referencia histórica de los modales legacy. /interno ahora usa OperatorPurchaseShell y controles comunes PublicPurchaseControls en tema claro, sin depender de los selectores globales de los antiguos modales z-50/alento-card. Pizzas simples, dos sabores, Arma tu pizza y combos: una pantalla desplazable, secciones fijas sin flechas en orden tamaño, borde si aplica, forma/ingredientes/sabores y demás opciones, notas existentes al final, mitades paralelas en escritorio/apiladas en móvil, conteos, buscador/filtros de ingredientes, imágenes cuadradas de opciones de combo cuando exista foto, incluso opción única. Conserva precio fijo al pie, ahorro existente, alta o Guardar cambios. No obliga al operador a navegar por pasos ni agrega opciones no admitidas. Ver UI_VISUAL_SYSTEM.md y POS.md para reglas vigentes. Los CSS antiguos se mantienen porque otros consumidores pueden depender de ellos; no se retiran sin revisión separada.
 
 
 Refinamiento aprobado 2026-12-13: no usar PizzaHalfIndicator en /interno ni PublicPurchaseOptional para secciones operativas; conservar imágenes de opciones del catálogo, colores y contadores. El cliente no cambia. Borde visible y deshabilitado si falta tamaño. Los controles de precio y acción permanecen fijos al pie. Ver HANDOFF.md.

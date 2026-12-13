@@ -727,3 +727,6 @@ La experiencia pública conserva el recorrido guiado oscuro aprobado; los contro
 ### Reutilización del carrito en POS (2026-12-13)
 
 La tarjeta pública es ahora compartida con POS (tema claro y acciones propias mediante PosCartLine). El cliente conserva tema oscuro, detalle, contadores, eliminación y reglas de cantidades anteriores. No cambia el presentador ni los contratos de carrito/checkout.
+
+
+Corte de calidad 2026-12-13: compra pública y carrito compartido integrados en main; CI #482 y #484–#490 aprobados. POS adopta densidad compacta independiente del cliente. Confirmar SHA y validación productiva en CURRENT_STATE.md; no alterar precios o reglas por ajustes visuales.

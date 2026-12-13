@@ -1,5 +1,7 @@
 # AGENTS.md — Reglas obligatorias de desarrollo de Alentó App
 
+> Continuidad: verificar SHA de main y CI reales, leer [estado vigente](docs/CURRENT_STATE.md) y [handoff](docs/HANDOFF.md). Las notas históricas de CI pendiente no sustituyen resultados posteriores. Reutilizar configuración y carrito integral cliente/POS; no crear modales, tarjetas o motores comerciales paralelos. Propuesta visual y autorización previa para nuevos cambios. Distinguir publicación, CI, despliegue y validación real.
+
 Alentó App está en producción. Estas reglas aplican a cualquier implementación, corrección o refactorización dentro del repositorio.
 
 ## 1. Reutilizar antes de crear
