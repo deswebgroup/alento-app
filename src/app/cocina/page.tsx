@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { PizzaHalfGlyph } from "@/components/PizzaHalfIndicator";
 import KitchenOrderAlerts from "@/components/KitchenOrderAlerts";
+import { buildKitchenAnnouncement, isKitchenComboGroup } from "@/lib/kitchenSpeech";
 import { Circle, CircleCheck, Clock3, CookingPot, Pizza, Ruler, Settings2, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   presentComboOrderConfiguration,
   presentOrderItemConfiguration,
@@ -659,16 +660,7 @@ function KitchenItem({
   const comboPresentation = rawComboPresentation
     ? {
         pizzas: rawComboPresentation.pizzas,
-        groups: rawComboPresentation.groups.filter((group) => {
-          const kind = group.kind.toLocaleLowerCase("es");
-          const label = group.label.toLocaleLowerCase("es");
-          return !(
-            kind.includes("bebida") ||
-            kind.includes("beverage") ||
-            label.includes("bebida") ||
-            label.includes("gaseosa")
-          );
-        }),
+        groups: rawComboPresentation.groups.filter(isKitchenComboGroup),
       }
     : null;
 
@@ -913,6 +905,10 @@ function KitchenItem({
 export default function KitchenPage() {
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoadedOrders, setHasLoadedOrders] = useState(false);
+  const [leadReady, setLeadReady] = useState(false);
+  const requestSequence = useRef(0);
+  const appliedSequence = useRef(0);
   const [error, setError] = useState("");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [leadMinutes, setLeadMinutes] = useState(ORDER_KITCHEN_LEAD_MINUTES);
@@ -922,13 +918,18 @@ export default function KitchenPage() {
   const [leadMessage, setLeadMessage] = useState("");
 
   const loadOrders = useCallback(async (silent = false) => {
+    const requestId = ++requestSequence.current;
     if (!silent) setLoading(true);
     setError("");
     try {
       const response = await fetch("/api/orders?scope=kitchen", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No fue posible cargar Cocina.");
+      // A slower, older refresh must not bring back an already announced order.
+      if (requestId < appliedSequence.current) return;
+      appliedSequence.current = requestId;
       setOrders(data.orders ?? []);
+      setHasLoadedOrders(true);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "No fue posible cargar Cocina.");
     } finally {
@@ -943,7 +944,8 @@ export default function KitchenPage() {
       .then((data) => {
         if (Number.isInteger(data.leadMinutes)) setLeadMinutes(data.leadMinutes);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLeadReady(true));
     const timer = window.setInterval(
       () => void loadOrders(true),
       5000,
@@ -971,6 +973,12 @@ export default function KitchenPage() {
       ),
     [orders, leadMinutes],
   );
+
+  const announcements = useMemo(() => kitchenOrders.map(order => {
+    const code = displayOrderCode(order);
+    const items = kitchenItemsFor(order);
+    return {id:order.id,code,summary:buildKitchenAnnouncement(code,items,"summary"),detail:buildKitchenAnnouncement(code,items,"detail")};
+  }), [kitchenOrders]);
 
   async function changePrepared(order: KitchenOrder, item: KitchenOrderItem, preparedQuantity: number) {
     const key = `${order.id}:${item.id}`;
@@ -1019,7 +1027,8 @@ export default function KitchenPage() {
 
             <div className="flex flex-wrap items-center justify-end gap-2 self-end md:self-auto">
               <KitchenOrderAlerts
-                orderIds={kitchenOrders.map((order) => order.id)}
+                orders={announcements}
+                ready={hasLoadedOrders && leadReady}
                 onIncomingPush={handleIncomingPush}
               />
 

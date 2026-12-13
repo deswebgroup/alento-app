@@ -106,6 +106,9 @@ El POS activo /interno (StructuredPosPageV2) reutiliza PublicPurchaseHeader y Pu
 
 PublicCartLine es la tarjeta compartida de /cart y /interno; PosCartLine adapta el tema claro y las acciones operativas. Reutilizar presentPublicCartConfiguration para detalles y contadores de ingredientes. Resolver imagen POS desde catálogo sin cambiar el borrador; mantener fallback si falta. Editar con botón independiente de cantidades y solo cuando el producto configurable esté disponible. Los grupos de productos de combos POS muestran imagen cuadrada cuando existe, incluso con una sola opción. No duplicar presentadores, precios ni acciones. La variante clara del POS usa densidad compacta: miniatura 48 px, contador 26 px, margen 8 px y Editar a la derecha; mantener áreas táctiles de 48 px por defecto, reducir controles solo con puntero fino, sin truncar ingredientes ni alterar el tema oscuro del cliente.
 
+
+Para alertas de Cocina reutilizar KitchenOrderAlerts, kitchenSpeech y kitchenAudio: una fuente de ingreso visible, cola por dispositivo, voz local en español y fallback tradicional. Push solo refresca para evitar duplicados. No exponer campos financieros/cliente ni enviar notas a TTS externo; no cambiar estados de preparación por avisos. Ver docs/KITCHEN.md.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

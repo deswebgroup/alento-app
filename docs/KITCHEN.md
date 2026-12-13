@@ -477,3 +477,8 @@ La interfaz está optimizada para lectura a distancia.
 ## Prisma
 
 Los cambios de cierre documentados no requieren un cambio adicional del schema.
+
+
+## Avisos de voz — 2026-12-13
+
+La campana abre configuración por dispositivo. Modo tradicional (predeterminado, mantiene patrón), voz resumida (código, unidades pendientes, tamaño, borde, forma, acompañantes, aviso de nota) y voz detallada (también sabores, mitades, extras, notas). Los combos se descomponen en pizzas y acompañantes con cantidades reales; no anunciar bebidas ni precios ni datos del cliente. Los bordes no persistidos se omiten. Un timbre breve precede la voz; se usa SpeechSynthesis con voz local española, preferencia es-CO. Si no hay voz o falla, se intenta sonido tradicional. Volumen y modo se guardan en navegador. Botón Probar anuncio reproduce ejemplo ficticio sin registrar pedido; activar alertas para nuevos ingresos. Verificar audio al empezar jornada; necesita navegador abierto y permiso/interacción local. Push conserva su funcionamiento, solo refresca el tablero; sonido/voz salen de un único detector de ingresos visibles, tras primera carga exitosa y ajuste de anticipación. No anunciar pedidos antiguos al recargar, no repetir en polling, permitir reingreso legítimo. Cola serial, cancelación al desactivar, omitir pedidos que ya salieron mientras esperan. Los pedidos programados respetan la ventana configurada de Cocina. No se cambia la preparación ni la facturación. Archivos: KitchenOrderAlerts.tsx, cocina/page.tsx, kitchenSpeech.ts, kitchenAudio.ts. Ver HANDOFF para CI y validación real.

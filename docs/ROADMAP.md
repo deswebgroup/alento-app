@@ -292,3 +292,8 @@ Cantidad configurable 1–6, completa/mitades y colores de Cocina implementados;
 ### Compra y POS — corte 2026-12-13
 
 Sistema integral de compra guiada, configuración POS fija y carrito compartido compacto, contadores, fotos y edición completados en main; Quality CI #490 verde. Confirmar SHA en EasyPanel y validar en producción según CURRENT_STATE.md/HANDOFF.md. No abrir otro rediseño ni cerrar pendientes de integraciones, Club o inventario por este avance.
+
+
+### Voz operativa (2026-12-13)
+
+Aprobada e implementada primera etapa de voz en Cocina; pendiente CI y prueba real. Avisos de pagos Nequi/Notipay quedan para investigación y diseño separados; no se modifican pagos ni n8n en esta etapa.

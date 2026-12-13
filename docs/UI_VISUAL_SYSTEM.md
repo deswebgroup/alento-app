@@ -390,3 +390,8 @@ Mockups aprobados de tema claro con encabezado oscuro/acento rojo, misma familia
 ### Tarjeta integral cliente/POS — 2026-12-13
 
 PublicCartLine comparte estructura, fotografía cuadrada, tamaño/borde/forma, mitades rojo/azul, contadores, grupos y notas. Tema oscuro público sin cambios de acciones; tema claro POS compacto con miniatura 48 px, margen interior 8 px, contadores 26 px, precio rojo, botón Editar explícito a la derecha y controles de cantidad existentes. Controles de acción de 48 px por defecto y altura de 32 px con puntero fino; reducir márgenes y etiquetas redundantes sin truncar ingredientes ni ocultar notas. Se conserva texto accesible del contador. Tema oscuro sin cambios. Las mitades responden al ancho real disponible del panel mediante grid auto-fit; apilan cuando no caben. No truncar ingredientes. Mantener resumen/checkout actual. En configuradores POS, toda opción de producto con imagen usa Choice con media 1:1, incluso acompañante único.
+
+
+### Alertas de voz de Cocina (2026-12-13)
+
+Campana/volumen de cabecera reutiliza estado activo y abre diálogo claro con encabezado oscuro/acento rojo, selector de tres modos, volumen, botón Probar anuncio y acción de activar/desactivar. Radio accesible, controles de 48 px, feedback de voz/Push y texto visible; no añadir ruido a tarjetas de producción. El modo tradicional se conserva por defecto. Probar audio no crea pedidos. Ver KITCHEN.md.

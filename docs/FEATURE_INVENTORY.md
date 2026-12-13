@@ -334,3 +334,8 @@ Indicador compacto por pizza completa o mitad de ingredientes personalizables, y
 ### Carrito integral y fotos de combos POS (2026-12-13)
 
 /interno comparte presentación con /cart: miniatura, detalles completos, mitades, contadores, grupos, notas y precio; edición explícita de configurables disponibles incluida Arma tu pizza. Opciones de combo con fotografía incluso cuando son únicas. Sin cambio de reglas comerciales ni flujo de pago. CI #489–#490 aprobados; densidad compacta POS con miniatura 48 px, contador 26 px y margen 8 px. Validación real de la revisión final pendiente.
+
+
+### Cocina — anuncios de preparación (2026-12-13)
+
+Campana con modo tradicional, voz resumida/detallada, volumen y prueba ficticia. Aviso de entrada visible con cantidades, tamaños/bordes, productos de combos y detalle opcional; excluye bebidas y finanzas. Voz local española, cola serial y fallback. Requiere validar CI exacto y audio en dispositivo real. Ver KITCHEN.md.

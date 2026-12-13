@@ -1,388 +1,197 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { Bell, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  disableWebPush,
-  enableWebPush,
-  loadWebPushState,
-  type WebPushCapability,
-} from "@/lib/webPushClient";
+import { disableWebPush, enableWebPush, loadWebPushState, type WebPushCapability } from "@/lib/webPushClient";
+import { KITCHEN_VOICE_SAMPLE, newKitchenAnnouncements, type KitchenAnnouncement, type KitchenVoiceMode } from "@/lib/kitchenSpeech";
+import { createKitchenAudioQueue, playKitchenTone, speakKitchenText, waitForAudio } from "@/lib/kitchenAudio";
 
 const PUSH_ENDPOINT = "/api/push?scope=staff";
 const SOUND_KEY = "alento-kitchen-order-sound";
+const MODE_KEY = "alento-kitchen-voice-mode";
+const VOLUME_KEY = "alento-kitchen-voice-volume";
+const MODES: { value: KitchenVoiceMode; title: string; description: string }[] = [
+  { value:"tone", title:"Sonido tradicional", description:"Conserva la alerta original." },
+  { value:"summary", title:"Voz resumida", description:"Pedido, cantidades, tamaños y bordes." },
+  { value:"detail", title:"Voz detallada", description:"También sabores, ingredientes y notas." },
+];
 
-type AudioWindow = Window & {
-  webkitAudioContext?: typeof AudioContext;
-};
-
-function createAudioContext() {
-  const AudioContextCtor =
-    window.AudioContext ||
-    (window as AudioWindow).webkitAudioContext;
-
-  return AudioContextCtor ? new AudioContextCtor() : null;
+function store(key: string,value: string) {
+  try { window.localStorage.setItem(key,value); } catch { /* local preference unavailable */ }
 }
 
-export default function KitchenOrderAlerts({
-  orderIds,
-  onIncomingPush,
-}: {
-  orderIds: number[];
+export default function KitchenOrderAlerts({orders,ready,onIncomingPush}: {
+  orders: KitchenAnnouncement[];
+  ready: boolean;
   onIncomingPush?: () => void;
 }) {
-  const [pushState, setPushState] =
-    useState<WebPushCapability>("loading");
-  const [publicKey, setPublicKey] = useState("");
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [pushState,setPushState] = useState<WebPushCapability>("loading");
+  const [publicKey,setPublicKey] = useState("");
+  const [soundEnabled,setSoundEnabled] = useState(false);
+  const [mode,setMode] = useState<KitchenVoiceMode>("tone");
+  const [volume,setVolume] = useState(100);
+  const [preferencesReady,setPreferencesReady] = useState(false);
+  const [busy,setBusy] = useState(false);
+  const [message,setMessage] = useState("");
+  const [audioMessage,setAudioMessage] = useState("");
+  const [playing,setPlaying] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const contextRef = useRef<AudioContext|null>(null);
+  const knownRef = useRef<Set<number>|null>(null);
+  const visibleRef = useRef<Map<number,KitchenAnnouncement>>(new Map());
+  const queueRef = useRef<ReturnType<typeof createKitchenAudioQueue>|null>(null);
 
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const soundEnabledRef = useRef(false);
-  const initializedOrdersRef = useRef(false);
-  const knownOrderIdsRef = useRef<Set<number>>(new Set());
-  const alertedOrderIdsRef = useRef<Set<number>>(new Set());
-
-  const ensureAudioContext = useCallback(async () => {
-    if (!audioContextRef.current) {
-      audioContextRef.current = createAudioContext();
-    }
-
-    const context = audioContextRef.current;
-    if (!context) return null;
-
-    if (context.state === "suspended") {
-      await context.resume().catch(() => undefined);
-    }
-
-    return context;
+  const unlockAudio = useCallback(() => {
+    try {
+      const Ctor = window.AudioContext || (window as Window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
+      if (!contextRef.current && Ctor) contextRef.current = new Ctor();
+      if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
+      const context = contextRef.current;
+      if (context && context.state === "suspended") void context.resume().catch(()=>undefined);
+      return context;
+    } catch { return null; }
   }, []);
 
-  const playAlert = useCallback(
-    async (orderId?: number) => {
-      if (orderId && alertedOrderIdsRef.current.has(orderId)) {
-        return;
-      }
-
-      if (orderId) alertedOrderIdsRef.current.add(orderId);
-      if (!soundEnabledRef.current) return;
-
-      const context = await ensureAudioContext();
-      if (!context || context.state !== "running") return;
-
-      const now = context.currentTime;
-      const alertBursts = [0, 1.5, 3, 4.5];
-      const alertPattern = [
-        { offset: 0, frequency: 880 },
-        { offset: 0.22, frequency: 1040 },
-        { offset: 0.44, frequency: 880 },
-      ];
-      const sequence = alertBursts.flatMap((burstAt) =>
-        alertPattern.map(({ offset, frequency }) => ({
-          at: burstAt + offset,
-          frequency,
-        })),
-      );
-
-      sequence.forEach(({ at, frequency }) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-
-        oscillator.type = "sine";
-        oscillator.frequency.setValueAtTime(
-          frequency,
-          now + at,
-        );
-
-        gain.gain.setValueAtTime(0.0001, now + at);
-        gain.gain.exponentialRampToValueAtTime(
-          0.24,
-          now + at + 0.025,
-        );
-        gain.gain.exponentialRampToValueAtTime(
-          0.0001,
-          now + at + 0.16,
-        );
-
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-
-        oscillator.start(now + at);
-        oscillator.stop(now + at + 0.18);
-      });
-    },
-    [ensureAudioContext],
-  );
-
-  useEffect(() => {
-    let disposed = false;
-
-    async function load() {
+  const getQueue = useCallback(() => {
+    if (!queueRef.current) queueRef.current = createKitchenAudioQueue(async (task,signal) => {
+      if (signal.aborted) return;
+      // Skip an order that left the board while waiting; read the latest visible snapshot.
+      const current = task.orderId === undefined ? undefined : visibleRef.current.get(task.orderId);
+      if (task.orderId !== undefined && !current) return;
+      const text = current ? (task.mode === "detail" ? current.detail : current.summary) : task.text;
+      setPlaying(true);
       try {
-        const result = await loadWebPushState(PUSH_ENDPOINT);
-        if (disposed) return;
-
-        setPushState(result.state);
-        setPublicKey(result.publicKey);
-
-        const storedSound =
-          window.localStorage.getItem(SOUND_KEY) === "1";
-        soundEnabledRef.current = storedSound;
-        setSoundEnabled(storedSound);
-      } catch (error) {
-        if (!disposed) {
-          setPushState("off");
-          setMessage(
-            error instanceof Error
-              ? error.message
-              : "No fue posible consultar las alertas.",
-          );
+        const context = unlockAudio();
+        if (context?.state === "suspended") await waitForAudio(300,signal);
+        if (signal.aborted) return;
+        if (task.mode === "tone") {
+          if (context?.state === "running") await playKitchenTone(context,task.volume,false,signal);
+          else setAudioMessage("Toca Probar anuncio para habilitar el sonido del navegador.");
+        } else {
+          if (context?.state === "running") await playKitchenTone(context,task.volume,true,signal);
+          if (signal.aborted) return;
+          const spoken = await speakKitchenText(text,task.volume,signal).catch(()=>false);
+          if (!spoken && !signal.aborted) {
+            setAudioMessage("No se pudo reproducir la voz. Se intentará el sonido tradicional. Verifica una voz en español instalada en el dispositivo.");
+            if (context?.state === "running") await playKitchenTone(context,task.volume,false,signal);
+          } else if (!signal.aborted) setAudioMessage("");
         }
-      }
-    }
+      } finally { if (!signal.aborted) setPlaying(false); }
+    });
+    return queueRef.current;
+  }, [unlockAudio]);
 
-    void load();
-
-    return () => {
-      disposed = true;
-    };
-  }, []);
+  const enqueue = useCallback((order:KitchenAnnouncement, selectedMode:KitchenVoiceMode, selectedVolume:number) => {
+    getQueue().enqueue({mode:selectedMode,text:selectedMode==="detail"?order.detail:order.summary,volume:selectedVolume/100,orderId:order.id>0?order.id:undefined});
+  },[getQueue]);
 
   useEffect(() => {
+    let disposed=false;
+    try {
+      setSoundEnabled(window.localStorage.getItem(SOUND_KEY)==="1");
+      const stored=window.localStorage.getItem(MODE_KEY);
+      if (stored==="tone"||stored==="summary"||stored==="detail") setMode(stored);
+      const raw=window.localStorage.getItem(VOLUME_KEY);
+      if (raw!==null && Number.isFinite(Number(raw))) setVolume(Math.max(0,Math.min(100,Number(raw))));
+    } catch { /* default preferences */ }
+    setPreferencesReady(true);
+    void loadWebPushState(PUSH_ENDPOINT).then(result=>{
+      if (!disposed) {setPushState(result.state);setPublicKey(result.publicKey);}
+    }).catch(()=>{
+      if (!disposed) {setPushState("off");setMessage("No fue posible consultar Push. El audio local sigue disponible.");}
+    });
+    return ()=>{disposed=true;queueRef.current?.stop();queueRef.current=null;const context=contextRef.current;contextRef.current=null;if(context)void context.close().catch(()=>undefined);};
+  },[]);
+
+  useEffect(()=>{
     if (!soundEnabled) return;
+    const unlock=()=>{unlockAudio();};
+    window.addEventListener("pointerdown",unlock,{once:true});
+    window.addEventListener("keydown",unlock,{once:true});
+    return ()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
+  },[soundEnabled,unlockAudio]);
 
-    const unlock = () => {
-      void ensureAudioContext();
-    };
+  useEffect(()=>{
+    if (!ready || !preferencesReady) return;
+    const arrivals=newKitchenAnnouncements(knownRef.current,orders);
+    knownRef.current=new Set(orders.map(order=>order.id));
+    visibleRef.current=new Map(orders.map(order=>[order.id,order]));
+    if (soundEnabled) for (const order of arrivals) enqueue(order,mode,volume);
+  },[orders,ready,preferencesReady,soundEnabled,mode,volume,enqueue]);
 
-    window.addEventListener("pointerdown", unlock, {
-      once: true,
-    });
-    window.addEventListener("keydown", unlock, {
-      once: true,
-    });
-
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-    };
-  }, [ensureAudioContext, soundEnabled]);
-
-  useEffect(() => {
-    const nextIds = new Set(orderIds);
-
-    if (!initializedOrdersRef.current) {
-      initializedOrdersRef.current = true;
-      knownOrderIdsRef.current = nextIds;
-      return;
-    }
-
-    const newIds = orderIds.filter(
-      (orderId) => !knownOrderIdsRef.current.has(orderId),
-    );
-
-    // Si un pedido salió de Cocina (por ejemplo, porque fue reprogramado),
-    // permitimos que vuelva a generar alerta cuando entre nuevamente.
-    alertedOrderIdsRef.current.forEach((orderId) => {
-      if (!nextIds.has(orderId)) {
-        alertedOrderIdsRef.current.delete(orderId);
-      }
-    });
-
-    knownOrderIdsRef.current = nextIds;
-
-    if (!newIds.length) return;
-
-    const firstUnalerted = newIds.find(
-      (orderId) => !alertedOrderIdsRef.current.has(orderId),
-    );
-
-    if (firstUnalerted) {
-      void playAlert(firstUnalerted);
-      newIds.forEach((orderId) =>
-        alertedOrderIdsRef.current.add(orderId),
-      );
-    }
-  }, [orderIds, playAlert]);
-
-  useEffect(() => {
+  // Push wakes the existing data refresh; only visible arrivals trigger audio.
+  // This avoids a second announcement and respects scheduled orders.
+  useEffect(()=>{
     if (!("serviceWorker" in navigator)) return;
-
-    const onMessage = (event: MessageEvent) => {
-      const data = event.data as {
-        type?: string;
-        payload?: {
-          kind?: string;
-          orderId?: number;
-        };
-      };
-
-      if (
-        data?.type !== "ALENTO_PUSH" ||
-        data.payload?.kind !== "KITCHEN_ORDER"
-      ) {
-        return;
-      }
-
-      onIncomingPush?.();
-
-      const orderId = Number(data.payload.orderId);
-      void playAlert(
-        Number.isInteger(orderId) && orderId > 0
-          ? orderId
-          : undefined,
-      );
+    const onMessage=(event:MessageEvent)=>{
+      const data=event.data as {type?:string;payload?:{kind?:string}};
+      if(data?.type==="ALENTO_PUSH" && data.payload?.kind==="KITCHEN_ORDER") onIncomingPush?.();
     };
-
-    navigator.serviceWorker.addEventListener(
-      "message",
-      onMessage,
-    );
-
-    return () => {
-      navigator.serviceWorker.removeEventListener(
-        "message",
-        onMessage,
-      );
-    };
-  }, [onIncomingPush, playAlert]);
+    navigator.serviceWorker.addEventListener("message",onMessage);
+    return ()=>navigator.serviceWorker.removeEventListener("message",onMessage);
+  },[onIncomingPush]);
 
   async function enableAlerts() {
     if (busy) return;
-
-    setBusy(true);
-    setMessage("");
-
+    unlockAudio();
+    setSoundEnabled(true);store(SOUND_KEY,"1");setBusy(true);setMessage("");
     try {
-      soundEnabledRef.current = true;
-      setSoundEnabled(true);
-      window.localStorage.setItem(SOUND_KEY, "1");
-
-      await ensureAudioContext();
-      await playAlert();
-
-      if (
-        pushState === "unsupported" ||
-        pushState === "unconfigured" ||
-        pushState === "denied"
-      ) {
-        setMessage(
-          pushState === "denied"
-            ? "Sonido activo. El Push está bloqueado en este dispositivo."
-            : pushState === "unconfigured"
-              ? "Sonido activo. Falta configurar Web Push en el servidor."
-              : "Sonido activo. Este dispositivo no soporta Web Push.",
-        );
-        return;
+      if (pushState==="unsupported"||pushState==="unconfigured"||pushState==="denied") {
+        setMessage("Audio activo. Push no está disponible en este dispositivo.");return;
       }
-
-      if (pushState !== "on") {
-        const pushConfig = publicKey
-          ? { state: pushState, publicKey }
-          : await loadWebPushState(PUSH_ENDPOINT);
-
-        if (pushConfig.publicKey) {
-          setPublicKey(pushConfig.publicKey);
-
-          const result = await enableWebPush(
-            PUSH_ENDPOINT,
-            pushConfig.publicKey,
-          );
-
-          if (!result.enabled) {
-            setPushState(result.denied ? "denied" : "off");
-            setMessage(
-              result.denied
-                ? "Sonido activo. Las notificaciones Push están bloqueadas."
-                : "Sonido activo. No se activó Push.",
-            );
-            return;
-          }
-
-          setPushState("on");
-        }
-      }
-
-      setMessage("Push y sonido activos para nuevos pedidos.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? `Sonido activado, pero hubo un problema: ${error.message}`
-          : "Sonido activado, pero no fue posible activar Push.",
-      );
-    } finally {
-      setBusy(false);
-    }
+      if(pushState!=="on") {
+        const config=publicKey?{publicKey}:await loadWebPushState(PUSH_ENDPOINT);
+        if(config.publicKey) {
+          setPublicKey(config.publicKey);
+          const result=await enableWebPush(PUSH_ENDPOINT,config.publicKey);
+          setPushState(result.enabled?"on":result.denied?"denied":"off");
+          setMessage(result.enabled?"Push y audio activos.":"Audio activo. No se activó Push.");
+        } else setMessage("Audio activo. Falta configurar Push.");
+      } else setMessage("Push y audio activos.");
+    } catch {setMessage("Audio activo. No fue posible activar Push.");}
+    finally {setBusy(false);}
   }
 
   async function disableAlerts() {
     if (busy) return;
-
-    setBusy(true);
-    setMessage("");
-
-    try {
-      await disableWebPush(PUSH_ENDPOINT).catch(
-        () => undefined,
-      );
-      setPushState("off");
-      soundEnabledRef.current = false;
-      setSoundEnabled(false);
-      window.localStorage.removeItem(SOUND_KEY);
-      setMessage("Alertas desactivadas en este dispositivo.");
-    } finally {
-      setBusy(false);
-    }
+    setSoundEnabled(false);store(SOUND_KEY,"0");queueRef.current?.stop();setPlaying(false);setBusy(true);setMessage("");
+    try {await disableWebPush(PUSH_ENDPOINT);setPushState("off");setMessage("Alertas desactivadas en este dispositivo.");}
+    catch {setMessage("Audio desactivado. No fue posible desactivar Push.");}
+    finally {setBusy(false);}
   }
 
-  const pushActive = pushState === "on";
-  const active = soundEnabled || pushActive;
-
-  const controlTitle =
-    pushState === "loading"
-      ? "Comprobando alertas de Cocina"
-      : active
-        ? message || "Alertas de Cocina activas. Toca para desactivar."
-        : message || "Alertas de Cocina desactivadas. Toca para activar.";
-
-  return (
-    <button
-      type="button"
-      disabled={busy || pushState === "loading"}
-      onClick={() =>
-        void (active ? disableAlerts() : enableAlerts())
-      }
-      aria-label={controlTitle}
-      title={controlTitle}
-      className={
-        "group relative flex h-[56px] w-[76px] shrink-0 items-center justify-center rounded-[16px] border shadow-[inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm transition hover:-translate-y-0.5 active:translate-y-0 disabled:cursor-wait disabled:opacity-55 " +
-        (active
-          ? "border-emerald-300/30 bg-emerald-400/[0.12] hover:bg-emerald-400/[0.16]"
-          : "border-white/14 bg-white/[0.08] hover:bg-white/[0.12]")
-      }
-    >
-      <Bell
-        className={
-          "h-[22px] w-[22px] transition " +
-          (active ? "text-emerald-300" : "text-white/78")
-        }
-        strokeWidth={2.15}
-      />
-
-      <span
-        aria-hidden="true"
-        className={
-          "absolute right-2.5 top-2.5 h-2 w-2 rounded-full border border-[#151516] " +
-          (pushState === "loading" || busy
-            ? "animate-pulse bg-amber-300"
-            : active
-              ? "bg-emerald-400 shadow-[0_0_9px_rgba(52,211,153,.72)]"
-              : pushState === "denied"
-                ? "bg-red-400"
-                : "bg-white/25")
-        }
-      />
+  const active=soundEnabled || pushState==="on";
+  return <>
+    <button type="button" aria-label="Configurar alertas de Cocina" title={soundEnabled?"Audio de Cocina activo":"Configurar alertas de Cocina"}
+      onClick={()=>dialogRef.current?.showModal()}
+      className={"relative flex h-[56px] w-[76px] shrink-0 items-center justify-center rounded-[16px] border transition "+(active?"border-emerald-300/30 bg-emerald-400/[0.12] text-emerald-300":"border-white/14 bg-white/[0.08] text-white/80")}>
+      {mode==="tone"?<Bell className="h-[22px] w-[22px]"/>:<Volume2 className="h-[22px] w-[22px]"/>}
+      <span aria-hidden="true" className={"absolute right-2.5 top-2.5 h-2 w-2 rounded-full "+(soundEnabled?"bg-emerald-400":active?"bg-amber-300":"bg-white/30")}/>
     </button>
-  );
+    <dialog ref={dialogRef} aria-label="Alertas de Cocina" className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-0 text-neutral-950 shadow-2xl backdrop:bg-black/60">
+      <div className="flex items-center justify-between gap-2 border-b border-red-600 bg-[#151517] p-4 text-white">
+        <h2 className="alento-ui-title font-bold">Alertas de Cocina</h2>
+        <button type="button" onClick={()=>dialogRef.current?.close()} className="min-h-12 rounded-lg px-3 alento-ui-body text-white">Cerrar</button>
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><p className="alento-ui-status font-bold">{soundEnabled?"Audio activo":"Audio desactivado"}</p><p className="alento-ui-control text-neutral-600">Push: {pushState==="on"?"activo":pushState==="loading"?"consultando":"no activo"}</p></div>
+          <button type="button" disabled={busy||!preferencesReady||pushState==="loading"} onClick={()=>void(active?disableAlerts():enableAlerts())}
+            className={"min-h-12 rounded-xl px-4 alento-ui-body font-bold text-white disabled:opacity-50 "+(active?"bg-neutral-800":"bg-red-700")}>{active?"Desactivar alertas":"Activar alertas"}</button>
+          {!soundEnabled && pushState==="on" && <button type="button" onClick={()=>void enableAlerts()} disabled={busy} className="min-h-12 rounded-xl border border-red-600 px-3 alento-ui-body text-red-700">Activar audio</button>}
+        </div>
+        <fieldset className="space-y-2"><legend className="mb-2 alento-ui-status font-bold">Modo de sonido</legend>
+          {MODES.map(option=><label key={option.value} className={"flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border p-3 "+(mode===option.value?"border-red-600 bg-red-50":"border-neutral-300")}>
+            <input type="radio" name="kitchen-voice-mode" value={option.value} checked={mode===option.value} onChange={()=>{setMode(option.value);store(MODE_KEY,option.value);}} className="h-5 w-5 accent-red-600"/>
+            <span><span className="block alento-ui-body font-bold">{option.title}</span><span className="block alento-ui-control text-neutral-600">{option.description}</span></span>
+          </label>)}
+        </fieldset>
+        <label className="block alento-ui-body font-bold">Volumen: {volume}%<input type="range" min={0} max={100} step={5} value={volume} onChange={event=>{const value=Number(event.target.value);setVolume(value);store(VOLUME_KEY,String(value));}} className="mt-2 w-full accent-red-600"/></label>
+        <button type="button" disabled={playing||!preferencesReady} onClick={()=>{unlockAudio();setAudioMessage("");enqueue(KITCHEN_VOICE_SAMPLE,mode,volume);}} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-3 alento-ui-body font-bold text-white disabled:opacity-50"><Volume2 className="h-5 w-5"/>{playing?"Reproduciendo…":"Probar anuncio"}</button>
+        <p className="alento-ui-control text-neutral-600">La prueba no crea pedidos. La voz requiere Cocina abierta y una voz local en español instalada. Verifica el audio al iniciar la jornada.</p>
+        {message&&<p role="status" className="alento-ui-control text-neutral-700">{message}</p>}
+        {audioMessage&&<p role="status" className="rounded-lg bg-amber-50 p-2 alento-ui-control text-amber-900">{audioMessage}</p>}
+      </div>
+    </dialog>
+  </>;
 }

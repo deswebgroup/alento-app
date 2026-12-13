@@ -525,3 +525,8 @@ PublicCartLine admite tema light/dark y callbacks opcionales Editar/Eliminar; Po
 
 
 Corte 2026-12-13: PublicCartLine tiene densidad compacta específica del POS; no modifica tema público ni presentador. Ver UI_VISUAL_SYSTEM.md y CURRENT_STATE.md. CI #490 aprobado; no acredita versión productiva.
+
+
+### Voz de Cocina (2026-12-13)
+
+KitchenOrderAlerts mantiene Web Push y sonido local; Push solo refresca /cocina, el ingreso al tablero es fuente única de reproducción. kitchenSpeech consume snapshots y reutiliza orderPresentation; filtro de grupos preparables compartido con render. kitchenAudio encapsula cola serial, cancelación, timbre Web Audio y SpeechSynthesis local. Preferencias por navegador, no base de datos; sin llamadas a proveedor TTS ni n8n. No alterar workflow/estado comercial por avisos. Pagos por voz no implementados.
