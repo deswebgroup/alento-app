@@ -91,6 +91,9 @@ Para nuevos productos y nuevas opciones del catálogo público, usar el flujo ex
 
 Las tarjetas del carrito oficial /cart reutilizan `PublicCartLine` y `presentPublicCartConfiguration` de `orderPresentation.ts`. No concatenar configuraciones en párrafos truncados ni interpretar nombres comerciales para determinar el tipo de producto. Tamaño, borde y forma identificables; ingredientes y mitades separados; pizzas de combo y grupos independientes; nota, cantidades y precio visibles. Mantener nombres y cantidades de snapshots, fallback de detail para productos simples o históricos sin configuración reconocida. El presentador es exclusivamente visual; no modifica almacenamiento, precio, configuración, inventario ni checkout. Ver docs/UI_VISUAL_SYSTEM.md y docs/MENU.md.
 
+
+Las tarjetas con ingredientes personalizables muestran un contador compacto por sección a partir de las selecciones reales del snapshot, no de ingredientes cobrados ni de separadores del texto. No inferir ingredientes de especialidades ni mostrar contador para grupos de combo. Para extras se cuenta el número de selecciones distintas (no las unidades de una misma selección). Ver UI_VISUAL_SYSTEM.md y MENU.md.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

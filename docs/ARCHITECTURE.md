@@ -507,3 +507,8 @@ comboConfiguration.ts comparte estimador y rango para catálogo/admin/ficha púb
 ### Presentación de carrito público (2026-12-13)
 
 PublicCartLine consume presentPublicCartConfiguration, una adaptación de presentación dentro de orderPresentation.ts basada en los presentadores compartidos de pizza y combo. Se añade flavorNames opcional al modelo de combo para separar las especialidades sin parsear texto. Se mantiene flavor histórico. Sin cambios de contratos persistidos; PublicCartItem y su almacenamiento, builders, precios, APIs, POS y checkout permanecen intactos. Ver MENU.md.
+
+
+### Contador de ingredientes en carrito público (2026-12-13)
+
+PresentedCartRow añade ingredientCount opcional, exclusivamente de presentación. El presentador compartido de combos permite solicitar metadatos de conteo de listas sin modificar su salida por defecto. PublicCartLine consume el número sin recalcular ni analizar texto. groupRows identifica grupos de combo sin depender de etiquetas comerciales. Ver MENU.md.

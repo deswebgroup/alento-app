@@ -19,6 +19,13 @@ function quantity(value: unknown) {
 }
 
 
+// Count selections, not the billable quantity or names split on punctuation.
+// Missing or incomplete historical arrays cannot establish an exact count.
+function ingredientSelectionCount(value: unknown): number | undefined {
+  if (!Array.isArray(value) || !value.every(item => isObject(item) && text(item.name))) return undefined;
+  return value.length;
+}
+
 export type PresentedComboPizza = {
   sizeName: string;
   sizeLabel: string;
@@ -28,6 +35,7 @@ export type PresentedComboPizza = {
   mode?: "WHOLE" | "HALF_HALF";
   firstHalfIngredients?: string[];
   secondHalfIngredients?: string[];
+  ingredientCounts?: { whole?: number; firstHalf?: number; secondHalf?: number };
 };
 
 export type PresentedComboGroup = {
@@ -38,6 +46,7 @@ export type PresentedComboGroup = {
 
 export function presentComboOrderConfiguration(
   configuration: unknown,
+  includeIngredientCounts = false,
 ): {
   pizzas: PresentedComboPizza[];
   groups: PresentedComboGroup[];
@@ -90,7 +99,12 @@ export function presentComboOrderConfiguration(
           : flavors[0] || legacyFlavor;
 
       if (sizeName || flavor) {
-        pizzas.push({ sizeName, sizeLabel, flavor, ...(!half && !ingredients.length && flavors.length > 1 ? { flavorNames: flavors } : {}), ...(half ? { mode: "HALF_HALF" as const, firstHalfIngredients, secondHalfIngredients } : ingredients.length ? { mode: "WHOLE" as const, ingredients } : {}) });
+        const ingredientCounts = includeIngredientCounts
+          ? half
+            ? { firstHalf: ingredientSelectionCount(pizza.firstHalfIngredients), secondHalf: ingredientSelectionCount(pizza.secondHalfIngredients) }
+            : ingredients.length ? { whole: ingredientSelectionCount(pizza.ingredients) } : undefined
+          : undefined;
+        pizzas.push({ sizeName, sizeLabel, flavor, ...(!half && !ingredients.length && flavors.length > 1 ? { flavorNames: flavors } : {}), ...(half ? { mode: "HALF_HALF" as const, firstHalfIngredients, secondHalfIngredients } : ingredients.length ? { mode: "WHOLE" as const, ingredients } : {}), ...(ingredientCounts ? { ingredientCounts } : {}) });
       }
     });
   }
@@ -421,11 +435,18 @@ export function presentCustomerOrderItemConfiguration(
   return result;
 }
 
+export type PresentedCartRow = PresentedDetail & { ingredientCount?: number };
+
 export type PresentedCartSection = {
   title?: string;
   specs: PresentedDetail[];
-  rows: PresentedDetail[];
+  rows: PresentedCartRow[];
+  groupRows?: true;
 };
+
+function withIngredientCount(detail: PresentedDetail, count: number | undefined): PresentedCartRow {
+  return count === undefined ? detail : { ...detail, ingredientCount: count };
+}
 
 export type PresentedPublicCart = {
   specs: PresentedDetail[];
@@ -448,7 +469,9 @@ export function presentPublicCartConfiguration(
     const specs = details.filter(detail => detail.label === "Tamaño" || detail.label === "Borde" || detail.label === "Forma");
     if (kind === "PIZZA_CUSTOM") {
       if (configuration.mode !== "WHOLE" && configuration.mode !== "HALF_HALF") return empty;
-      const rows = details.filter(detail => ["Ingredientes", "Mitad 1", "Mitad 2"].includes(detail.label));
+      const rows = details.filter(detail => ["Ingredientes", "Mitad 1", "Mitad 2"].includes(detail.label)).map(detail =>
+        withIngredientCount(detail, ingredientSelectionCount(detail.label === "Mitad 1" ? configuration.firstHalfIngredients : detail.label === "Mitad 2" ? configuration.secondHalfIngredients : configuration.wholeIngredients)),
+      );
       if (!specs.some(detail => detail.label === "Tamaño") || !specs.some(detail => detail.label === "Borde") || !rows.length) return empty;
       return { specs, sections: [{ specs: [], rows }], fallback: "" };
     }
@@ -459,29 +482,29 @@ export function presentPublicCartConfiguration(
     const halves = flavors.length === 2 && flavors.every(detail => detail.value.startsWith("½ "));
     if (halves) specs.push({ label: "Forma", value: "Mitad y mitad" });
     else if (flavors.length === 1 && !flavors[0].value.startsWith("½ ")) specs.push({ label: "Forma", value: "Completa" });
-    const rows = halves
+    const rows: PresentedCartRow[] = halves
       ? flavors.map((detail, index) => ({ label: `Mitad ${index + 1}`, value: detail.value.slice(2) }))
       : flavors.filter(detail => flavors.length > 1 || detail.value !== text(productName)).map(detail => ({ label: flavors.length === 1 ? "Sabor" : detail.label, value: detail.value }));
-    if (extras.length) rows.push({ label: "Ingredientes extra", value: extras.join(", ") });
+    if (extras.length) rows.push(withIngredientCount({ label: "Ingredientes extra", value: extras.join(", ") }, ingredientSelectionCount(configuration.modifiers)));
     return { specs, sections: rows.length ? [{ specs: [], rows }] : [], fallback: "" };
   }
 
   if (kind === "COMBO") {
-    const combo = presentComboOrderConfiguration(configuration);
+    const combo = presentComboOrderConfiguration(configuration, true);
     if (!combo) return empty;
     const specs: PresentedDetail[] = [];
     const sections: PresentedCartSection[] = combo.pizzas.map((pizza, index) => {
       const pizzaSpecs: PresentedDetail[] = pizza.sizeLabel ? [{ label: "Tamaño", value: pizza.sizeLabel }] : [];
-      const rows: PresentedDetail[] = [];
+      const rows: PresentedCartRow[] = [];
       if (pizza.mode === "HALF_HALF") {
         pizzaSpecs.push({ label: "Forma", value: "Mitad y mitad" });
         rows.push(
-          { label: "Mitad 1", value: pizza.firstHalfIngredients?.join(", ") || "Sin ingredientes" },
-          { label: "Mitad 2", value: pizza.secondHalfIngredients?.join(", ") || "Sin ingredientes" },
+          withIngredientCount({ label: "Mitad 1", value: pizza.firstHalfIngredients?.join(", ") || "Sin ingredientes" }, pizza.ingredientCounts?.firstHalf),
+          withIngredientCount({ label: "Mitad 2", value: pizza.secondHalfIngredients?.join(", ") || "Sin ingredientes" }, pizza.ingredientCounts?.secondHalf),
         );
       } else if (pizza.mode === "WHOLE") {
         pizzaSpecs.push({ label: "Forma", value: "Completa" });
-        rows.push({ label: "Ingredientes", value: pizza.ingredients?.join(", ") || "Sin ingredientes" });
+        rows.push(withIngredientCount({ label: "Ingredientes", value: pizza.ingredients?.join(", ") || "Sin ingredientes" }, pizza.ingredientCounts?.whole));
       } else if (pizza.flavorNames?.length === 2) {
         pizzaSpecs.push({ label: "Forma", value: "Mitad y mitad" });
         pizza.flavorNames.forEach((name, half) => rows.push({ label: `Mitad ${half + 1}`, value: name }));
@@ -495,6 +518,7 @@ export function presentPublicCartConfiguration(
       return { title: `Pizza ${index + 1}`, specs: pizzaSpecs, rows };
     });
     if (combo.groups.length) sections.push({
+      groupRows: true,
       specs: [],
       rows: combo.groups.map(group => ({
         label: group.label.toLocaleLowerCase("es-CO") === "antojo" ? "Acompañante" : group.label,

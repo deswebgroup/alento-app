@@ -319,3 +319,8 @@ UI compartida en /menu (pizzas tradicionales, dos sabores, personalizadas y comb
 ### Carrito público — organización de productos (2026-12-13)
 
 Tarjetas estructuradas para pizzas tradicionales, dos sabores, Arma Tu Pizza, combos completos, por mitades o con múltiples pizzas; acompañantes, bebidas y grupos en bloques; compatibilidad de detalle histórico y notas. Solo presentación; sin nuevas acciones comerciales. Pendiente validación visual productiva y CI del cambio. Ver MENU.md y HANDOFF.md.
+
+
+### Carrito público — cantidades de ingredientes (2026-12-13)
+
+Indicador compacto por pizza completa o mitad de ingredientes personalizables, y extras de pizzas tradicionales; omite especialidades y datos no verificables. No altera cobro ni almacenamiento. Pendiente CI y validación visual productiva. Ver MENU.md.

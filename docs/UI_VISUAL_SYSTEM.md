@@ -375,3 +375,8 @@ Aprobado el mockup con tarjetas de producto más grandes y desplegables rojos, p
 ### Carrito público — tarjetas estructuradas (2026-12-13)
 
 Patrón aprobado: PublicCartLine, fotografía cuadrada de catálogo sin recorte, nombre y tamaño/borde/forma en cabecera, detalles a ancho completo, precio de línea al pie. Mitad 1 usa rojo, mitad 2 azul, ambas con etiqueta explícita; columnas a partir de 360 px y apilado en ancho menor. Ingredientes completos sin truncar; bloques independientes de pizza, acompañante, bebida y otros grupos; notas visibles. Productos simples mantienen tarjeta compacta con detalle histórico cuando existe. Botón eliminar y controles de cantidad conservan sus acciones, áreas táctiles de 48 px, foco visible; precio sin cambios. No introducir editores, pasos de checkout ni cambios en resumen/upsell como parte de este patrón. Reutilizar al añadir tipos de productos. Validar 320/390 px y escritorio, nombres largos y estados sin imagen.
+
+
+### Carrito público — contador compacto de ingredientes (2026-12-13)
+
+Refinamiento aprobado: número de ingredientes destacado en el extremo derecho del bloque, 32 px de alto y ancho mínimo 32 px, texto blanco con escala alento-ui-title, rojo en pizza completa/primera mitad/extras, azul en segunda mitad. Etiqueta clara de ingredientes, texto continuo sin truncar, márgenes compactos; acompañante, bebida y demás grupos en filas sencillas. Conserva el precio y controles de 48 px. Apilado en ancho menor de 360 px. Contador informativo, no botón; texto accesible para lectores de pantalla. No repetir cantidad ni sumar mitades en un total ambiguo. Mantener el patrón para futuras pizzas de ingredientes. Sin conteos inventados si no hay información estructurada.
