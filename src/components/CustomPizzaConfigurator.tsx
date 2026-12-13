@@ -11,6 +11,8 @@ import {
   estimateCustomPizzaPrice,
   type CustomPizzaDraftChoice,
 } from "@/lib/customPizzaConfiguration";
+import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
+import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, type PizzaHalfLayout } from "@/lib/pizzaHalfPresentation";
 import { pizzaCrustPrice } from "@/lib/pizzaConfiguration";
 
 type Product = {
@@ -87,6 +89,7 @@ export default function CustomPizzaConfigurator({
   initialConfiguration,
   theme = "dark",
   pricingMode = "operator",
+  halfLayout = "steps",
   actionLabel = "Agregar al carrito",
   onClose,
   onConfirm,
@@ -96,6 +99,7 @@ export default function CustomPizzaConfigurator({
   initialConfiguration?: CustomPizzaOrderConfiguration | null;
   theme?: "dark" | "light";
   pricingMode?: "customer" | "operator";
+  halfLayout?: PizzaHalfLayout;
   actionLabel?: string;
   onClose: () => void;
   onConfirm: (result: CustomPizzaConfiguratorResult) => void;
@@ -124,24 +128,8 @@ export default function CustomPizzaConfigurator({
     ),
   }));
 
-  const steps = useMemo(
-    () =>
-      draft.mode === "HALF_HALF"
-        ? [
-            "Tamaño",
-            "Borde",
-            "Cómo la quieres",
-            "Ingredientes mitad 1",
-            "Ingredientes mitad 2",
-          ]
-        : [
-            "Tamaño",
-            "Borde",
-            "Cómo la quieres",
-            "Ingredientes",
-          ],
-    [draft.mode],
-  );
+  const steps = useMemo(() => customPizzaStepTitles(draft.mode, halfLayout), [draft.mode, halfLayout]);
+  const sideBySide = halfLayout === "columns" && draft.mode === "HALF_HALF";
 
   const isDark = theme === "dark";
   const selectedSize = catalog.sizes.find(
@@ -285,82 +273,8 @@ export default function CustomPizzaConfigurator({
     }
   }
 
-  function ingredientGrid(
-    target:
-      | "wholeIngredientIds"
-      | "firstHalfIngredientIds"
-      | "secondHalfIngredientIds",
-  ) {
-    const selected = draft[target];
-
-    const ingredientButton = (ingredient: Ingredient) => {
-      const active = selected.includes(ingredient.id);
-      return (
-        <button
-          type="button"
-          key={ingredient.id}
-          onClick={() => toggleIngredient(target, ingredient.id)}
-          className={
-            "min-h-[68px] rounded-[14px] border p-3 text-left transition " +
-            (isDark
-              ? active
-                ? "border-red-400 bg-red-500/15 text-white"
-                : "border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.07]"
-              : active
-                ? "border-red-300 bg-red-50 text-neutral-950"
-                : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-300")
-          }
-        >
-          <div className="flex items-start justify-between gap-2">
-            <b className="text-[12px] leading-4">{ingredient.name}</b>
-            <span
-              className={
-                "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black " +
-                (active
-                  ? "bg-[var(--brand-red)] text-white"
-                  : isDark
-                    ? "border border-white/20 text-white/40"
-                    : "border border-neutral-300 text-neutral-400")
-              }
-            >
-              {active ? "✓" : "+"}
-            </span>
-          </div>
-          <span
-            className={
-              "mt-1 block text-[10px] font-semibold " +
-              (isDark ? "text-white/42" : "text-neutral-500")
-            }
-          >
-            + {money(ingredient.basePrice)}
-          </span>
-        </button>
-      );
-    };
-
-    const normalizedQuery = ingredientQuery
-      .trim()
-      .toLocaleLowerCase("es");
-    const matchingIngredients = normalizedQuery
-      ? catalog.modifiers.filter((ingredient) =>
-          ingredient.name.toLocaleLowerCase("es").includes(normalizedQuery),
-        )
-      : catalog.modifiers;
-
-    const visibleIngredients =
-      ingredientGroupFilter === "ALL"
-        ? matchingIngredients
-        : ingredientGroupFilter === "UNGROUPED"
-          ? matchingIngredients.filter(
-              (ingredient) => !ingredient.ingredientGroupId,
-            )
-          : matchingIngredients.filter(
-              (ingredient) =>
-                ingredient.ingredientGroupId === ingredientGroupFilter,
-            );
-
-    return (
-      <div>
+  function ingredientFilters() {
+    return <>
         <label className="mb-3 block">
           <span className="sr-only">Buscar ingrediente</span>
           <input
@@ -438,6 +352,88 @@ export default function CustomPizzaConfigurator({
           )}
         </div>
 
+    </>;
+  }
+
+  function ingredientGrid(
+    target:
+      | "wholeIngredientIds"
+      | "firstHalfIngredientIds"
+      | "secondHalfIngredientIds",
+  ) {
+    const selected = draft[target];
+    const second = target === "secondHalfIngredientIds";
+    const gridClass = sideBySide ? "grid grid-cols-1 gap-2 lg:grid-cols-2" : "grid grid-cols-2 gap-2 sm:grid-cols-3";
+
+    const ingredientButton = (ingredient: Ingredient) => {
+      const active = selected.includes(ingredient.id);
+      return (
+        <button
+          type="button"
+          key={ingredient.id}
+          aria-pressed={active}
+          onClick={() => toggleIngredient(target, ingredient.id)}
+          className={
+            (sideBySide ? "min-h-[52px] p-2 " : "min-h-[68px] p-3 ") + "min-w-0 rounded-[14px] border text-left transition " +
+            (isDark
+              ? active
+                ? second ? "border-sky-400 bg-sky-500/15 text-white" : "border-red-400 bg-red-500/15 text-white"
+                : "border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.07]"
+              : active
+                ? second ? "border-sky-400 bg-sky-50 text-neutral-950" : "border-red-300 bg-red-50 text-neutral-950"
+                : "border-neutral-200 bg-white text-neutral-900 hover:border-neutral-300")
+          }
+        >
+          <div className="flex items-start justify-between gap-2">
+            <b className="min-w-0 break-words alento-ui-control leading-4">{ingredient.name}</b>
+            <span
+              className={
+                "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-black " +
+                (active
+                  ? second ? "bg-sky-700 text-white" : "bg-[var(--brand-red)] text-white"
+                  : isDark
+                    ? "border border-white/20 text-white/40"
+                    : "border border-neutral-300 text-neutral-400")
+              }
+            >
+              {active ? "✓" : "+"}
+            </span>
+          </div>
+          <span
+            className={
+              "mt-1 block text-[10px] font-semibold " +
+              (isDark ? "text-white/42" : "text-neutral-500")
+            }
+          >
+            + {money(ingredient.basePrice)}
+          </span>
+        </button>
+      );
+    };
+
+    const normalizedQuery = ingredientQuery
+      .trim()
+      .toLocaleLowerCase("es");
+    const matchingIngredients = normalizedQuery
+      ? catalog.modifiers.filter((ingredient) =>
+          ingredient.name.toLocaleLowerCase("es").includes(normalizedQuery),
+        )
+      : catalog.modifiers;
+
+    const visibleIngredients =
+      ingredientGroupFilter === "ALL"
+        ? matchingIngredients
+        : ingredientGroupFilter === "UNGROUPED"
+          ? matchingIngredients.filter(
+              (ingredient) => !ingredient.ingredientGroupId,
+            )
+          : matchingIngredients.filter(
+              (ingredient) =>
+                ingredient.ingredientGroupId === ingredientGroupFilter,
+            );
+
+    return (
+      <div>
         {ingredientGroupFilter === "ALL" ? (
           <div className="space-y-5">
             {ingredientGroups.map((group) => {
@@ -451,11 +447,11 @@ export default function CustomPizzaConfigurator({
                     <h4 className="text-[11px] font-black uppercase tracking-[0.08em]">
                       {group.name}
                     </h4>
-                    <span className={"text-[9px] " + muted}>
+                    <span className={"alento-ui-micro " + muted}>
                       {ingredients.length}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  <div className={gridClass}>
                     {ingredients.map(ingredientButton)}
                   </div>
                 </section>
@@ -467,7 +463,7 @@ export default function CustomPizzaConfigurator({
                 <h4 className="mb-2 text-[11px] font-black uppercase tracking-[0.08em]">
                   Sin categoría
                 </h4>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className={gridClass}>
                   {matchingIngredients
                     .filter((ingredient) => !ingredient.ingredientGroupId)
                     .map(ingredientButton)}
@@ -476,12 +472,12 @@ export default function CustomPizzaConfigurator({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className={gridClass}>
             {visibleIngredients.map(ingredientButton)}
           </div>
         )}
 
-        {matchingIngredients.length === 0 && (
+        {visibleIngredients.length === 0 && (
           <p className={"mt-3 rounded-xl border px-3 py-3 text-[11px] " + (isDark ? "border-white/10 bg-white/[0.03] text-white/40" : "border-neutral-200 bg-neutral-50 text-neutral-500")}>
             No encontramos ingredientes con esa búsqueda.
           </p>
@@ -511,8 +507,8 @@ export default function CustomPizzaConfigurator({
     >
       <div
         className={
-          "flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-[30px] border shadow-[0_30px_90px_rgba(0,0,0,.48)] sm:max-w-[780px] sm:rounded-[30px] " +
-          shell
+          "flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-[30px] border shadow-[0_30px_90px_rgba(0,0,0,.48)] sm:rounded-[30px] " +
+          (halfLayout === "columns" ? "sm:max-w-[1080px] " : "sm:max-w-[780px] ") + shell
         }
       >
         <header
@@ -582,7 +578,7 @@ export default function CustomPizzaConfigurator({
                   : step === 2
                     ? "¿Completa o mitad y mitad?"
                     : draft.mode === "HALF_HALF"
-                      ? step === 3
+                      ? sideBySide ? "Elige los ingredientes de ambas mitades" : step === 3
                         ? "Ingredientes de la primera mitad"
                         : "Ingredientes de la segunda mitad"
                       : "Elige los ingredientes"}
@@ -685,15 +681,14 @@ export default function CustomPizzaConfigurator({
                       <button
                         type="button"
                         key={mode}
+                        aria-pressed={selected}
                         onClick={() => {
                           setDraft({ ...draft, mode });
                           setError("");
                         }}
                         className={
                           "rounded-[18px] border p-4 text-left transition " +
-                          (selected
-                            ? "border-[var(--brand-red)] bg-red-500/10"
-                            : card)
+                          pizzaModeChoiceClass(selected, isDark)
                         }
                       >
                         <div className="flex items-center justify-between gap-3">
@@ -711,7 +706,7 @@ export default function CustomPizzaConfigurator({
                             {selected ? "✓" : ""}
                           </span>
                         </div>
-                        <p className={"mt-2 text-[11px] leading-5 " + muted}>
+                        <p className={"mt-2 alento-ui-body leading-5 " + (selected ? "text-white/80" : muted)}>
                           {description}
                         </p>
                       </button>
@@ -721,12 +716,24 @@ export default function CustomPizzaConfigurator({
               </div>
             )}
 
-            {step >= 3 &&
-              (draft.mode === "WHOLE"
-                ? ingredientGrid("wholeIngredientIds")
-                : step === 3
-                  ? ingredientGrid("firstHalfIngredientIds")
-                  : ingredientGrid("secondHalfIngredientIds"))}
+            {step >= 3 && (
+              <div className="space-y-3">
+                {draft.mode === "HALF_HALF" && <PizzaHalfIndicator theme={theme} activeHalf={sideBySide ? undefined : step === 3 ? 1 : 2} firstSelection={draft.firstHalfIngredientIds.map(id => catalog.modifiers.find(item => item.id === id)?.name).filter(Boolean).join(" + ") || "Sin ingredientes"}/>}
+                {ingredientFilters()}
+                {sideBySide ? (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {([1, 2] as const).map(half => {
+                      const target = half === 1 ? "firstHalfIngredientIds" : "secondHalfIngredientIds";
+                      const count = draft[target].length;
+                      return <section key={half} className={`min-w-0 rounded-xl border p-3 ${pizzaHalfPanelClass(half, isDark)}`}>
+                        <div className="mb-3 flex items-center justify-between gap-2 alento-ui-status"><span>Mitad {half}</span><span>{count} ingrediente{count === 1 ? "" : "s"}</span></div>
+                        {ingredientGrid(target)}
+                      </section>;
+                    })}
+                  </div>
+                ) : draft.mode === "WHOLE" ? ingredientGrid("wholeIngredientIds") : step === 3 ? ingredientGrid("firstHalfIngredientIds") : ingredientGrid("secondHalfIngredientIds")}
+              </div>
+            )}
           </div>
 
           <div

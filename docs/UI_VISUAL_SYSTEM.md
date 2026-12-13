@@ -352,3 +352,7 @@ Ajuste visual aprobado sobre main 21a90ee (PR #24 fusionado; Quality CI #466 apr
 ### Compra asistida móvil: mitades de combo
 
 Una lista de ingredientes por paso, indicador visual de mitad activa, resumen de primera mitad en segunda, CTA Siguiente mitad y retorno al inicio del contenido. Mantiene escala alento-ui y diseño oscuro de compra asistida; POS sin cambios.
+
+### Indicador de pizza dividida y paneles de mitades
+
+PizzaHalfIndicator y PizzaHalfGlyph son la referencia visual compartida: mitad 1 roja, mitad 2 azul, inactiva gris; POS muestra las dos activas y web una activa por paso. pizzaHalfPresentation comparte tonos y clases del selector. POS Arma Tu Pizza usa dos paneles hermanos con contadores, filtro común y tarjetas compactas; en móvil los paneles se apilan. Cocina usa el glifo compacto en etiqueta de modalidad, sin modificar colores de familias.

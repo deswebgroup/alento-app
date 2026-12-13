@@ -301,3 +301,7 @@ Constructor administrativo, POS y web admiten una pizza completa o mitad y mitad
 ### Mantenimiento de combos existentes
 
 Edición de precio exclusiva del constructor, precios de catálogo derivados y retiro explícito de tamaños/sabores/antojos/bebidas no disponibles. Pendiente validación productiva; ver HANDOFF.md.
+
+### Presentación compartida de mitades
+
+POS Arma Tu Pizza con ambas mitades simultáneas; indicador gráfico compartido en web, combos y Cocina. Solo presentación, pendiente validación productiva; ver HANDOFF.md.

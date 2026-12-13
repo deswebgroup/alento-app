@@ -15,6 +15,7 @@ import {
   isTwoFlavorPizzaProduct,
   pizzaCrustPrice,
 } from "@/lib/pizzaConfiguration";
+import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
 import ComboIngredientPicker from "@/components/ComboIngredientPicker";
 import type { PublicCartItem } from "@/lib/publicCart";
 
@@ -841,6 +842,7 @@ export default function PublicProductConfigurator({
 
       return (
         <>
+          <div className="mb-3"><PizzaHalfIndicator activeHalf={first ? 1 : 2} flavor firstSelection={catalog.pizzaFlavors.find(flavor => flavor.id === firstFlavorId)?.name}/></div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {catalog.pizzaFlavors.map((flavor) => {
               const disabled = !first && firstFlavorId === flavor.id;

@@ -1686,6 +1686,7 @@ export default function StructuredPosPageV2() {
           catalog={catalog}
           initialConfiguration={customPizzaConfig.configuration}
           theme="light"
+          halfLayout="columns"
           actionLabel={editingCartKey ? "Guardar cambios" : "Agregar al pedido"}
           onClose={() => {
             setCustomPizzaConfig(null);

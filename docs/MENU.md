@@ -689,3 +689,7 @@ El precio de COMBO se modifica exclusivamente en Configurar combo y precio, medi
 ### Compra asistida de combos por mitades
 
 En web, seleccionar mitad y mitad agrega un paso independiente para la segunda mitad. Cada paso muestra una lista, conserva selecciones y valida su cantidad; precio y configuración persistida no cambian. POS mantiene el selector simultáneo. Ver HANDOFF.md.
+
+### Presentación unificada de pizzas por mitades
+
+Arma Tu Pizza en POS muestra ambas mitades en el último paso, dos columnas responsive con búsqueda y filtro compartidos, selecciones independientes y precio vigente. En web, Arma Tu Pizza y Pizza de 2 sabores conservan pasos separados con indicador gráfico de mitad activa y resumen de primera mitad. Los combos reutilizan el mismo indicador. Sin cambios comerciales. Ver HANDOFF.md.

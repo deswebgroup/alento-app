@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PizzaHalfGlyph } from "@/components/PizzaHalfIndicator";
 import KitchenOrderAlerts from "@/components/KitchenOrderAlerts";
 import { Circle, CircleCheck, Clock3, CookingPot, Pizza, Ruler, Settings2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -166,6 +167,14 @@ function crustTone(value: string) {
     icon: "bg-neutral-900 text-white",
     label: "text-neutral-500",
   };
+}
+
+function KitchenPizzaModeBadge({ mode }: { mode: "WHOLE" | "HALF_HALF" }) {
+  const split = mode === "HALF_HALF";
+  return <span className={`inline-flex min-h-[52px] items-center gap-2 rounded-[14px] border px-3 py-2 alento-ui-status ${split ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+    {split ? <PizzaHalfGlyph compact className="h-7 w-8 shrink-0"/> : <Circle className="h-6 w-6 shrink-0 text-emerald-700" aria-hidden="true"/>}
+    <span>{split ? "Mitad y mitad" : "Pizza completa"}</span>
+  </span>;
 }
 
 function KitchenSizeBadge({ value }: { value: string }) {
@@ -753,7 +762,7 @@ function KitchenItem({
                             }
                           />
                         ))}
-                    {pizza.mode && <span className="alento-ui-control rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-2">{pizza.mode === "HALF_HALF" ? "Mitad y mitad" : "Completa"}</span>}
+                    {pizza.mode && <KitchenPizzaModeBadge mode={pizza.mode}/> }
                   </div>
                   {pizza.mode === "HALF_HALF" ? <div className="mt-2 grid gap-2 sm:grid-cols-2"><KitchenIngredientBlock title="Mitad 1" ingredients={pizza.firstHalfIngredients ?? []} tone="first"/><KitchenIngredientBlock title="Mitad 2" ingredients={pizza.secondHalfIngredients ?? []} tone="second"/></div> : pizza.mode === "WHOLE" ? <div className="mt-2"><KitchenIngredientBlock title="Pizza completa" ingredients={pizza.ingredients ?? []} tone="complete"/></div> : null}
                 </div>
@@ -818,17 +827,7 @@ function KitchenItem({
                 {customPizzaPresentation.crustLabel && (
                   <KitchenCrustBadge value={customPizzaPresentation.crustLabel} />
                 )}
-                <span
-                  className={
-                    customPizzaPresentation.mode === "HALF_HALF"
-                      ? "inline-flex min-h-[52px] items-center rounded-[14px] border-2 border-red-200 bg-red-50 px-4 py-2 text-[11px] font-black uppercase tracking-[0.08em] text-red-800"
-                      : "inline-flex min-h-[52px] items-center rounded-[14px] border-2 border-emerald-200 bg-emerald-50 px-4 py-2 text-[11px] font-black uppercase tracking-[0.08em] text-emerald-800"
-                  }
-                >
-                  {customPizzaPresentation.mode === "HALF_HALF"
-                    ? "Mitad y mitad"
-                    : "Pizza completa"}
-                </span>
+                <KitchenPizzaModeBadge mode={customPizzaPresentation.mode}/>
               </div>
 
               {customPizzaPresentation.mode === "HALF_HALF" ? (
