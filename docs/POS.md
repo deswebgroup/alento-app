@@ -472,3 +472,8 @@ StructuredPosPageV2 reutiliza PublicPurchaseControls y PublicPurchaseHeader con 
 ### Carrito compartido y fotografías de combos — 2026-12-13
 
 PosCartLine adapta PublicCartLine al tema claro, consumiendo el presentador existente y la foto de catálogo sin modificar persistencia. Arma tu pizza, pizzas y combos disponibles permiten edición mediante botón explícito; la edición usa editCartItem y el guardado existente conserva la cantidad. Cantidades y eliminación por decremento permanecen en changeQty. No hay nuevo botón de eliminar línea completa. Los grupos de combo usan la fotografía disponible aunque solo haya una opción (Combo Antojo incluido). No cambia el resumen, cliente, modalidad, precios, descuentos, borrador, checkout ni pagos.
+
+
+### Densidad compacta del carrito POS (2026-12-13)
+
+La variante clara de PublicCartLine reduce miniatura, márgenes, contadores y altura de controles con puntero fino, mantiene áreas táctiles de 48 px por defecto y botón Editar independiente a la derecha. Evita títulos repetidos, conserva nombres completos y notas, mitades rojo/azul, precio y acciones actuales. No afecta la variante cliente. Ver UI_VISUAL_SYSTEM.md y HANDOFF.md.

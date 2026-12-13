@@ -31,6 +31,22 @@ describe("tarjeta integral de carrito cliente y POS",()=>{
     expect(light).toContain("bg-sky-50");
     expect(light).toContain("minmax(min(100%,140px),1fr)");
   });
+  it("compacta solo la variante operativa sin reducir áreas táctiles por defecto",()=>{
+    const dark = renderToStaticMarkup(createElement(PublicCartLine,publicProps));
+    const light = renderToStaticMarkup(createElement(PosCartLine,posProps));
+    expect(light).toContain("h-12 w-12 bg-neutral-100");
+    expect(light).toContain("h-[26px] min-w-[26px]");
+    expect(light).toContain("rounded-xl border-neutral-300 bg-white p-2");
+    expect(light).toContain("min-h-12 min-w-12");
+    expect(light).toContain("[@media(pointer:fine)]:min-h-8");
+    expect(light).toContain("[@media(pointer:fine)]:h-8");
+    expect(light).not.toContain(">Ingredientes<");
+    expect(light).toContain("3 ingredientes seleccionados");
+    expect(light).toContain("Poca salsa");
+    expect(dark).toContain("h-8 min-w-8 alento-ui-title");
+    expect(dark).toContain(">Ingredientes<");
+    expect(dark).not.toContain("[@media(pointer:fine)]:h-8");
+  });
   it("conserva acciones diferentes y evita un botón que envuelva otros controles",()=>{
     const dark = renderToStaticMarkup(createElement(PublicCartLine,publicProps));
     const light = renderToStaticMarkup(createElement(PosCartLine,posProps));
