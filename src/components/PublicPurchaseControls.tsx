@@ -29,7 +29,7 @@ const optionalIcons = {
 } as const;
 
 export function PublicPurchaseOptional({title, value, children, required = false, kind = "extras"}: {
-  title: string; value?: string; children: ReactNode; required?: boolean; kind?: keyof typeof optionalIcons;
+  title: string; value?: string; children?: ReactNode; required?: boolean; kind?: keyof typeof optionalIcons;
 }) {
   const Icon = optionalIcons[kind];
   return <details open={required || undefined} className="group/purchase-option overflow-hidden rounded-xl border border-[#ef3340] bg-[#19191b]">

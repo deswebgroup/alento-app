@@ -30,7 +30,7 @@ describe("presentación oficial de compra guiada", () => {
 
   it("usa el mismo desplegable rojo con icono y flecha en todas las variantes", () => {
     for (const kind of ["crust", "extras", "note", "review"] as const) {
-      const html = renderToStaticMarkup(createElement(PublicPurchaseOptional, {kind, title: "Opciones", children: "Contenido"}));
+      const html = renderToStaticMarkup(createElement(PublicPurchaseOptional, {kind, title: "Opciones"}, "Contenido"));
       expect(html).toContain("<details");
       expect(html).toContain("<summary");
       expect(html).toContain("from-[#a4111c]");
@@ -42,7 +42,7 @@ describe("presentación oficial de compra guiada", () => {
   });
 
   it("mantiene abierto el borde obligatorio y conserva el valor visible", () => {
-    const html = renderToStaticMarkup(createElement(PublicPurchaseOptional, {kind:"crust", title:"Borde", value:"Elige un borde", required:true, children:"Tradicional"}));
+    const html = renderToStaticMarkup(createElement(PublicPurchaseOptional, {kind:"crust", title:"Borde", value:"Elige un borde", required:true}, "Tradicional"));
     expect(html).toContain('open=""');
     expect(html).toContain("Elige un borde");
     expect(html).toContain("Tradicional");
