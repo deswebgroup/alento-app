@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
-import { presentOrderItemConfiguration } from "@/lib/orderPresentation";
+import { presentOrderItemConfiguration, presentReceiptCombo } from "@/lib/orderPresentation";
 import { orderCode } from "@/lib/orderCode";
 
 const LOGO = "/api/receipt-logo";
@@ -166,6 +166,7 @@ function receiptCustomPizza(configuration: unknown): ReceiptCustomPizza | null {
 
 function itemReceiptBreakdown(item: Order["items"][number]) {
   const customPizza = receiptCustomPizza(item.configuration);
+  const receiptCombo = presentReceiptCombo(item.configuration);
   const crust = pizzaCrustSnapshot(item.configuration);
   const crustTotal = crust ? crust.price * Math.max(1, item.quantity) : 0;
   const baseLineTotal = Math.max(
@@ -173,7 +174,7 @@ function itemReceiptBreakdown(item: Order["items"][number]) {
     Number(item.lineTotal) - crustTotal,
   );
 
-  const details = customPizza
+  const details = customPizza || receiptCombo
     ? []
     : presentOrderItemConfiguration(item.configuration).filter(
         (detail) =>
@@ -182,6 +183,7 @@ function itemReceiptBreakdown(item: Order["items"][number]) {
 
   return {
     customPizza,
+    receiptCombo,
     crust,
     crustTotal,
     baseLineTotal,
@@ -626,6 +628,48 @@ export default function ThermalReceiptPage() {
                           </ul>
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {breakdown.receiptCombo && (
+                    <div className="receipt-custom-pizza ml-[13px] mt-1.5" style={{ overflowWrap: "anywhere" }}>
+                      {breakdown.receiptCombo.pizzas.map((pizza, pizzaIndex) => (
+                        <div key={pizzaIndex} className="mt-1.5">
+                          <p className="receipt-detail" style={{ fontWeight: 900 }}>
+                            {pizza.title.toUpperCase()}
+                          </p>
+                          {pizza.mode && (
+                            <div className="receipt-custom-mode mt-1 inline-block border-[1.5px] border-black px-1.5 py-[3px] text-[11px] font-black">
+                              {pizza.mode.toUpperCase()}
+                            </div>
+                          )}
+                          {pizza.flavor && (
+                            <p className="receipt-detail">{pizza.flavor.toUpperCase()}</p>
+                          )}
+                          {pizza.blocks.length > 0 && (
+                            <div className="receipt-custom-halves mt-1.5 flex flex-col gap-1.5">
+                              {pizza.blocks.map((block) => (
+                                <div key={block.label} className="receipt-custom-half border-[1.5px] border-black px-1.5 py-1 text-[10px] font-black leading-[13px]">
+                                  <b>{block.label.toUpperCase()}</b>
+                                  <ul className="ml-[13px] mt-1 list-disc">
+                                    {(block.ingredients.length ? block.ingredients : ["Sin ingredientes"]).map((ingredient, index) => (
+                                      <li key={index}>{ingredient.toUpperCase()}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                      {breakdown.receiptCombo.groups.map((group, index) => (
+                        <div key={index} style={{ marginTop: 6 }}>
+                          <p className="receipt-detail" style={{ fontWeight: 900 }}>{group.label.toUpperCase()}</p>
+                          {group.values.map((value, valueIndex) => (
+                            <p key={valueIndex} className="receipt-detail">{value.toUpperCase()}</p>
+                          ))}
+                        </div>
+                      ))}
                     </div>
                   )}
 

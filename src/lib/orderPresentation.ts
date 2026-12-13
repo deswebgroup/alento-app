@@ -120,6 +120,31 @@ export function presentComboOrderConfiguration(
   return pizzas.length || groups.length ? { pizzas, groups } : null;
 }
 
+export function presentReceiptCombo(configuration: unknown) {
+  const combo = presentComboOrderConfiguration(configuration);
+  if (!combo || !combo.pizzas.some((pizza) => pizza.mode)) return null;
+
+  return {
+    pizzas: combo.pizzas.map((pizza, index) => ({
+      title: [combo.pizzas.length > 1 ? `Pizza ${index + 1}` : "Pizza", pizza.sizeName].filter(Boolean).join(" "),
+      mode: pizza.mode === "HALF_HALF" ? "Mitad y mitad" : pizza.mode === "WHOLE" ? "Pizza completa" : "",
+      flavor: pizza.mode ? "" : pizza.flavor,
+      blocks: pizza.mode === "HALF_HALF"
+        ? [
+            { label: "Mitad 1", ingredients: pizza.firstHalfIngredients ?? [] },
+            { label: "Mitad 2", ingredients: pizza.secondHalfIngredients ?? [] },
+          ]
+        : pizza.mode === "WHOLE"
+          ? [{ label: "Ingredientes", ingredients: pizza.ingredients ?? [] }]
+          : [],
+    })),
+    groups: combo.groups.map((group) => ({
+      label: group.label.toLocaleLowerCase("es-CO") === "antojo" ? "Acompañante" : group.label,
+      values: group.values,
+    })),
+  };
+}
+
 function fromPosSnapshot(detail: string): PresentedDetail[] {
   const parts = detail.split("·").map((part) => part.trim()).filter(Boolean);
   const result: PresentedDetail[] = [];

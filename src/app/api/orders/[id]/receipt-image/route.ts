@@ -3,7 +3,7 @@ import sharp from "sharp";
 import opentype from "opentype.js";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
-import { presentOrderItemConfiguration } from "@/lib/orderPresentation";
+import { presentOrderItemConfiguration, presentReceiptCombo } from "@/lib/orderPresentation";
 import { orderCode } from "@/lib/orderCode";
 
 export const runtime = "nodejs";
@@ -483,6 +483,7 @@ export async function GET(
 
   for (const item of order.items) {
     const customPizza = receiptCustomPizza(item.configuration);
+    const receiptCombo = presentReceiptCombo(item.configuration);
     const crust = pizzaCrustSnapshot(item.configuration);
     const crustTotal = crust
       ? crust.price * Math.max(1, item.quantity)
@@ -491,7 +492,7 @@ export async function GET(
       0,
       Number(item.lineTotal) - crustTotal,
     );
-    const details = customPizza
+    const details = customPizza || receiptCombo
       ? []
       : presentOrderItemConfiguration(item.configuration).filter(
           (detail) =>
@@ -588,6 +589,70 @@ export async function GET(
         ingredientLines("MITAD 2", customPizza.secondHalfIngredients);
       } else {
         ingredientLines("INGREDIENTES", customPizza.wholeIngredients);
+      }
+    } else if (receiptCombo) {
+      // Measure the real glyph widths so long snapshot names stay inside the paper.
+      const wrapCombo = (value: string, size: number, weight: number, maxWidth: number) => {
+        const font = fontForWeight(fonts, weight);
+        const fits = (candidate: string) => font.getAdvanceWidth(candidate, size) <= maxWidth;
+        const lines: string[] = [];
+        let current = "";
+        for (const word of value.toUpperCase().split(/\s+/).filter(Boolean)) {
+          const candidate = current ? `${current} ${word}` : word;
+          if (fits(candidate)) {
+            current = candidate;
+            continue;
+          }
+          if (current) lines.push(current);
+          current = "";
+          for (const character of word) {
+            if (current && !fits(current + character)) {
+              lines.push(current);
+              current = "";
+            }
+            current += character;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      };
+      const comboText = (value: string, size: number, weight: number, indent = 28, gap = 3) => {
+        for (const textLine of wrapCombo(value, size, weight, contentWidth - indent - 8)) {
+          leftText(textLine, size, weight, indent, gap);
+        }
+      };
+      for (const pizza of receiptCombo.pizzas) {
+        y += 5;
+        comboText(pizza.title, 24, 900);
+        if (pizza.mode) {
+          const label = pizza.mode.toUpperCase();
+          const badgeWidth = fontForWeight(fonts, 900).getAdvanceWidth(label, 21) + 24;
+          parts.push(`<rect x="${left + 28}" y="${y}" width="${badgeWidth}" height="34" fill="none" stroke="#000" stroke-width="2.5"/>`);
+          y += 24;
+          parts.push(textAsPath(fonts, label, left + 40, y, 21, 900));
+          y += 17;
+        }
+        if (pizza.flavor) comboText(pizza.flavor, 22, 700);
+        for (const block of pizza.blocks) {
+          const boxIndent = 28;
+          const boxWidth = contentWidth - boxIndent;
+          const ingredientLines = (block.ingredients.length ? block.ingredients : ["Sin ingredientes"])
+            .flatMap((ingredient) => wrapCombo(`- ${ingredient}`, 21, 700, boxWidth - 38));
+          const boxHeight = 45 + ingredientLines.length * 25;
+          parts.push(`<rect x="${left + boxIndent}" y="${y}" width="${boxWidth}" height="${boxHeight}" fill="none" stroke="#000" stroke-width="2.5"/>`);
+          const boxBottom = y + boxHeight;
+          y += 8;
+          leftText(block.label.toUpperCase(), 22, 900, boxIndent + 12, 5);
+          for (const ingredientLine of ingredientLines) {
+            leftText(ingredientLine, 21, 700, boxIndent + 16, 4);
+          }
+          y = boxBottom + 9;
+        }
+      }
+      for (const group of receiptCombo.groups) {
+        y += 5;
+        comboText(group.label, 22, 900);
+        for (const value of group.values) comboText(value, 22, 700);
       }
     } else {
       for (const detail of details) {
