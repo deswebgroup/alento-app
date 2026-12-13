@@ -497,3 +497,8 @@ ComboPizzaSnapshot conserva ingredients para pizzas completas históricas y aña
 ### Fuente de precio comercial de combos
 
 comboConfiguration.ts comparte estimador y rango para catálogo/admin/ficha pública. basePrice del producto COMBO es derivado, no entrada de editor general. El normalizador server-side mantiene autoridad y snapshots. Constructor permite retirar relaciones inactivas antes de guardar; no modifica datos automáticamente.
+
+
+### Presentación de compra guiada pública (2026-12-13)
+
+`PublicPurchaseHeader`, `PublicPurchaseControls` y `publicPurchaseShellClass` son la capa UI compartida de `PublicProductConfigurator`, `CustomPizzaConfigurator` en modo cliente y `ComboIngredientPicker` en web. `publicPurchaseFlow.ts` construye pasos de combos desde opciones reales; `pizzaHalfPresentation.ts` define títulos de pasos de pizzas públicas manteniendo los de POS. No contienen fórmulas de negocio ni normalización persistida; usan builders/estimadores existentes. Los productos simples usan alta directa. No crear un segundo flujo de carrito ni tocar el contrato de pedido por ajustes de presentación. Ver MENU.md y UI_VISUAL_SYSTEM.md.

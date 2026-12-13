@@ -12,7 +12,8 @@ import {
   type CustomPizzaDraftChoice,
 } from "@/lib/customPizzaConfiguration";
 import PublicPurchaseHeader from "@/components/PublicPurchaseHeader";
-import { publicPurchasePrimaryClass, publicPurchaseConfirmClass, publicPurchaseBackClass, publicPurchaseFooterClass, pizzaIngredientPanelClass, pizzaIngredientChoiceClass } from "@/lib/pizzaHalfPresentation";
+import { publicCustomPizzaStepTitles, publicPurchaseShellClass, publicPurchasePrimaryClass, publicPurchaseConfirmClass, publicPurchaseBackClass, publicPurchaseFooterClass, pizzaIngredientPanelClass } from "@/lib/pizzaHalfPresentation";
+import { PublicPurchaseChoice, PublicPurchaseFooter, PublicPurchaseOptional } from "@/components/PublicPurchaseControls";
 import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
 import { customPizzaStepTitles, pizzaHalfPanelClass, pizzaModeChoiceClass, type PizzaHalfLayout } from "@/lib/pizzaHalfPresentation";
 import { pizzaCrustPrice } from "@/lib/pizzaConfiguration";
@@ -67,7 +68,7 @@ function money(value: number) {
   }).format(value);
 }
 
-function defaultCrustId(crusts: Crust[]) {
+function defaultCrustId(crusts: Crust[], allowFallback = true) {
   const traditional = crusts.find((crust) =>
     crust.name
       .trim()
@@ -76,7 +77,7 @@ function defaultCrustId(crusts: Crust[]) {
       .replace(/[\u0300-\u036f]/g, "")
       .includes("tradicional"),
   );
-  return traditional?.id ?? crusts[0]?.id ?? null;
+  return traditional?.id ?? (allowFallback ? crusts[0]?.id ?? null : null);
 }
 
 function ingredientIds(
@@ -121,7 +122,7 @@ export default function CustomPizzaConfigurator({
   const [draft, setDraft] = useState<CustomPizzaDraftChoice>(() => ({
     sizeId: initialConfiguration?.size.id ?? null,
     crustId:
-      initialConfiguration?.crust.id ?? defaultCrustId(catalog.crusts),
+      initialConfiguration?.crust.id ?? defaultCrustId(catalog.crusts, pricingMode !== "customer"),
     mode: initialConfiguration?.mode ?? null,
     wholeIngredientIds: ingredientIds(
       initialConfiguration?.wholeIngredients,
@@ -134,11 +135,10 @@ export default function CustomPizzaConfigurator({
     ),
   }));
 
-  const steps = useMemo(() => customPizzaStepTitles(draft.mode, halfLayout), [draft.mode, halfLayout]);
-  const sideBySide = halfLayout === "columns" && draft.mode === "HALF_HALF";
-
   const isDark = theme === "dark";
   const publicFlow = pricingMode === "customer" && isDark;
+  const steps = useMemo(() => publicFlow ? publicCustomPizzaStepTitles(draft.mode) : customPizzaStepTitles(draft.mode, halfLayout), [draft.mode, halfLayout, publicFlow]);
+  const sideBySide = !publicFlow && halfLayout === "columns" && draft.mode === "HALF_HALF";
   const selectedSize = catalog.sizes.find(
     (size) => size.id === draft.sizeId,
   );
@@ -210,7 +210,7 @@ export default function CustomPizzaConfigurator({
       currentCrust &&
       pizzaCrustPrice(currentCrust, sizeId) != null
         ? draft.crustId
-        : catalog.crusts.find(
+        : publicFlow ? null : catalog.crusts.find(
             (crust) => pizzaCrustPrice(crust, sizeId) != null,
           )?.id ?? null;
     setDraft({ ...draft, sizeId, crustId: nextCrustId });
@@ -236,6 +236,13 @@ export default function CustomPizzaConfigurator({
 
   function next() {
     setError("");
+
+    if (publicFlow) {
+      if (step === 0 && (!draft.sizeId || !selectedCrust || pizzaCrustPrice(selectedCrust, draft.sizeId) == null)) { setError("Elige el tamaño y un borde disponible."); return; }
+      if (step > 0 && !draft.mode) { setError("Elige completa o mitad y mitad."); return; }
+      if (step < steps.length - 1) goToStep(step + 1);
+      return;
+    }
 
     if (step === 0 && !draft.sizeId) {
       setError("Selecciona el tamaño antes de continuar.");
@@ -272,12 +279,12 @@ export default function CustomPizzaConfigurator({
           : "No fue posible armar la pizza.";
       setError(message);
       if (message.toLowerCase().includes("tamaño")) setStep(0);
-      else if (message.toLowerCase().includes("borde")) setStep(1);
+      else if (message.toLowerCase().includes("borde")) setStep(publicFlow ? 0 : 1);
       else if (
         message.toLowerCase().includes("completa") ||
         message.toLowerCase().includes("mitad")
       )
-        setStep(2);
+        setStep(publicFlow ? 1 : 2);
     }
   }
 
@@ -290,7 +297,7 @@ export default function CustomPizzaConfigurator({
             onChange={(event) => setIngredientQuery(event.target.value)}
             placeholder="Buscar ingrediente..."
             className={
-              "h-11 w-full rounded-[14px] border px-4 text-[12px] outline-none transition " +
+              (publicFlow ? "min-h-12 text-[14px] " : "h-11 text-[12px] ") + "w-full rounded-[14px] border px-4 outline-none transition " +
               (isDark
                 ? "border-white/10 bg-white/[0.04] text-white placeholder:text-white/25 focus:border-red-400/50"
                 : "border-neutral-200 bg-white text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400")
@@ -303,7 +310,7 @@ export default function CustomPizzaConfigurator({
             type="button"
             onClick={() => setIngredientGroupFilter("ALL")}
             className={
-              "rounded-full border px-3 py-2 text-[10px] font-bold transition " +
+              (publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
               (ingredientGroupFilter === "ALL"
                 ? "border-[var(--brand-red)] bg-[var(--brand-red)] text-white"
                 : isDark
@@ -324,7 +331,7 @@ export default function CustomPizzaConfigurator({
                 key={group.id}
                 onClick={() => setIngredientGroupFilter(group.id)}
                 className={
-                  "rounded-full border px-3 py-2 text-[10px] font-bold transition " +
+                  (publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
                   (ingredientGroupFilter === group.id
                     ? "border-[var(--brand-red)] bg-[var(--brand-red)] text-white"
                     : isDark
@@ -342,7 +349,7 @@ export default function CustomPizzaConfigurator({
               type="button"
               onClick={() => setIngredientGroupFilter("UNGROUPED")}
               className={
-                "rounded-full border px-3 py-2 text-[10px] font-bold transition " +
+                (publicFlow ? "min-h-12 text-[13px] " : "text-[10px] ") + "rounded-full border px-3 py-2 font-bold transition " +
                 (ingredientGroupFilter === "UNGROUPED"
                   ? "border-[var(--brand-red)] bg-[var(--brand-red)] text-white"
                   : isDark
@@ -376,10 +383,7 @@ export default function CustomPizzaConfigurator({
 
     const ingredientButton = (ingredient: Ingredient) => {
       const active = selected.includes(ingredient.id);
-      if (publicFlow) return <button type="button" key={ingredient.id} aria-pressed={active} onClick={() => toggleIngredient(target, ingredient.id)} className={pizzaIngredientChoiceClass(half, active, true) + " min-w-0 transition"}>
-        <span className="flex items-start justify-between gap-1"><span className="min-w-0 break-words">{ingredient.name}</span>{active && <span aria-hidden="true" className="shrink-0">✓</span>}</span>
-        <span className={`mt-1 block alento-ui-micro ${active ? "text-white/90" : "text-white/70"}`}>+ {money(ingredient.basePrice)}</span>
-      </button>;
+      if (publicFlow) return <PublicPurchaseChoice key={ingredient.id} selected={active} half={half} title={ingredient.name} detail={"+ " + money(ingredient.basePrice)} onClick={() => toggleIngredient(target, ingredient.id)}/>;
       return (
         <button
           type="button"
@@ -502,6 +506,7 @@ export default function CustomPizzaConfigurator({
   const currentTitle = steps[step] ?? steps[0];
   const finalStep = step === steps.length - 1;
   const ready = Boolean(draft.sizeId && draft.crustId && draft.mode);
+  const validPublicCrust = Boolean(draft.sizeId && selectedCrust && pizzaCrustPrice(selectedCrust, draft.sizeId) != null);
 
   const shell = isDark
     ? "border-white/[0.12] bg-[radial-gradient(circle_at_82%_0%,rgba(226,26,34,.12),transparent_24%),linear-gradient(180deg,#111214_0%,#0d0e10_100%)] text-white"
@@ -510,6 +515,49 @@ export default function CustomPizzaConfigurator({
   const card = isDark
     ? "border-white/10 bg-white/[0.04]"
     : "border-neutral-200 bg-white";
+
+  if (publicFlow) {
+    const half = draft.mode === "HALF_HALF" ? step === 1 ? 1 : 2 : undefined;
+    const target = half === 1 ? "firstHalfIngredientIds" : half === 2 ? "secondHalfIngredientIds" : "wholeIngredientIds";
+    const currentReady = step === 0 ? validPublicCrust : Boolean(draft.mode && validPublicCrust);
+    const title = step === 0 ? "Elige el tamaño" : half === 1 ? "Elige la primera mitad" : half === 2 ? "Elige la segunda mitad" : "Elige tus ingredientes";
+    const ingredientNames = (ids: number[]) => ids.map(id=>catalog.modifiers.find(item=>item.id===id)?.name).filter(Boolean).join(", ") || "Sin ingredientes";
+    return <div className="fixed inset-0 z-[175] flex items-end justify-center bg-black/78 backdrop-blur-[6px] md:items-center md:p-5" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
+      <div role="dialog" aria-modal="true" aria-label={product.name} className={publicPurchaseShellClass}>
+        <PublicPurchaseHeader name={product.name} current={step} total={steps.length} title={currentTitle} onClose={onClose}/>
+        <div ref={contentRef} className="alento-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+          <h3 className="text-[21px] font-extrabold leading-tight">{title}</h3>
+          {step === 0 ? <div className="mt-4 space-y-3">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{catalog.sizes.map(size=><PublicPurchaseChoice key={size.id} compact selected={draft.sizeId===size.id} title={size.name} detail={String(size.diameterCm)+" cm"} onClick={()=>setSize(size.id)}/>)}</div>
+            {draft.sizeId && <PublicPurchaseOptional title="Borde" value={validPublicCrust ? selectedCrust?.name : "Elige un borde"} required={!validPublicCrust}>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{catalog.crusts.map(crust=>{const amount=pizzaCrustPrice(crust,draft.sizeId);return <PublicPurchaseChoice key={crust.id} compact selected={draft.crustId===crust.id} disabled={amount==null} title={crust.name} detail={amount==null?"No disponible":amount===0?"Incluido":"+ "+money(amount)} onClick={()=>{setDraft({...draft,crustId:crust.id});setError("");}}/>;})}</div>
+            </PublicPurchaseOptional>}
+          </div> : <div className="mt-4 space-y-3">
+            {step===1 && <div className="grid grid-cols-2 gap-2">
+              {(["WHOLE","HALF_HALF"] as const).map(mode=><PublicPurchaseChoice key={mode} selected={draft.mode===mode} title={mode==="WHOLE"?"Completa":"Mitad y mitad"} onClick={()=>{setDraft({...draft,mode});setError("");}}/>)}
+            </div>}
+            {draft.mode && <>
+              {half && <PizzaHalfIndicator theme="dark" activeHalf={half} firstSelection={ingredientNames(draft.firstHalfIngredientIds)}/>}
+              {ingredientFilters()}
+              <section className={"min-w-0 rounded-xl border p-3 "+pizzaIngredientPanelClass(half,true)}>
+                <div className="mb-2 flex items-center justify-between gap-2 text-[14px] font-bold"><span>{half ? "Mitad "+half : "Pizza completa"}</span><span>{draft[target].length} elegidos</span></div>
+                {ingredientGrid(target)}
+              </section>
+              {draft.mode==="HALF_HALF" && <p className="text-[13px] text-white/85">Se cobra la mitad con más ingredientes. Si tienen la misma cantidad, se cobra la de mayor valor.</p>}
+              {finalStep && <details className="rounded-xl border border-white/20 px-3 py-2 text-[13px]">
+                <summary className="min-h-12 cursor-pointer py-3 font-bold">Ver mi elección</summary>
+                {draft.mode==="WHOLE" ? <p>{ingredientNames(draft.wholeIngredientIds)}</p> : <><p className="py-1">Mitad 1: {ingredientNames(draft.firstHalfIngredientIds)}</p><p className="py-1">Mitad 2: {ingredientNames(draft.secondHalfIngredientIds)}</p></>}
+              </details>}
+            </>}
+          </div>}
+          {error && <p role="alert" className="mt-3 rounded-xl border border-red-400/50 bg-red-500/10 p-3 text-[14px] text-red-200">{error}</p>}
+        </div>
+        <PublicPurchaseFooter price={validPublicCrust ? money(price) : undefined} priceLabel={validPublicCrust ? finalStep && draft.mode ? "Total" : "Precio actual" : "Elige el tamaño y borde"} summary={selectedSize ? [selectedSize.name,validPublicCrust?selectedCrust?.name:null].filter(Boolean).join(" · ") : undefined}
+          hint={!currentReady ? step===0 ? "Elige el tamaño y un borde disponible." : "Elige completa o mitad y mitad." : undefined}
+          ready={currentReady} final={finalStep} onBack={step>0?()=>goToStep(step-1):undefined} onAction={finalStep?confirm:next} actionLabel={finalStep?actionLabel:undefined}/>
+      </div>
+    </div>;
+  }
 
   return (
     <div

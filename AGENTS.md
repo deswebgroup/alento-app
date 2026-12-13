@@ -81,6 +81,11 @@ Reutilizar la lógica no significa forzar la misma interfaz.
 
 La app pública, POS, Pedidos, Cocina y Repartidor pueden tener experiencias distintas, pero deben compartir reglas de negocio, configuración, precios y normalización cuando representan la misma acción.
 
+
+### Compra guiada pública: estándar obligatorio
+
+Para nuevos productos y nuevas opciones del catálogo público, usar el flujo existente `PublicProductConfigurator` o la presentación pública de `CustomPizzaConfigurator`, con `PublicPurchaseHeader`, `PublicPurchaseControls` (Choice, Optional y Footer), `publicPurchaseShellClass` y el plan de pasos de `publicPurchaseFlow.ts`/ `pizzaHalfPresentation.ts`. No crear modales o estilos de compra paralelos. STANDARD sin decisiones obligatorias mantiene alta directa. Pasos derivados del catálogo, no del nombre comercial; solo decisiones necesarias; extras/notas opcionales desplegables donde ya se admiten; selección explícita, precio vigente y acción fija. Conservar reglas compartidas, navegación atrás, accesibilidad y pruebas de regresión para cada producto nuevo. Ver `docs/UI_VISUAL_SYSTEM.md` y `docs/MENU.md`.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

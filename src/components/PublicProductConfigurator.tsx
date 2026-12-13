@@ -16,7 +16,9 @@ import {
   pizzaCrustPrice,
 } from "@/lib/pizzaConfiguration";
 import PublicPurchaseHeader from "@/components/PublicPurchaseHeader";
-import { publicPurchasePrimaryClass, publicPurchaseConfirmClass, publicPurchaseBackClass, publicPurchaseFooterClass } from "@/lib/pizzaHalfPresentation";
+import { buildPublicComboSteps, type PublicComboStep } from "@/lib/publicPurchaseFlow";
+import { publicPizzaStepTitles, publicPurchaseShellClass } from "@/lib/pizzaHalfPresentation";
+import { PublicPurchaseChoice as ChoiceButton, PublicPurchaseFooter, PublicPurchaseOptional } from "@/components/PublicPurchaseControls";
 import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
 import ComboIngredientPicker from "@/components/ComboIngredientPicker";
 import type { PublicCartItem } from "@/lib/publicCart";
@@ -102,38 +104,7 @@ type Catalog = {
   modifiers: Modifier[];
 };
 
-type ComboStep =
-  | {
-      kind: "combo-size";
-      key: string;
-      rule: NonNullable<Product["comboPizzaRules"]>[number];
-      unit: number;
-      title: string;
-    }
-  | {
-      kind: "combo-flavor";
-      ingredientSection?: 0 | 1;
-      key: string;
-      rule: NonNullable<Product["comboPizzaRules"]>[number];
-      unit: number;
-      title: string;
-    }
-  | {
-      kind: "combo-group";
-      key: string;
-      group: NonNullable<Product["comboGroups"]>[number];
-      title: string;
-    }
-  | {
-      kind: "combo-note";
-      key: string;
-      title: string;
-    }
-  | {
-      kind: "combo-review";
-      key: string;
-      title: string;
-    };
+type ComboStep = PublicComboStep<NonNullable<Product["comboPizzaRules"]>[number], NonNullable<Product["comboGroups"]>[number]>;
 
 function money(value: number) {
   return new Intl.NumberFormat("es-CO", {
@@ -150,80 +121,6 @@ function isTwoFlavorPizza(product: Product) {
 
 function crustPriceForSize(crust: Crust, sizeId: number | null) {
   return pizzaCrustPrice(crust, sizeId);
-}
-
-function ChoiceButton({
-  selected,
-  disabled = false,
-  compact = false,
-  title,
-  detail,
-  imageUrl,
-  onClick,
-}: {
-  selected: boolean;
-  disabled?: boolean;
-  compact?: boolean;
-  title: string;
-  detail?: string;
-  imageUrl?: string | null;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={
-        "group relative overflow-hidden rounded-[18px] border text-left transition duration-200 disabled:cursor-not-allowed disabled:opacity-30 " +
-        (selected
-          ? "border-[#ff3439] bg-[linear-gradient(145deg,rgba(226,26,34,.18),rgba(255,255,255,.055))] text-white shadow-[0_12px_32px_rgba(226,26,34,.16)]"
-          : "border-white/[0.10] bg-white/[0.045] text-white/76 hover:border-white/20 hover:bg-white/[0.065]")
-      }
-    >
-      <span
-        className={
-          "absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full border text-[13px] font-black shadow-[0_5px_14px_rgba(0,0,0,.24)] backdrop-blur-md transition " +
-          (selected
-            ? "border-[#ff3439] bg-[#ff2630] text-white"
-            : "border-white/35 bg-black/35 text-transparent")
-        }
-        aria-hidden="true"
-      >
-        ✓
-      </span>
-
-      {imageUrl ? (
-        <div className="relative aspect-[16/10] overflow-hidden border-b border-white/[0.07] bg-black/20">
-          <img
-            src={imageUrl}
-            alt=""
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-        </div>
-      ) : null}
-
-      <div
-        className={
-          imageUrl
-            ? "p-3.5"
-            : compact
-              ? "min-h-[72px] px-4 py-3"
-              : "min-h-[96px] p-4"
-        }
-      >
-        <span className="block pr-8 text-[13px] font-black leading-5 text-white">
-          {title}
-        </span>
-        {detail && (
-          <span className="mt-1.5 block text-[10px] leading-[1.45] text-white/40">
-            {detail}
-          </span>
-        )}
-      </div>
-    </button>
-  );
 }
 
 export default function PublicProductConfigurator({
@@ -303,100 +200,10 @@ export default function PublicProductConfigurator({
     return initial;
   });
 
-  const pizzaSteps = twoFlavors
-    ? [
-        "Tamaño",
-        "Primer sabor",
-        "Segundo sabor",
-        "El Mundo De Los Bordes®",
-        "Nota para cocina",
-      ]
-    : [
-        "Tamaño",
-        "El Mundo De Los Bordes®",
-        "Ingredientes extra",
-        "Nota para cocina",
-      ];
+  const pizzaSteps = publicPizzaStepTitles(twoFlavors);
 
-  const comboSteps = useMemo<ComboStep[]>(() => {
-    if (!isCombo) return [];
-    const steps: ComboStep[] = [];
-
-    for (const rule of product.comboPizzaRules ?? []) {
-      for (let unit = 0; unit < rule.quantity; unit += 1) {
-        const selectionKey = String(rule.id) + ":" + String(unit);
-        const suffix = rule.quantity > 1 ? " " + String(unit + 1) : "";
-
-        if (rule.sizes.length > 1) {
-          steps.push({
-            kind: "combo-size",
-            key: "size:" + selectionKey,
-            rule,
-            unit,
-            title: "Tamaño pizza" + suffix,
-          });
-        }
-
-        if (rule.ingredientCount) {
-          const draft = comboIngredientSelections[selectionKey] ?? {};
-          for (const [index, section] of comboIngredientSections(draft).entries()) {
-            steps.push({
-              kind: "combo-flavor",
-              key: (index === 0 ? "flavor:" : "second-half:") + selectionKey,
-              ingredientSection: index === 0 ? 0 : 1,
-              rule,
-              unit,
-              title: (draft.mode === "HALF_HALF" ? section.label : "Ingredientes de la pizza") + suffix,
-            });
-          }
-        } else if (rule.flavors.length > 1) {
-          steps.push({
-            kind: "combo-flavor",
-            key: "flavor:" + selectionKey,
-            rule,
-            unit,
-            title: "Sabor pizza" + suffix,
-          });
-        }
-      }
-    }
-
-    for (const group of product.comboGroups ?? []) {
-      const automaticallySelected =
-        group.options.length === 1 &&
-        group.minSelections === 1 &&
-        group.maxSelections === 1;
-
-      if (!automaticallySelected) {
-        steps.push({
-          kind: "combo-group",
-          key: "group:" + String(group.id),
-          group,
-          title: group.name,
-        });
-      }
-    }
-
-    const hasPizza = (product.comboPizzaRules ?? []).some(
-      (rule) => rule.quantity > 0,
-    );
-
-    if (hasPizza) {
-      steps.push({
-        kind: "combo-note",
-        key: "pizza-note",
-        title: "Nota para cocina",
-      });
-    } else if (steps.length === 0) {
-      steps.push({
-        kind: "combo-review",
-        key: "ready",
-        title: "Combo listo",
-      });
-    }
-
-    return steps;
-  }, [isCombo, product.comboGroups, product.comboPizzaRules, comboIngredientSelections]);
+  const comboSteps = useMemo(() => isCombo ? buildPublicComboSteps(product.comboPizzaRules ?? [], product.comboGroups ?? [], comboIngredientSelections) : [],
+    [isCombo, product.comboGroups, product.comboPizzaRules, comboIngredientSelections]);
 
   const totalSteps = isCombo ? comboSteps.length : pizzaSteps.length;
   const activeComboStep = isCombo ? comboSteps[step] : null;
@@ -417,38 +224,7 @@ export default function PublicProductConfigurator({
 
   function nextPizza() {
     setError("");
-
-    if (step === 0 && !sizeId) {
-      showError("Selecciona el tamaño antes de continuar.");
-      return;
-    }
-
-    if (
-      ((!twoFlavors && step === 1) || (twoFlavors && step === 3)) &&
-      !crustId
-    ) {
-      showError("Selecciona el borde antes de continuar.");
-      return;
-    }
-
-    if (twoFlavors) {
-      if (step === 1 && !firstFlavorId) {
-        showError("Selecciona el primer sabor antes de continuar.");
-        return;
-      }
-      if (step === 2 && !secondFlavorId) {
-        showError("Selecciona el segundo sabor antes de continuar.");
-        return;
-      }
-      if (step === 2 && secondFlavorId === firstFlavorId) {
-        showError("El segundo sabor debe ser diferente al primero.");
-        return;
-      }
-    }
-
-    if (step < totalSteps - 1) {
-      goToStep(step + 1);
-    }
+    if (step < totalSteps - 1) goToStep(step + 1);
   }
 
   function comboSelectionKey(
@@ -650,18 +426,6 @@ export default function PublicProductConfigurator({
     product,
   ]);
 
-  const comboHasAllSizes = useMemo(
-    () =>
-      (product.comboPizzaRules ?? []).every((rule) =>
-        Array.from({ length: rule.quantity }).every((_, unit) =>
-          Boolean(
-            comboPizzaSelections[comboSelectionKey(rule, unit)]?.sizeId,
-          ),
-        ),
-      ),
-    [comboPizzaSelections, product.comboPizzaRules],
-  );
-
   function addPizzaToCart() {
     setError("");
 
@@ -707,7 +471,7 @@ export default function PublicProductConfigurator({
       else if (message.includes("dos sabores") || message.includes("sabores")) {
         setStep(twoFlavors ? 2 : step);
       } else if (message.includes("borde")) {
-        setStep(twoFlavors ? 3 : 1);
+        setStep(0);
       }
 
       showError(message);
@@ -776,8 +540,8 @@ export default function PublicProductConfigurator({
     }
   }
 
-  function renderPizzaStep() {
-    if (step === 0) {
+  function renderPizzaStep(stage = step) {
+    if (stage === 0) {
       return (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {catalog.sizes.map((size) => (
@@ -806,8 +570,8 @@ export default function PublicProductConfigurator({
       );
     }
 
-    if (twoFlavors && (step === 1 || step === 2)) {
-      const first = step === 1;
+    if (twoFlavors && (stage === 1 || stage === 2)) {
+      const first = stage === 1;
       const currentId = first ? firstFlavorId : secondFlavorId;
 
       return (
@@ -821,6 +585,7 @@ export default function PublicProductConfigurator({
                   key={flavor.id}
                   disabled={disabled}
                   selected={currentId === flavor.id}
+                  half={first ? 1 : 2}
                   title={flavor.name}
                   detail={
                     disabled
@@ -835,7 +600,6 @@ export default function PublicProductConfigurator({
                       if (secondFlavorId === flavor.id) {
                         setSecondFlavorId(null);
                       }
-                      goToStep(2);
                     } else {
                       setSecondFlavorId(flavor.id);
                     }
@@ -850,12 +614,9 @@ export default function PublicProductConfigurator({
       );
     }
 
-    if ((!twoFlavors && step === 1) || (twoFlavors && step === 3)) {
+    if (stage === 3) {
       return (
         <div>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-white/45">
-            El Mundo De Los Bordes®
-          </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {catalog.crusts.map((crust) => {
               const price = crustPriceForSize(crust, sizeId);
@@ -885,12 +646,9 @@ export default function PublicProductConfigurator({
       );
     }
 
-    if (!twoFlavors && step === 2) {
+    if (stage === 4) {
       return (
         <div>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.08em] text-white/45">
-            Ingredientes extra · opcional
-          </p>
           {catalog.modifiers.length ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {catalog.modifiers.map((modifier) => (
@@ -912,20 +670,7 @@ export default function PublicProductConfigurator({
       );
     }
 
-    return (
-      <div>
-        <textarea
-          value={note}
-          maxLength={120}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder="Ej. Ligera en salsa"
-          className="h-24 w-full resize-none rounded-[16px] border border-white/10 bg-black/25 p-3 text-[13px] text-white outline-none placeholder:text-white/25 focus:border-[#e21a22]"
-        />
-        <p className="mt-1.5 text-right text-[9px] font-semibold text-white/30">
-          {note.length}/120
-        </p>
-      </div>
-    );
+    return null;
   }
 
   function renderComboStep() {
@@ -933,6 +678,7 @@ export default function PublicProductConfigurator({
     if (!current) return null;
 
     if (current.kind === "combo-size") {
+      if (!current.rule.sizes.length) return <p role="status" className="text-[14px] text-white/85">No hay tamaños disponibles para esta pizza.</p>;
       const key = comboSelectionKey(current.rule, current.unit);
       const selection = comboPizzaSelections[key];
 
@@ -969,6 +715,7 @@ export default function PublicProductConfigurator({
 
       }
 
+      if (!current.rule.flavors.length) return <p role="status" className="text-[14px] text-white/85">No hay sabores disponibles para esta pizza.</p>;
       return (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -1000,19 +747,10 @@ export default function PublicProductConfigurator({
 
     if (current.kind === "combo-group") {
       const selected = comboGroupSelections[current.group.id] ?? [];
+      if (!current.group.options.length) return <p role="status" className="text-[14px] text-white/85">No hay opciones disponibles para esta selección.</p>;
 
       return (
         <div>
-          <div className="mb-3 rounded-[14px] border border-white/8 bg-white/[0.035] px-3 py-2 text-[10px] text-white/45">
-            Elige {current.group.minSelections}
-            {current.group.maxSelections !== current.group.minSelections
-              ? " a " + String(current.group.maxSelections)
-              : ""}{" "}
-            opción{current.group.maxSelections > 1 ? "es" : ""}.
-            <b className="ml-2 text-white/70">
-              {selected.length}/{current.group.maxSelections}
-            </b>
-          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {current.group.options.map((option) => (
               <ChoiceButton
@@ -1031,23 +769,6 @@ export default function PublicProductConfigurator({
               />
             ))}
           </div>
-        </div>
-      );
-    }
-
-    if (current.kind === "combo-note") {
-      return (
-        <div>
-          <textarea
-            value={note}
-            maxLength={120}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="Ej. Pizza bien dorada"
-            className="h-24 w-full resize-none rounded-[16px] border border-white/10 bg-black/25 p-3 text-[13px] text-white outline-none placeholder:text-white/25 focus:border-[#e21a22]"
-          />
-          <p className="mt-1.5 text-right text-[9px] font-semibold text-white/30">
-            {note.length}/120
-          </p>
         </div>
       );
     }
@@ -1081,10 +802,12 @@ export default function PublicProductConfigurator({
 
   const stepHeading = (() => {
     const normalized = currentTitle.toLocaleLowerCase("es");
+    if (activeComboStep?.kind === "combo-group" && /antojo|acompañante/i.test(currentTitle)) return "Elige tu acompañante";
+    if (activeComboStep?.kind === "combo-group" && /bebida/i.test(currentTitle)) return "Elige tu bebida";
 
     if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount && comboIngredientSelections[comboSelectionKey(activeComboStep.rule, activeComboStep.unit)]?.mode === "HALF_HALF") return activeComboStep.ingredientSection === 1 ? "Elige la segunda mitad" : "Elige la primera mitad";
-    if (normalized.includes("primer sabor")) return "Elige el primer sabor";
-    if (normalized.includes("segundo sabor")) return "Elige el segundo sabor";
+    if (normalized.includes("primera mitad") || normalized.includes("primer sabor")) return "Elige la primera mitad";
+    if (normalized.includes("segunda mitad") || normalized.includes("segundo sabor")) return "Elige la segunda mitad";
     if (normalized.includes("sabor")) return "Elige el sabor";
     if (normalized.includes("tamaño")) return "Elige el tamaño";
     if (normalized.includes("borde")) return "Elige tu borde";
@@ -1096,7 +819,7 @@ export default function PublicProductConfigurator({
   })();
 
   const stepHint = (() => {
-    if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount) return "Selecciona " + activeComboStep.rule.ingredientCount + " ingredientes para esta sección";
+    if (activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount) return "";
     if (
       activeComboStep?.kind === "combo-group"
     ) {
@@ -1114,7 +837,7 @@ export default function PublicProductConfigurator({
       return "Opcional";
     }
 
-    return "Selecciona 1 opción";
+    return "";
   })();
 
   const selectionSummary = (() => {
@@ -1215,7 +938,6 @@ export default function PublicProductConfigurator({
   const ingredientStep = activeComboStep?.kind === "combo-flavor" && activeComboStep.rule.ingredientCount ? activeComboStep : null;
   const ingredientDraft = ingredientStep ? comboIngredientSelections[comboSelectionKey(ingredientStep.rule, ingredientStep.unit)] ?? {} : {};
   const ingredientStepReady = !ingredientStep || completeComboIngredientSection(ingredientDraft, ingredientStep.ingredientSection ?? 0, ingredientStep.rule.ingredientCount ?? 0, ingredientStep.rule.ingredients ?? []);
-  const nextHalf = ingredientStep && ingredientDraft.mode === "HALF_HALF" && ingredientStep.ingredientSection === 0;
   const pizzaPriceVisible = twoFlavors
     ? Boolean(
         firstFlavorId &&
@@ -1223,7 +945,7 @@ export default function PublicProductConfigurator({
           firstFlavorId !== secondFlavorId &&
           sizeId,
       )
-    : Boolean(sizeId);
+    : Boolean(sizeId && selectedCrust && crustPriceForSize(selectedCrust, sizeId) != null);
 
   const finalReady = isCombo
     ? comboSteps.every((current) => {
@@ -1253,135 +975,59 @@ export default function PublicProductConfigurator({
       })
     : Boolean(
         sizeId &&
-          crustId &&
+          selectedCrust && crustPriceForSize(selectedCrust, sizeId) != null &&
           (!twoFlavors ||
             (firstFlavorId &&
               secondFlavorId &&
               firstFlavorId !== secondFlavorId)),
       );
 
+  const validCrust = Boolean(sizeId && selectedCrust && crustPriceForSize(selectedCrust, sizeId) != null);
+  const currentReady = isCombo
+    ? activeComboStep?.kind === "combo-size" ? Boolean(comboPizzaSelections[comboSelectionKey(activeComboStep.rule, activeComboStep.unit)]?.sizeId)
+      : ingredientStep ? ingredientStepReady
+      : activeComboStep?.kind === "combo-flavor" ? Boolean(comboPizzaSelections[comboSelectionKey(activeComboStep.rule, activeComboStep.unit)]?.flavorId)
+      : activeComboStep?.kind === "combo-group" ? (comboGroupSelections[activeComboStep.group.id] ?? []).length >= activeComboStep.group.minSelections && (comboGroupSelections[activeComboStep.group.id] ?? []).length <= activeComboStep.group.maxSelections
+      : true
+    : step === 0 ? Boolean(sizeId && validCrust)
+      : step === 1 ? Boolean(firstFlavorId)
+      : Boolean(secondFlavorId && secondFlavorId !== firstFlavorId);
+  const readyToAdvance = currentReady && (!finalStep || finalReady);
+  const hint = readyToAdvance ? undefined : isCombo
+    ? activeComboStep?.kind === "combo-size" ? "Elige el tamaño para continuar."
+      : ingredientStep ? "Completa los ingredientes de esta sección."
+      : "Elige las opciones que faltan."
+    : !sizeId ? "Elige el tamaño." : !validCrust ? "Elige un borde disponible." : "Elige el sabor de esta mitad.";
+  const hasPizza = !isCombo || (product.comboPizzaRules ?? []).some(rule => rule.quantity > 0);
+
   return (
-    <div
-      className="fixed inset-0 z-[110] flex items-end justify-center bg-black/78 backdrop-blur-[6px] md:items-center md:p-5"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <div className="flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-[30px] border border-white/[0.12] bg-[radial-gradient(circle_at_82%_0%,rgba(226,26,34,.12),transparent_24%),linear-gradient(180deg,#111214_0%,#0d0e10_100%)] font-sans text-white shadow-[0_30px_90px_rgba(0,0,0,.58)] md:max-w-[760px] md:rounded-[30px]">
+    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/78 backdrop-blur-[6px] md:items-center md:p-5"
+      onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label={product.name} className={publicPurchaseShellClass}>
         <PublicPurchaseHeader name={product.name} current={step} total={totalSteps} title={currentTitle} onClose={onClose}/>
-
-        <div
-          ref={contentRef}
-          className="alento-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6"
-        >
-          <div>
-            <h3 className="text-[24px] font-black leading-none tracking-[-0.035em] text-white sm:text-[27px]">
-              {stepHeading}
-            </h3>
-            <p className="mt-2 text-[11px] font-medium text-white/38">
-              {stepHint}
-            </p>
-          </div>
-
-          <div className="mt-5">
-            {isCombo ? renderComboStep() : renderPizzaStep()}
-          </div>
-
-          {selectionSummary && (
-            <div className="mt-5 flex items-start gap-3 rounded-[17px] border border-red-400/20 bg-[linear-gradient(100deg,rgba(226,26,34,.11),rgba(255,255,255,.035))] px-4 py-3.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-red-400/15 bg-red-400/10 text-[18px]">
-                🍕
-              </span>
-              <div className="min-w-0 flex-1">
-                <span className="block text-[9px] font-bold uppercase tracking-[0.1em] text-white/30">
-                  {selectionSummary.label}
-                </span>
-                <div className="mt-1.5 space-y-1">
-                  {selectionSummary.lines.map((line, index) => (
-                    <p
-                      key={line.label + "-" + String(index)}
-                      className="flex items-start gap-2 text-[10.5px] leading-4"
-                    >
-                      <span className="shrink-0 font-semibold text-white/38">
-                        {line.label}:
-                      </span>
-                      <b className="min-w-0 font-black text-white/88">
-                        {line.value}
-                      </b>
-                    </p>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <div className="mt-4 flex items-start gap-2 rounded-[15px] border border-red-500/25 bg-red-500/10 p-3 text-[11px] font-semibold leading-5 text-red-200">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500/20 text-[12px]">
-                !
-              </span>
-              <span>{error}</span>
-            </div>
-          )}
+        <div ref={contentRef} className="alento-scroll min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+          <h3 className="text-[21px] font-extrabold leading-tight text-white">{stepHeading}</h3>
+          {stepHint && <p className="mt-1 text-[14px] text-white/85">{stepHint}</p>}
+          <div className="mt-4">{isCombo ? renderComboStep() : renderPizzaStep()}</div>
+          {!isCombo && step === 0 && sizeId && <div className="mt-3 space-y-2">
+            <PublicPurchaseOptional title="Borde" value={validCrust ? selectedCrust?.name : "Elige un borde"} required={!validCrust}>{renderPizzaStep(3)}</PublicPurchaseOptional>
+            {!twoFlavors && catalog.modifiers.length > 0 && <PublicPurchaseOptional title="Ingredientes extra" value={modifierIds.length ? String(modifierIds.length) + " elegidos" : "Opcional"}>{renderPizzaStep(4)}</PublicPurchaseOptional>}
+          </div>}
+          {finalStep && hasPizza && (isCombo || sizeId) && <div className="mt-3"><PublicPurchaseOptional title="Agregar una nota" value={note.trim() ? "Nota escrita" : "Opcional"}>
+            <textarea aria-label="Nota para cocina" value={note} maxLength={120} onChange={event=>setNote(event.target.value)} placeholder="Ej. Pizza bien dorada" className="min-h-24 w-full rounded-xl border border-white/25 bg-black/25 p-3 text-[14px] text-white placeholder:text-white/60"/>
+          </PublicPurchaseOptional></div>}
+          {finalStep && finalReady && selectionSummary && <details className="mt-3 rounded-xl border border-white/20 px-3 py-2 text-[13px]">
+            <summary className="min-h-12 cursor-pointer py-3 font-bold">Ver mi elección</summary>
+            {selectionSummary.lines.map((line,index)=><p key={index} className="py-1 text-white/85">{line.label}: <b>{line.value}</b></p>)}
+          </details>}
+          {error && <p role="alert" className="mt-3 rounded-xl border border-red-400/50 bg-red-500/10 p-3 text-[14px] text-red-200">{error}</p>}
         </div>
-
-        <footer className={publicPurchaseFooterClass}>
-          <div className="flex items-end justify-between gap-2 sm:gap-4">
-            <div className="min-w-0">
-              <span className="block text-[8px] font-black uppercase tracking-[0.15em] text-white/28">
-                {isCombo
-                  ? comboHasAllSizes
-                    ? "Precio del combo"
-                    : "Desde"
-                  : pizzaPriceVisible
-                    ? "Precio de tu pizza"
-                    : "Precio"}
-              </span>
-
-              {isCombo || pizzaPriceVisible ? (
-                <b className="mt-1 block whitespace-nowrap text-[23px] font-black tracking-[-0.035em] text-[#ff3439] sm:text-[25px]">
-                  {money(isCombo ? comboPrice : pizzaPrice)}
-                </b>
-              ) : (
-                <span className="mt-1 block max-w-[170px] text-[9px] font-semibold leading-4 text-white/35">
-                  Completa los sabores para ver el valor
-                </span>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              {step > 0 && (
-                <button
-                  type="button"
-                  onClick={back}
-                  aria-label="Regresar" className={publicPurchaseBackClass}
-                >
-                  ← <span className="hidden sm:inline">Regresar</span>
-                </button>
-              )}
-
-              {finalStep ? (
-                <button
-                  type="button"
-                  disabled={!finalReady}
-                  onClick={isCombo ? addComboToCart : addPizzaToCart}
-                  className={publicPurchaseConfirmClass}
-                >
-                  {finalReady ? "Agregar al carrito" : "Completa lo que falta"}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={isCombo ? nextCombo : nextPizza}
-                  disabled={!ingredientStepReady}
-                  className={publicPurchasePrimaryClass}
-                >
-                  {nextHalf ? "Siguiente mitad →" : "Siguiente →"}
-                </button>
-              )}
-            </div>
-          </div>
-        </footer>
+        <PublicPurchaseFooter price={isCombo ? (comboPrice > 0 || finalReady ? money(comboPrice) : undefined) : pizzaPriceVisible ? money(pizzaPrice) : undefined}
+          priceLabel={isCombo ? finalReady ? "Total" : comboPrice > 0 ? "Desde" : "Elige tus opciones para ver el precio" : pizzaPriceVisible ? finalReady ? "Total" : "Precio estimado" : "Elige tus opciones para ver el precio"}
+          summary={!isCombo && selectedSize ? [selectedSize.name, validCrust ? selectedCrust?.name : null].filter(Boolean).join(" · ") : undefined}
+          hint={hint} ready={readyToAdvance} final={finalStep} onBack={step > 0 ? back : undefined}
+          onAction={finalStep ? isCombo ? addComboToCart : addPizzaToCart : isCombo ? nextCombo : nextPizza}/>
       </div>
     </div>
-  );}
+  );
+}

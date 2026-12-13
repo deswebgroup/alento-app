@@ -28,10 +28,19 @@ export function pizzaHalfPanelClass(half: PizzaHalf, dark: boolean) {
 }
 
 // Shared public purchase presentation, with no pricing or quantity rules.
-export const publicPurchasePrimaryClass = "h-11 rounded-full bg-[linear-gradient(135deg,#e21a22,#ff2933)] px-3 sm:px-5 text-[10px] font-black uppercase tracking-[0.04em] text-white shadow-[0_10px_24px_rgba(226,26,34,.20)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50";
-export const publicPurchaseConfirmClass = "h-11 rounded-full bg-[linear-gradient(135deg,#e21a22,#ff2933)] px-3 sm:px-5 text-[10px] font-black uppercase tracking-[0.04em] text-white shadow-[0_10px_24px_rgba(226,26,34,.22)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35 disabled:shadow-none";
-export const publicPurchaseBackClass = "h-11 min-w-11 rounded-full border border-white/[0.13] bg-white/[0.035] px-3 text-[10px] font-bold text-white/62 transition hover:bg-white/[0.07] hover:text-white sm:px-4";
-export const publicPurchaseFooterClass = "shrink-0 border-t border-white/[0.08] bg-[#090a0b]/96 px-5 py-4 backdrop-blur-xl sm:px-6";
+export const publicPurchasePrimaryClass = "min-h-12 rounded-xl bg-[#c91823] px-4 text-[15px] font-bold text-white transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:bg-[#343438] disabled:text-white/65";
+export const publicPurchaseConfirmClass = publicPurchasePrimaryClass;
+export const publicPurchaseBackClass = "min-h-12 min-w-12 rounded-xl border border-white/30 bg-[#212124] px-3 text-xl font-bold text-white focus-visible:outline-2 focus-visible:outline-white";
+export const publicPurchaseFooterClass = "shrink-0 border-t border-white/15 bg-[#101012] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6";
+export const publicPurchaseShellClass = "flex max-h-[96dvh] w-full flex-col overflow-hidden rounded-t-[24px] border border-white/15 bg-[#141416] font-sans text-white shadow-2xl md:max-w-[760px] md:rounded-[24px]";
+
+export function publicPizzaStepTitles(twoFlavors: boolean) {
+  return twoFlavors ? ["Tamaño", "Primera mitad", "Segunda mitad"] : ["Tamaño"];
+}
+
+export function publicCustomPizzaStepTitles(mode: CustomPizzaMode | null) {
+  return mode === "HALF_HALF" ? ["Tamaño", "Primera mitad", "Segunda mitad"] : ["Tamaño", "Ingredientes"];
+}
 
 export function pizzaIngredientPanelClass(half: PizzaHalf | undefined, dark: boolean) {
   return half === undefined
