@@ -86,6 +86,11 @@ La app pública, POS, Pedidos, Cocina y Repartidor pueden tener experiencias dis
 
 Para nuevos productos y nuevas opciones del catálogo público, usar el flujo existente `PublicProductConfigurator` o la presentación pública de `CustomPizzaConfigurator`, con `PublicPurchaseHeader`, `PublicPurchaseControls` (Choice, Optional y Footer), `publicPurchaseShellClass` y el plan de pasos de `publicPurchaseFlow.ts`/ `pizzaHalfPresentation.ts`. No crear modales o estilos de compra paralelos. STANDARD sin decisiones obligatorias mantiene alta directa. Pasos derivados del catálogo, no del nombre comercial; solo decisiones necesarias; extras/notas opcionales desplegables donde ya se admiten; selección explícita, precio vigente y acción fija. Conservar reglas compartidas, navegación atrás, accesibilidad y pruebas de regresión para cada producto nuevo. Las opciones con imagen deben usar el área 1:1 sin recorte de Choice; las opciones sin imagen permanecen compactas. Borde, extras, nota y revisión usan el mismo desplegable rojo Optional con icono, valor cuando aplique y flecha de estado. No duplicar desplegables ni habilitar opciones no previstas en el producto. Ver `docs/UI_VISUAL_SYSTEM.md` y `docs/MENU.md`.
 
+
+### Carrito público: presentación estructurada obligatoria
+
+Las tarjetas del carrito oficial /cart reutilizan `PublicCartLine` y `presentPublicCartConfiguration` de `orderPresentation.ts`. No concatenar configuraciones en párrafos truncados ni interpretar nombres comerciales para determinar el tipo de producto. Tamaño, borde y forma identificables; ingredientes y mitades separados; pizzas de combo y grupos independientes; nota, cantidades y precio visibles. Mantener nombres y cantidades de snapshots, fallback de detail para productos simples o históricos sin configuración reconocida. El presentador es exclusivamente visual; no modifica almacenamiento, precio, configuración, inventario ni checkout. Ver docs/UI_VISUAL_SYSTEM.md y docs/MENU.md.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

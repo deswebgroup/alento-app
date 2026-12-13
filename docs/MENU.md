@@ -707,3 +707,8 @@ Flujos: PIZZA_SINGLE: tamaño, borde válido y extras/nota opcionales en la mism
 ### Presentación de opciones de compra — 2026-12-13
 
 Toda opción con foto dentro de la compra guiada usa PublicPurchaseChoice con media cuadrada y sin recorte; tamaños e ingredientes sin foto mantienen formato compacto. Borde, extras, nota y resumen utilizan PublicPurchaseOptional rojo con icono y chevron, solo cuando el recorrido existente los admite. No se modifica ningún paso, nota admitida, precio, dato, selector de POS o contrato de carrito. Ver UI_VISUAL_SYSTEM.md.
+
+
+### Carrito público estructurado (2026-12-13)
+
+/cart utiliza PublicCartLine con presentPublicCartConfiguration de orderPresentation.ts. Reutiliza presentOrderItemConfiguration y presentComboOrderConfiguration; este último expone flavorNames opcional para combos de especialidades múltiples, preservando flavor textual existente. PIZZA muestra tamaño/borde/forma, sabores por mitad cuando corresponden, extras y cantidades. PIZZA_CUSTOM separa ingredientes completos o mitades sin exponer datos internos de cobro. COMBO mantiene cada pizza por unidad, tamaño, forma, ingredientes o sabores y grupos de opciones; Antojo se presenta como Acompañante sin modificar snapshot. STANDARD y configuraciones ausentes/no reconocidas usan detail anterior sin reinterpretarlo. Notas y precios de línea conservados. Storage alento-cart-v1, altas, eliminación, control de cantidades, subtotal, upsell, checkout y validación de servidor sin cambios. No se modifica el carrito de prueba Home2 ni POS. Ver UI_VISUAL_SYSTEM.md y AGENTS.md.

@@ -502,3 +502,8 @@ comboConfiguration.ts comparte estimador y rango para catálogo/admin/ficha púb
 ### Presentación de compra guiada pública (2026-12-13)
 
 `PublicPurchaseHeader`, `PublicPurchaseControls` y `publicPurchaseShellClass` son la capa UI compartida de `PublicProductConfigurator`, `CustomPizzaConfigurator` en modo cliente y `ComboIngredientPicker` en web. `publicPurchaseFlow.ts` construye pasos de combos desde opciones reales; `pizzaHalfPresentation.ts` define títulos de pasos de pizzas públicas manteniendo los de POS. No contienen fórmulas de negocio ni normalización persistida; usan builders/estimadores existentes. Los productos simples usan alta directa. No crear un segundo flujo de carrito ni tocar el contrato de pedido por ajustes de presentación. Ver MENU.md y UI_VISUAL_SYSTEM.md.
+
+
+### Presentación de carrito público (2026-12-13)
+
+PublicCartLine consume presentPublicCartConfiguration, una adaptación de presentación dentro de orderPresentation.ts basada en los presentadores compartidos de pizza y combo. Se añade flavorNames opcional al modelo de combo para separar las especialidades sin parsear texto. Se mantiene flavor histórico. Sin cambios de contratos persistidos; PublicCartItem y su almacenamiento, builders, precios, APIs, POS y checkout permanecen intactos. Ver MENU.md.

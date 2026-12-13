@@ -314,3 +314,8 @@ Se permite añadir y reconfigurar PIZZA_CUSTOM desde Pedidos usando el configura
 ### Compra guiada pública — simplificación (2026-12-13)
 
 UI compartida en /menu (pizzas tradicionales, dos sabores, personalizadas y combos). 1 / 3 / 2–3 pasos respectivamente; combos adaptan cantidad de pasos a catálogo, incluidas mitades y múltiples unidades. Nota opcional dentro del último paso cuando ya estaba soportada; opciones fijas preseleccionadas se omiten; productos simples conservan alta directa. Componentes canónicos y nuevas regresiones en MENU.md, UI_VISUAL_SYSTEM.md y AGENTS.md. Pendiente CI exacto y validación productiva tras despliegue manual.
+
+
+### Carrito público — organización de productos (2026-12-13)
+
+Tarjetas estructuradas para pizzas tradicionales, dos sabores, Arma Tu Pizza, combos completos, por mitades o con múltiples pizzas; acompañantes, bebidas y grupos en bloques; compatibilidad de detalle histórico y notas. Solo presentación; sin nuevas acciones comerciales. Pendiente validación visual productiva y CI del cambio. Ver MENU.md y HANDOFF.md.

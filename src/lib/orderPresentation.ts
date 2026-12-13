@@ -23,6 +23,7 @@ export type PresentedComboPizza = {
   sizeName: string;
   sizeLabel: string;
   flavor: string;
+  flavorNames?: string[];
   ingredients?: string[];
   mode?: "WHOLE" | "HALF_HALF";
   firstHalfIngredients?: string[];
@@ -89,7 +90,7 @@ export function presentComboOrderConfiguration(
           : flavors[0] || legacyFlavor;
 
       if (sizeName || flavor) {
-        pizzas.push({ sizeName, sizeLabel, flavor, ...(half ? { mode: "HALF_HALF" as const, firstHalfIngredients, secondHalfIngredients } : ingredients.length ? { mode: "WHOLE" as const, ingredients } : {}) });
+        pizzas.push({ sizeName, sizeLabel, flavor, ...(!half && !ingredients.length && flavors.length > 1 ? { flavorNames: flavors } : {}), ...(half ? { mode: "HALF_HALF" as const, firstHalfIngredients, secondHalfIngredients } : ingredients.length ? { mode: "WHOLE" as const, ingredients } : {}) });
       }
     });
   }
@@ -418,6 +419,92 @@ export function presentCustomerOrderItemConfiguration(
   }
 
   return result;
+}
+
+export type PresentedCartSection = {
+  title?: string;
+  specs: PresentedDetail[];
+  rows: PresentedDetail[];
+};
+
+export type PresentedPublicCart = {
+  specs: PresentedDetail[];
+  sections: PresentedCartSection[];
+  fallback: string;
+};
+
+// Presentación pública solamente: no modifica ni reconstruye la configuración.
+export function presentPublicCartConfiguration(
+  configuration: unknown,
+  fallbackDetail?: string,
+  productName?: string,
+): PresentedPublicCart {
+  const empty = { specs: [], sections: [], fallback: text(fallbackDetail) };
+  if (!isObject(configuration)) return empty;
+  const kind = text(configuration.kind).toUpperCase();
+
+  if (kind === "PIZZA" || kind === "PIZZA_CUSTOM") {
+    const details = presentOrderItemConfiguration(configuration);
+    const specs = details.filter(detail => detail.label === "Tamaño" || detail.label === "Borde" || detail.label === "Forma");
+    if (kind === "PIZZA_CUSTOM") {
+      if (configuration.mode !== "WHOLE" && configuration.mode !== "HALF_HALF") return empty;
+      const rows = details.filter(detail => ["Ingredientes", "Mitad 1", "Mitad 2"].includes(detail.label));
+      if (!specs.some(detail => detail.label === "Tamaño") || !specs.some(detail => detail.label === "Borde") || !rows.length) return empty;
+      return { specs, sections: [{ specs: [], rows }], fallback: "" };
+    }
+
+    const flavors = details.filter(detail => /^Sabor \d+$/.test(detail.label));
+    const extras = details.filter(detail => detail.label === "Extra").map(detail => detail.value);
+    if (!specs.some(detail => detail.label === "Tamaño") || !specs.some(detail => detail.label === "Borde") || !flavors.length) return empty;
+    const halves = flavors.length === 2 && flavors.every(detail => detail.value.startsWith("½ "));
+    if (halves) specs.push({ label: "Forma", value: "Mitad y mitad" });
+    else if (flavors.length === 1 && !flavors[0].value.startsWith("½ ")) specs.push({ label: "Forma", value: "Completa" });
+    const rows = halves
+      ? flavors.map((detail, index) => ({ label: `Mitad ${index + 1}`, value: detail.value.slice(2) }))
+      : flavors.filter(detail => flavors.length > 1 || detail.value !== text(productName)).map(detail => ({ label: flavors.length === 1 ? "Sabor" : detail.label, value: detail.value }));
+    if (extras.length) rows.push({ label: "Ingredientes extra", value: extras.join(", ") });
+    return { specs, sections: rows.length ? [{ specs: [], rows }] : [], fallback: "" };
+  }
+
+  if (kind === "COMBO") {
+    const combo = presentComboOrderConfiguration(configuration);
+    if (!combo) return empty;
+    const specs: PresentedDetail[] = [];
+    const sections: PresentedCartSection[] = combo.pizzas.map((pizza, index) => {
+      const pizzaSpecs: PresentedDetail[] = pizza.sizeLabel ? [{ label: "Tamaño", value: pizza.sizeLabel }] : [];
+      const rows: PresentedDetail[] = [];
+      if (pizza.mode === "HALF_HALF") {
+        pizzaSpecs.push({ label: "Forma", value: "Mitad y mitad" });
+        rows.push(
+          { label: "Mitad 1", value: pizza.firstHalfIngredients?.join(", ") || "Sin ingredientes" },
+          { label: "Mitad 2", value: pizza.secondHalfIngredients?.join(", ") || "Sin ingredientes" },
+        );
+      } else if (pizza.mode === "WHOLE") {
+        pizzaSpecs.push({ label: "Forma", value: "Completa" });
+        rows.push({ label: "Ingredientes", value: pizza.ingredients?.join(", ") || "Sin ingredientes" });
+      } else if (pizza.flavorNames?.length === 2) {
+        pizzaSpecs.push({ label: "Forma", value: "Mitad y mitad" });
+        pizza.flavorNames.forEach((name, half) => rows.push({ label: `Mitad ${half + 1}`, value: name }));
+      } else if (pizza.flavor) {
+        rows.push({ label: "Sabor", value: pizza.flavor });
+      }
+      if (combo.pizzas.length === 1) {
+        specs.push(...pizzaSpecs);
+        return { title: "Pizza", specs: [], rows };
+      }
+      return { title: `Pizza ${index + 1}`, specs: pizzaSpecs, rows };
+    });
+    if (combo.groups.length) sections.push({
+      specs: [],
+      rows: combo.groups.map(group => ({
+        label: group.label.toLocaleLowerCase("es-CO") === "antojo" ? "Acompañante" : group.label,
+        value: group.values.join(", "),
+      })),
+    });
+    return { specs, sections, fallback: "" };
+  }
+
+  return empty;
 }
 
 export function orderItemDetailText(configuration: unknown) {
