@@ -530,3 +530,8 @@ Corte 2026-12-13: PublicCartLine tiene densidad compacta específica del POS; no
 ### Voz de Cocina (2026-12-13)
 
 KitchenOrderAlerts mantiene Web Push y sonido local; Push solo refresca /cocina, el ingreso al tablero es fuente única de reproducción. kitchenSpeech consume snapshots y reutiliza orderPresentation; filtro de grupos preparables compartido con render. kitchenAudio encapsula cola serial, cancelación, timbre Web Audio y SpeechSynthesis local. Preferencias por navegador, no base de datos; sin llamadas a proveedor TTS ni n8n. No alterar workflow/estado comercial por avisos. Pagos por voz no implementados.
+
+
+### Preferencias de voz operativa (2026-12-13)
+
+kitchenSpeech construye mensaje con campos opcionales sobre snapshots preparables, kitchenAudio normaliza voz/tono/velocidad/timbre y conserva cola. KitchenOrderAlerts guarda ID de trabajador y preferencias en localStorage, consulta GET /api/cocina/staff (ADMIN/KITCHEN, proyección id/name y activos rol KITCHEN, no-store). No se cambian endpoints administrativos. Selección por dispositivo, no relación persistida ni acceso a nómina. No TTS externo, no cambios comerciales. Pagos fuera de alcance.

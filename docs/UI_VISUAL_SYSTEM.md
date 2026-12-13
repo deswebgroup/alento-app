@@ -395,3 +395,8 @@ PublicCartLine comparte estructura, fotografía cuadrada, tamaño/borde/forma, m
 ### Alertas de voz de Cocina (2026-12-13)
 
 Campana/volumen de cabecera reutiliza estado activo y abre diálogo claro con encabezado oscuro/acento rojo, selector de tres modos, volumen, botón Probar anuncio y acción de activar/desactivar. Radio accesible, controles de 48 px, feedback de voz/Push y texto visible; no añadir ruido a tarjetas de producción. El modo tradicional se conserva por defecto. Probar audio no crea pedidos. Ver KITCHEN.md.
+
+
+### Personalización de voz de Cocina (2026-12-13)
+
+Diálogo de campana mantiene estado, modos anteriores y añade modo personalizado. Secciones de personal de mesa fría, contenido, voz, timbre y volumen, vista previa oscura y prueba. Directorio con estado de carga/error, voces reales locales (no nombres ficticios), controles accesibles de 48 px, grilla de dos columnas para contenido, scroll de diálogo. Ocultar ajustes de voz en modo tradicional, mantener intensidad y volumen. Preferencias locales por dispositivo; no agregar controles a tarjetas de producción. Ver KITCHEN.md.

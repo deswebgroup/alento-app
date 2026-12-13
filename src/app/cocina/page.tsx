@@ -977,7 +977,7 @@ export default function KitchenPage() {
   const announcements = useMemo(() => kitchenOrders.map(order => {
     const code = displayOrderCode(order);
     const items = kitchenItemsFor(order);
-    return {id:order.id,code,summary:buildKitchenAnnouncement(code,items,"summary"),detail:buildKitchenAnnouncement(code,items,"detail")};
+    return {id:order.id,code,items,summary:buildKitchenAnnouncement(code,items,"summary"),detail:buildKitchenAnnouncement(code,items,"detail")};
   }), [kitchenOrders]);
 
   async function changePrepared(order: KitchenOrder, item: KitchenOrderItem, preparedQuantity: number) {

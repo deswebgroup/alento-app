@@ -46,6 +46,7 @@ const PAGE_ROLE_RULES: Array<{ prefix: string; roles: string[] }> = [
 ];
 
 const PROTECTED_API_PREFIXES = [
+  "/api/cocina/staff",
   "/api/users",
   "/api/menu-admin",
   "/api/public-home-admin",
@@ -128,7 +129,7 @@ function apiRoles(pathname: string, method: string): string[] | null {
   }
   if (pathname.startsWith("/api/coupons/")) return ["ADMIN"];
 
-  if (pathname.startsWith("/api/cocina/push")) return ["ADMIN", "KITCHEN"];
+  if (pathname === "/api/cocina/staff" || pathname.startsWith("/api/cocina/push")) return ["ADMIN", "KITCHEN"];
   if (pathname === "/api/produccion-inventario") return ["ADMIN","KITCHEN"];
   if (pathname === "/api/inventario/recetas-pizza") return ["ADMIN"];
   if (pathname.startsWith("/api/inventario")) return ["ADMIN", "CASHIER"];

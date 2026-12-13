@@ -109,6 +109,9 @@ PublicCartLine es la tarjeta compartida de /cart y /interno; PosCartLine adapta 
 
 Para alertas de Cocina reutilizar KitchenOrderAlerts, kitchenSpeech y kitchenAudio: una fuente de ingreso visible, cola por dispositivo, voz local en español y fallback tradicional. Push solo refresca para evitar duplicados. No exponer campos financieros/cliente ni enviar notas a TTS externo; no cambiar estados de preparación por avisos. Ver docs/KITCHEN.md.
 
+
+Para personalización de voz operativa, reutilizar kitchenSpeech/kitchenAudio, preferencias locales y selector de voces locales en español. Mantener acceso mínimo a personal activo mediante GET /api/cocina/staff (ADMIN/KITCHEN, id/name, rol KITCHEN); no duplicar trabajadores ni consultar Turnos/Nómina para anunciar nombres. No confundir asignación local de audio con asignación de pedido o turno. Mantener fallback tradicional y prueba ficticia. Ver docs/KITCHEN.md.
+
 ## 6. Idioma visible y localización
 
 El idioma de producto de Alentó App es **español de Colombia (`es-CO`)**.

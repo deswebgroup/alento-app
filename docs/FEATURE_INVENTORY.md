@@ -339,3 +339,8 @@ Indicador compacto por pizza completa o mitad de ingredientes personalizables, y
 ### Cocina — anuncios de preparación (2026-12-13)
 
 Campana con modo tradicional, voz resumida/detallada, volumen y prueba ficticia. Aviso de entrada visible con cantidades, tamaños/bordes, productos de combos y detalle opcional; excluye bebidas y finanzas. Voz local española, cola serial y fallback. Requiere validar CI exacto y audio en dispositivo real. Ver KITCHEN.md.
+
+
+### Cocina — personalización de voz (2026-12-13)
+
+Modo personalizado, trabajador de mesa fría opcional, número y campos independientes, voz local seleccionable, velocidad/tono, timbre reforzado y vista previa/prueba ficticia. Asignación por dispositivo, directorio mínimo protegido. Base CI #492 verde; CI de ampliación y validación acústica pendientes. Ver KITCHEN.md.

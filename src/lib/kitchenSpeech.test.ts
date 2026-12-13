@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildKitchenAnnouncement, isKitchenComboGroup, newKitchenAnnouncements, KITCHEN_VOICE_SAMPLE } from "./kitchenSpeech";
-import { createKitchenAudioQueue, type KitchenAudioTask } from "./kitchenAudio";
+import { buildKitchenAnnouncement, isKitchenComboGroup, newKitchenAnnouncements, KITCHEN_VOICE_SAMPLE, DEFAULT_KITCHEN_FIELDS, normalizeKitchenFields, kitchenAnnouncementText } from "./kitchenSpeech";
+import { createKitchenAudioQueue, normalizeKitchenVoice, chooseKitchenVoice, localSpanishVoices, type KitchenAudioTask } from "./kitchenAudio";
 
 const pizza = {productName:"Chicharrona",quantity:2,preparedQuantity:0,configuration:{kind:"PIZZA",size:{name:"Extra",diameterCm:41},crust:{name:"Mozzarella"},flavors:[{name:"Chicharrona",portion:0.5},{name:"Hawaiana Clásica",portion:0.5}],modifiers:[{name:"Jamón",quantity:2}]},notes:"Poca salsa"};
 const custom = {productName:"Arma Tu Pizza",quantity:1,preparedQuantity:0,configuration:{kind:"PIZZA_CUSTOM",size:{name:"Mediana"},crust:{name:"Cheddar"},mode:"HALF_HALF",firstHalfIngredients:[{name:"Pollo"}],secondHalfIngredients:[{name:"Piña"}],billableIngredientCount:1,ingredientCharge:5000}};
@@ -82,5 +82,46 @@ describe("cola de audio de Cocina",()=>{
     queue.enqueue(task("a"));queue.enqueue(task("b"));
     await Promise.resolve();await Promise.resolve();
     expect(calls).toEqual(["a","b"]);
+  });
+});
+
+
+describe("personalización de voz",()=>{
+  it("omite número, cantidades, tamaños, bordes y acompañantes según selección",()=>{
+    const fields={...DEFAULT_KITCHEN_FIELDS,number:false,quantity:false,size:false,crust:false,sides:false};
+    const result=buildKitchenAnnouncement("POS-1010",[pizza,custom,combo,item("Palitos con queso")],"custom",{fields,workerName:"Carlos"});
+    expect(result.startsWith("Carlos, Nuevo pedido.")).toBe(true);
+    for(const omitted of ["1010","2 pizzas","Una pizza","Extra","Mediana","Mozzarella","Cheddar","Canelones","Palitos","Chicharrona","Piña","Poca salsa"]) expect(result).not.toContain(omitted);
+    expect(result).toContain("Pizza, mitad y mitad");
+  });
+  it("separa sabores de ingredientes en pizzas y combos",()=>{
+    const fields={...DEFAULT_KITCHEN_FIELDS,flavors:true,ingredients:false};
+    const flavors=buildKitchenAnnouncement("1010",[pizza,custom,combo],"custom",{fields});
+    expect(flavors).toContain("Chicharrona");
+    for(const omitted of ["Jamón","Pollo","Piña","Tocineta"]) expect(flavors).not.toContain(omitted);
+    const ingredients=buildKitchenAnnouncement("1010",[pizza,custom,combo],"custom",{fields:{...fields,flavors:false,ingredients:true}});
+    expect(ingredients).not.toContain("Chicharrona");
+    for(const name of ["Jamón","Pollo","Piña","Tocineta"]) expect(ingredients).toContain(name);
+    expect(ingredients).not.toContain("Sprite");
+  });
+  it("mantiene selección de notas, nombre y número independiente",()=>{
+    const result=kitchenAnnouncementText(KITCHEN_VOICE_SAMPLE,"custom",{fields:{...DEFAULT_KITCHEN_FIELDS,number:false,notes:true},workerName:"Laura"});
+    expect(result).toContain("Prueba de audio. Laura, Nuevo pedido.");
+    expect(result).toContain("Nota, Poca salsa");
+    expect(result).not.toContain("1010");
+    expect(kitchenAnnouncementText(KITCHEN_VOICE_SAMPLE,"summary")).toContain("Nuevo pedido 1010");
+    expect(kitchenAnnouncementText(KITCHEN_VOICE_SAMPLE,"tone")).toBe("");
+  });
+  it("normaliza preferencias antiguas, corruptas o fuera de rango",()=>{
+    expect(normalizeKitchenFields({number:false,size:"no"})).toEqual({...DEFAULT_KITCHEN_FIELDS,number:false});
+    expect(normalizeKitchenVoice({rate:5,pitch:0,bell:"strong",voiceURI:"local"})).toEqual({rate:1.5,pitch:0.6,bell:"strong",voiceURI:"local"});
+    expect(normalizeKitchenVoice(null)).toEqual({rate:1.05,pitch:1,bell:"normal",voiceURI:""});
+  });
+  it("selecciona solo voces locales españolas, con fallback colombiano",()=>{
+    const voices=[{voiceURI:"remote",lang:"es-CO",localService:false},{voiceURI:"english",lang:"en-US",localService:true},{voiceURI:"mx",lang:"es-MX",localService:true},{voiceURI:"co",lang:"es-CO",localService:true}];
+    expect(localSpanishVoices(voices).map(v=>v.voiceURI)).toEqual(["mx","co"]);
+    expect(chooseKitchenVoice(voices,"mx")?.voiceURI).toBe("mx");
+    expect(chooseKitchenVoice(voices,"remote")?.voiceURI).toBe("co");
+    expect(chooseKitchenVoice(voices.slice(0,2),"remote")).toBeUndefined();
   });
 });
