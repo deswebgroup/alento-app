@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { ComboOrderConfiguration, PizzaOrderConfiguration } from "@/lib/orderConfiguration";
+import CustomPizzaConfigurator, { type CustomPizzaConfiguratorResult, type CustomPizzaConfiguratorCatalog } from "@/components/CustomPizzaConfigurator";
+import { editablePizzaProducts, isCustomPizzaConfiguration } from "@/lib/orderEditPizza";
+import type { ComboOrderConfiguration, PizzaOrderConfiguration, CustomPizzaOrderConfiguration } from "@/lib/orderConfiguration";
 import {
   buildComboConfiguration,
   createComboDraft,
@@ -17,7 +19,7 @@ import {
 
 type ProductType = "STANDARD" | "PIZZA_SINGLE" | "PIZZA_TWO_FLAVORS" | "PIZZA_CUSTOM" | "COMBO" | "MODIFIER" | "INTERNAL";
 type PizzaSize = { id: number; name: string; diameterCm: number; basePrice: number };
-type Modifier = { id: number; name: string; basePrice: number };
+type Modifier = CustomPizzaConfiguratorCatalog["modifiers"][number];
 type Crust = { id: number; name: string; prices: { sizeId: number; price: number }[] };
 type ComboPizzaRule = { id: number; quantity: number; sizes: PizzaSize[]; flavors: { id: number; name: string; basePrice: number }[] };
 type ComboGroup = {
@@ -66,7 +68,7 @@ export type StructuredEditAddition = {
   name: string;
   summary: string;
   estimatedUnitPrice: number;
-  configuration: PizzaOrderConfiguration | ComboOrderConfiguration;
+  configuration: PizzaOrderConfiguration | ComboOrderConfiguration | CustomPizzaOrderConfiguration;
   notes?: string;
 };
 
@@ -83,7 +85,7 @@ export type ExistingPizzaEditUpdate = {
   itemId: number;
   summary: string;
   estimatedUnitPrice: number;
-  configuration: PizzaOrderConfiguration;
+  configuration: PizzaOrderConfiguration | CustomPizzaOrderConfiguration;
   notes?: string;
 };
 
@@ -121,6 +123,8 @@ export default function OrderEditStructuredAdder({
   const [tab, setTab] = useState<"PIZZA" | "COMBO">("PIZZA");
   const [productQuery, setProductQuery] = useState("");
   const [pizza, setPizza] = useState<PizzaDraft | null>(null);
+  const [customPizza, setCustomPizza] = useState<{product:CatalogProduct; configuration?:CustomPizzaOrderConfiguration; itemId?:number; note:string} | null>(null);
+  const [requestError, setRequestError] = useState("");
   const [combo, setCombo] = useState<ComboDraft | null>(null);
   const [configError, setConfigError] = useState("");
   const [editingExistingItemId, setEditingExistingItemId] = useState<number | null>(null);
@@ -147,6 +151,7 @@ export default function OrderEditStructuredAdder({
 
   useEffect(() => {
     if (!catalog || !editRequest) return;
+    setRequestError("");
 
     const allProducts = catalog.categories.flatMap(
       (category) => category.products,
@@ -155,9 +160,20 @@ export default function OrderEditStructuredAdder({
       allProducts.find((item) => item.id === editRequest.productId) ?? null;
 
     if (!product) {
-      setConfigError(
-        "La pizza original ya no está disponible en el catálogo.",
-      );
+      setRequestError("La pizza original ya no está disponible en el catálogo. No se cambió el pedido.");
+      onEditCancel?.();
+      return;
+    }
+
+    if (product.type === "PIZZA_CUSTOM") {
+      if (!isCustomPizzaConfiguration(editRequest.configuration) || editRequest.configuration.productId !== product.id) {
+        setRequestError("No fue posible recuperar la configuración original de Arma Tu Pizza. No se cambió el pedido.");
+        onEditCancel?.();
+        return;
+      }
+      setPizza(null);
+      setCombo(null);
+      setCustomPizza({product, configuration:editRequest.configuration, itemId:editRequest.itemId, note:editRequest.notes?.trim().slice(0,120) ?? ""});
       return;
     }
 
@@ -221,13 +237,7 @@ export default function OrderEditStructuredAdder({
 
   const products = useMemo(() => catalog?.categories.flatMap((category) => category.products) ?? [], [catalog]);
 
-  const pizzas = useMemo(() => {
-    const unique = new Map<number, CatalogProduct>();
-    products
-      .filter((product) => product.type === "PIZZA_SINGLE" || product.type === "PIZZA_TWO_FLAVORS")
-      .forEach((product) => unique.set(product.id, product));
-    return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
-  }, [products]);
+  const pizzas = useMemo(() => editablePizzaProducts(products), [products]);
 
   const combos = useMemo(() => {
     const unique = new Map<number, CatalogProduct>();
@@ -247,6 +257,12 @@ export default function OrderEditStructuredAdder({
   function startPizza(product: CatalogProduct) {
     if (!catalog) return;
     setEditingExistingItemId(null);
+    setRequestError("");
+    if (product.type === "PIZZA_CUSTOM") {
+      setPizza(null);
+      setCustomPizza({product,note:""});
+      return;
+    }
     const defaultSize = catalog.sizes[0] ?? null;
     const defaultCrust = catalog.crusts.find(
       (item) => item.name.toLowerCase().includes("tradicional") && crustPrice(item, defaultSize?.id ?? null) != null,
@@ -262,6 +278,23 @@ export default function OrderEditStructuredAdder({
       modifierIds: [],
       note: "",
     });
+  }
+
+  function closeCustomPizza() {
+    if (customPizza?.itemId != null) onEditCancel?.();
+    setCustomPizza(null);
+  }
+
+  function confirmCustomPizza(result: CustomPizzaConfiguratorResult) {
+    if (!customPizza) return;
+    const fields = {summary:result.summary, estimatedUnitPrice:result.estimatedUnitPrice, configuration:result.configuration, notes:customPizza.note.trim().slice(0,120) || undefined};
+    if (customPizza.itemId != null) {
+      if (!onEditComplete) throw new Error("No fue posible editar esta pizza.");
+      onEditComplete({itemId:customPizza.itemId,...fields});
+    } else {
+      onChange([...additions,{key:"custom-pizza-" + Date.now() + "-" + Math.random(),productId:customPizza.product.id,name:customPizza.product.name,quantity:1,...fields}]);
+    }
+    setCustomPizza(null);
   }
 
   function updatePizzaSize(sizeId: number) {
@@ -464,6 +497,7 @@ export default function OrderEditStructuredAdder({
       )}
     </div>
 
+    {requestError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 alento-ui-body text-red-800">{requestError}</p>}
     {loading ? (
       <p className="rounded-2xl bg-neutral-50 p-4 text-xs text-neutral-500">
         Cargando catálogo...
@@ -481,14 +515,14 @@ export default function OrderEditStructuredAdder({
             onClick={() =>
               tab === "PIZZA" ? startPizza(product) : startCombo(product)
             }
-            className="group flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#fcfbf9] p-3.5 text-left transition hover:-translate-y-0.5 hover:border-neutral-300 hover:bg-white hover:shadow-[0_8px_20px_rgba(20,18,16,.06)]"
+            className={`group flex min-h-[76px] items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition hover:border-neutral-300 hover:shadow-[0_8px_20px_rgba(20,18,16,.06)] ${product.type === "PIZZA_CUSTOM" ? "lg:col-span-2 border-amber-200 bg-amber-50" : "border-neutral-200 bg-[#fcfbf9] hover:-translate-y-0.5 hover:bg-white"}`}
           >
             <div className="min-w-0">
               <b className="block truncate text-[13px] font-bold text-neutral-950">
                 {product.name}
               </b>
               <span className="mt-1 block text-[10px] leading-4 text-neutral-400">
-                {tab === "PIZZA"
+                {product.type === "PIZZA_CUSTOM" ? "Completa o mitad y mitad · Ingredientes a elección" : tab === "PIZZA"
                   ? "Tamaño, sabores, borde y extras"
                   : "Contenido, pizza y acompañantes"}
               </span>
@@ -568,6 +602,20 @@ export default function OrderEditStructuredAdder({
         </div>
       </div>
     )}
+
+    {customPizza && catalog && <CustomPizzaConfigurator
+      key={customPizza.itemId ?? "new"}
+      product={customPizza.product}
+      catalog={catalog}
+      initialConfiguration={customPizza.configuration}
+      theme="light"
+      halfLayout="columns"
+      kitchenNote={customPizza.note}
+      onKitchenNoteChange={note=>setCustomPizza(current=>current ? {...current,note} : current)}
+      actionLabel={customPizza.itemId != null ? "Guardar cambios" : "Agregar pizza"}
+      onClose={closeCustomPizza}
+      onConfirm={confirmCustomPizza}
+    />}
 
     {pizza && catalog && (
       <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/65 p-4" onClick={() => {

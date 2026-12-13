@@ -93,6 +93,8 @@ export default function CustomPizzaConfigurator({
   pricingMode = "operator",
   halfLayout = "steps",
   actionLabel = "Agregar al carrito",
+  kitchenNote = "",
+  onKitchenNoteChange,
   onClose,
   onConfirm,
 }: {
@@ -103,6 +105,8 @@ export default function CustomPizzaConfigurator({
   pricingMode?: "customer" | "operator";
   halfLayout?: PizzaHalfLayout;
   actionLabel?: string;
+  kitchenNote?: string;
+  onKitchenNoteChange?: (note:string)=>void;
   onClose: () => void;
   onConfirm: (result: CustomPizzaConfiguratorResult) => void;
 }) {
@@ -811,6 +815,10 @@ export default function CustomPizzaConfigurator({
             )}
           </div>
 
+          {finalStep && onKitchenNoteChange && <section className="mt-4 rounded-xl border border-neutral-200 bg-white p-3">
+            <label className="flex items-center justify-between gap-2 alento-ui-label"><span>Nota para cocina (opcional)</span><span>{kitchenNote.length}/120</span></label>
+            <input aria-label="Nota para cocina" maxLength={120} value={kitchenNote} onChange={event=>onKitchenNoteChange(event.target.value)} className="alento-input mt-2 w-full rounded-xl bg-white px-3 py-2.5 alento-ui-control" placeholder="Ej. Ligera en salsa"/>
+          </section>}
           {error && (
             <p className="mt-4 rounded-xl border border-red-300/20 bg-red-500/10 px-3 py-2 text-[11px] font-semibold text-red-500">
               {error}

@@ -699,3 +699,7 @@ No incluye el detalle de productos: su función es exclusivamente operativa para
 La segunda hoja usa `break-before: page` / `page-break-before: always`. El sistema envía factura y comanda como páginas separadas; el corte físico entre ambas depende de que el driver de la impresora térmica esté configurado para **cortar al finalizar cada página**.
 
 Los pedidos que no son domicilio imprimen únicamente el comprobante.
+
+### Edición de Arma Tu Pizza
+
+El editor de pedidos incluye PIZZA_CUSTOM en Pizzas, con acceso al configurador compartido del POS, completa o mitades en dos columnas, nota para cocina y recuperación de configuración existente. Cambios locales hasta guardar pedido. Normalizador, restricciones, totales y pagos conservan contrato vigente. Ver HANDOFF.md.

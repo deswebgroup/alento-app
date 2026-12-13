@@ -13,6 +13,7 @@ import CustomerAddressEditor, {
   type CustomerAddressEditorValue,
 } from "@/components/CustomerAddressEditor";
 import CustomerPersonalEditor from "@/components/CustomerPersonalEditor";
+import { isCustomPizzaItemConfiguration } from "@/lib/orderEditPizza";
 import OrderEditStructuredAdder, {
   type ExistingPizzaEditRequest,
   type ExistingPizzaEditUpdate,
@@ -207,11 +208,11 @@ const isPizzaItem = (item: OrderItem) => Boolean(
   item.configuration
   && typeof item.configuration === "object"
   && !Array.isArray(item.configuration)
-  && String((item.configuration as { kind?: unknown }).kind).toUpperCase() === "PIZZA"
+  && ["PIZZA","PIZZA_CUSTOM"].includes(String((item.configuration as { kind?: unknown }).kind).toUpperCase())
 );
 
 const isTwoFlavorOrderItem = (item: OrderItem) => {
-  if (!isPizzaItem(item)) return false;
+  if (!isPizzaItem(item) || isCustomPizzaItemConfiguration(item.configuration)) return false;
   if (item.productName.toLocaleLowerCase("es").includes("2 sabores")) {
     return true;
   }
@@ -3539,7 +3540,7 @@ export default function OrdersCardsDashboardV3() {
                           </div>
                         </div>
 
-                        {isTwoFlavorOrderItem(item) && currentQuantity > 0 && (
+                        {(isTwoFlavorOrderItem(item) || isCustomPizzaItemConfiguration(item.configuration)) && currentQuantity > 0 && (
                           <div className="mt-3 border-t border-neutral-100 pt-2.5">
                             <button
                               type="button"
@@ -3562,11 +3563,11 @@ export default function OrdersCardsDashboardV3() {
                             >
                               <span>
                                 <span className="alento-ui-label block uppercase tracking-[.08em] text-violet-600">
-                                  Pizza 2 sabores
+                                  {isCustomPizzaItemConfiguration(item.configuration) ? "Arma Tu Pizza" : "Pizza 2 sabores"}
                                 </span>
                                 <b className="mt-0.5 block text-[12px] text-violet-950">
                                   {existingPizzaEdits[item.id]?.summary ||
-                                    "Cambiar Sabor 1 y Sabor 2"}
+                                    (isCustomPizzaItemConfiguration(item.configuration) ? "Cambiar tamaño, borde e ingredientes" : "Cambiar Sabor 1 y Sabor 2")}
                                 </b>
                               </span>
                               <span className="shrink-0 rounded-lg bg-violet-700 px-2.5 py-1.5 alento-ui-micro font-black uppercase text-white">

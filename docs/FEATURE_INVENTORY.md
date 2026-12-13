@@ -305,3 +305,7 @@ Edición de precio exclusiva del constructor, precios de catálogo derivados y r
 ### Presentación compartida de mitades
 
 POS Arma Tu Pizza con ambas mitades simultáneas; indicador gráfico compartido en web, combos y Cocina. Solo presentación, pendiente validación productiva; ver HANDOFF.md.
+
+### Arma Tu Pizza en edición de pedidos
+
+Se permite añadir y reconfigurar PIZZA_CUSTOM desde Pedidos usando el configurador del POS y notas de Cocina. Sin cambios de API o reglas comerciales; pendiente validación productiva.
