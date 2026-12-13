@@ -41,7 +41,7 @@ export default function ComboIngredientPicker({ value, count, ingredients, onCha
     {stepSection !== 1 && <div className="grid grid-cols-2 gap-2">
       {(["WHOLE", "HALF_HALF"] as const).map((option: CustomPizzaMode) => (operator || dark && stepSection !== undefined) ? <PublicPurchaseChoice theme={theme} key={option} selected={mode===option} title={option==="WHOLE"?"Completa":"Mitad y mitad"} onClick={()=>onChange({...value,mode:option})}/> : <button key={option} type="button" aria-pressed={mode === option} onClick={() => onChange({...value, mode: option})} className={`min-h-12 rounded-xl border p-2 alento-ui-control ${pizzaModeChoiceClass(mode === option, dark)}`}>{option === "WHOLE" ? "Completa" : "Mitad y mitad"}</button>)}
     </div>}
-    {mode === "HALF_HALF" && <PizzaHalfIndicator theme={theme} activeHalf={stepSection === undefined ? undefined : stepSection === 0 ? 1 : 2} firstSelection={firstNames.join(" + ")}/>}
+    {!operator && mode === "HALF_HALF" && <PizzaHalfIndicator theme={theme} activeHalf={stepSection === undefined ? undefined : stepSection === 0 ? 1 : 2} firstSelection={firstNames.join(" + ")}/>}
     <p className={`alento-ui-body ${dark ? "text-white/80" : "text-neutral-600"}`}>Selecciona {count} ingredientes diferentes {mode === "WHOLE" ? "para toda la pizza" : stepSection === undefined ? "en cada mitad" : "para esta mitad"}. Sin recargo.</p>
     {operator && <input aria-label="Buscar ingrediente" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Buscar ingrediente..." className="min-h-12 w-full rounded-xl border border-neutral-300 bg-white px-3 alento-ui-body text-neutral-950"/>}
     {operator && groups.length>0 && <div className="flex flex-wrap gap-2">

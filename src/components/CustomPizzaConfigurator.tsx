@@ -528,11 +528,13 @@ export default function CustomPizzaConfigurator({
       <OperatorPurchaseSection title="Tamaño">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{catalog.sizes.map(size=><PublicPurchaseChoice key={size.id} theme="light" selected={draft.sizeId===size.id} title={size.name} detail={size.diameterCm+" cm · "+money(size.basePrice)} onClick={()=>setSize(size.id)}/>)}</div>
       </OperatorPurchaseSection>
+      <OperatorPurchaseSection title="Borde" detail={!draft.sizeId ? "Elige el tamaño" : undefined}>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{catalog.crusts.map(crust=>{const amount=draft.sizeId ? pizzaCrustPrice(crust,draft.sizeId) : null;return <PublicPurchaseChoice theme="light" key={crust.id} selected={draft.crustId===crust.id} disabled={amount==null} title={crust.name} detail={!draft.sizeId?"Elige el tamaño":amount==null?"No disponible":amount===0?"Incluido":"+ "+money(amount)} onClick={()=>{setDraft({...draft,crustId:crust.id});setError("");}}/>;})}</div>
+      </OperatorPurchaseSection>
       <OperatorPurchaseSection title="Forma de la pizza">
         <div className="grid grid-cols-2 gap-2">{(["WHOLE","HALF_HALF"] as const).map(mode=><PublicPurchaseChoice theme="light" key={mode} selected={draft.mode===mode} title={mode==="WHOLE"?"Completa":"Mitad y mitad"} onClick={()=>{setDraft({...draft,mode});setError("");}}/>)}</div>
       </OperatorPurchaseSection>
       {draft.mode && <OperatorPurchaseSection title="Ingredientes">
-        {draft.mode==="HALF_HALF" && <PizzaHalfIndicator theme="light"/>}
         {ingredientFilters()}
         <div className={draft.mode==="HALF_HALF"?"grid gap-3 md:grid-cols-2":"space-y-2"}>
           {targets.map((target,index)=><PurchaseSelectionPanel key={target} half={draft.mode==="HALF_HALF"?index===0?1:2:undefined} title={draft.mode==="HALF_HALF"?"Mitad "+(index+1):"Pizza completa"} count={String(new Set(draft[target]).size)} summary={ingredientNames(draft[target])||undefined}>
@@ -541,12 +543,9 @@ export default function CustomPizzaConfigurator({
         </div>
         {draft.mode==="HALF_HALF" && <p className="alento-ui-control text-neutral-700">Se cobra la mitad con más ingredientes; si tienen la misma cantidad, la de mayor valor.</p>}
       </OperatorPurchaseSection>}
-      {draft.sizeId && <PublicPurchaseOptional theme="light" kind="crust" title="Borde" value={validPublicCrust ? selectedCrust?.name : "Elige un borde"} required={!validPublicCrust}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{catalog.crusts.map(crust=>{const amount=pizzaCrustPrice(crust,draft.sizeId);return <PublicPurchaseChoice theme="light" key={crust.id} selected={draft.crustId===crust.id} disabled={amount==null} title={crust.name} detail={amount==null?"No disponible":amount===0?"Incluido":"+ "+money(amount)} onClick={()=>{setDraft({...draft,crustId:crust.id});setError("");}}/>;})}</div>
-      </PublicPurchaseOptional>}
-      {onKitchenNoteChange && <PublicPurchaseOptional theme="light" kind="note" title="Agregar una nota" value={kitchenNote.trim()?"Nota escrita":"Opcional"}>
+      {onKitchenNoteChange && <OperatorPurchaseSection title="Nota para cocina" detail="Opcional">
         <input aria-label="Nota para cocina" maxLength={120} value={kitchenNote} onChange={event=>onKitchenNoteChange(event.target.value)} className="alento-input min-h-12 w-full rounded-xl bg-white px-3 alento-ui-body" placeholder="Ej. Ligera en salsa"/>
-      </PublicPurchaseOptional>}
+      </OperatorPurchaseSection>}
     </OperatorPurchaseShell>;
   }
 

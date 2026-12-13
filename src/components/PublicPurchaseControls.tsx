@@ -101,12 +101,11 @@ export function PurchaseSelectionPanel({title, count, half, children, theme = "l
   const light = theme === "light";
   const colors = half === 2 ? light ? "border-sky-300 bg-sky-50 text-sky-900" : "border-sky-500/40 bg-sky-500/10 text-sky-200"
     : light ? "border-red-300 bg-red-50 text-red-900" : "border-red-500/40 bg-red-500/10 text-red-200";
-  return <details open className={"group/selection min-w-0 rounded-xl border p-2.5 " + colors}>
-    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 alento-ui-status font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 [&::-webkit-details-marker]:hidden">
+  return <section className={"min-w-0 rounded-xl border p-2.5 " + colors}>
+    <div className="flex min-h-8 items-center gap-2 alento-ui-status font-bold">
       <span className="min-w-0 flex-1 break-words">{title}{summary && <span className="block alento-ui-control font-medium">{summary}</span>}</span>
       {count !== undefined && <span className={"flex h-8 min-w-8 shrink-0 items-center justify-center rounded-lg px-2 alento-ui-status font-bold tabular-nums text-white " + (half === 2 ? "bg-[#245d98]" : "bg-[#b91c2c]")}>{count}</span>}
-      <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 group-open/selection:rotate-180"/>
-    </summary>
+    </div>
     <div className="mt-2 space-y-2">{children}</div>
-  </details>;
+  </section>;
 }

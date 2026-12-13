@@ -328,4 +328,4 @@ Indicador compacto por pizza completa o mitad de ingredientes personalizables, y
 
 ### Configuración de productos POS — sistema integral (2026-12-13)
 
-/interno: ventana clara compartida de una pantalla para pizzas tradicionales, dos sabores, Arma tu pizza, combos con especialidades/ingredientes o grupos; mitades simultáneas, secciones plegables, conteos y filtros, validación de acción por builder, edición de líneas vigente. Producto simple sigue alta directa. No cambia carrito interno ni edición posterior desde Pedidos. Pendiente CI exacto y validación productiva. Ver POS.md.
+/interno: ventana clara compartida de una pantalla para pizzas tradicionales, dos sabores, Arma tu pizza, combos con especialidades/ingredientes o grupos; mitades simultáneas, secciones fijas ordenadas sin flechas ni gráfico de pizza, conteos y filtros, validación de acción por builder, edición de líneas vigente. Producto simple sigue alta directa. No cambia carrito interno ni edición posterior desde Pedidos. Pendiente CI exacto y validación productiva. Ver POS.md.

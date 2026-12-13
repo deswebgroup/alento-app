@@ -1,8 +1,7 @@
 "use client";
 
 import ComboIngredientPicker from "@/components/ComboIngredientPicker";
-import PizzaHalfIndicator from "@/components/PizzaHalfIndicator";
-import { OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel, PublicPurchaseChoice, PublicPurchaseOptional } from "@/components/PublicPurchaseControls";
+import { OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel, PublicPurchaseChoice } from "@/components/PublicPurchaseControls";
 import { purchaseValidationError } from "@/lib/pizzaHalfPresentation";
 
 import { FormEvent, useEffect, useMemo, useReducer, useState } from "react";
@@ -1732,8 +1731,6 @@ export default function StructuredPosPageV2() {
 
       {pizzaConfig && catalog && (() => {
         const twoFlavors = isTwoFlavorPizza(pizzaConfig.product);
-        const crust = catalog.crusts.find(item=>item.id===pizzaConfig.crustId);
-        const validCrust = !!crust && crustPriceForSize(crust,pizzaConfig.sizeId)!=null;
         const validationError = purchaseValidationError(()=>buildPizzaConfiguration({product:pizzaConfig.product,draft:pizzaConfig,sizes:catalog.sizes,flavors:catalog.pizzaFlavors,crusts:catalog.crusts,modifiers:catalog.modifiers}));
         const crustChoices = <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{catalog.crusts.map(item=>{
           const amount=crustPriceForSize(item,pizzaConfig.sizeId);
@@ -1743,8 +1740,8 @@ export default function StructuredPosPageV2() {
           <OperatorPurchaseSection title="Tamaño">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{catalog.sizes.map(size=><PublicPurchaseChoice theme="light" key={size.id} selected={pizzaConfig.sizeId===size.id} title={size.name} detail={size.diameterCm+" cm"} onClick={()=>{updatePizzaSize(size.id);setConfigError("");}}/>)}</div>
           </OperatorPurchaseSection>
-          {twoFlavors && <OperatorPurchaseSection title="Mitad y mitad">
-            <PizzaHalfIndicator theme="light" flavor/>
+          <OperatorPurchaseSection title="Borde">{crustChoices}</OperatorPurchaseSection>
+          {twoFlavors && <OperatorPurchaseSection title="Sabores">
             <div className="grid gap-3 md:grid-cols-2">{([1,2] as const).map(half=>{
               const chosen=half===1?pizzaConfig.firstFlavorId:pizzaConfig.secondFlavorId;
               return <PurchaseSelectionPanel key={half} title={"Mitad "+half} half={half} summary={catalog.pizzaFlavors.find(flavor=>flavor.id===chosen)?.name || "Por elegir"}>
@@ -1756,17 +1753,15 @@ export default function StructuredPosPageV2() {
               </PurchaseSelectionPanel>;
             })}</div>
           </OperatorPurchaseSection>}
-          {twoFlavors ? <PublicPurchaseOptional theme="light" kind="crust" title="Borde" value={validCrust?crust?.name:"Elige un borde"} required={!validCrust}>{crustChoices}</PublicPurchaseOptional> :
-            <OperatorPurchaseSection title="Borde">{crustChoices}</OperatorPurchaseSection>}
-          {!twoFlavors && <PublicPurchaseOptional theme="light" kind="extras" title="Ingredientes extra" value={pizzaConfig.modifierIds.length?pizzaConfig.modifierIds.length+" seleccionados":"Opcional"}>
+          {!twoFlavors && <OperatorPurchaseSection title="Ingredientes extra" detail={pizzaConfig.modifierIds.length?pizzaConfig.modifierIds.length+" seleccionados":"Opcional"}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">{catalog.modifiers.map(modifier=>{
               const selected=pizzaConfig.modifierIds.includes(modifier.id);
               return <PublicPurchaseChoice theme="light" key={modifier.id} selected={selected} title={modifier.name} detail={"+ "+formatCOP(modifier.basePrice)} onClick={()=>{setPizzaConfig({...pizzaConfig,modifierIds:selected?pizzaConfig.modifierIds.filter(id=>id!==modifier.id):[...pizzaConfig.modifierIds,modifier.id]});setConfigError("");}}/>;
             })}</div>
-          </PublicPurchaseOptional>}
-          <PublicPurchaseOptional theme="light" kind="note" title="Agregar una nota" value={pizzaConfig.note.trim()?"Nota escrita":"Opcional"}>
+          </OperatorPurchaseSection>}
+          <OperatorPurchaseSection title="Nota para cocina" detail="Opcional">
             <input aria-label="Nota para cocina" value={pizzaConfig.note} maxLength={120} onChange={event=>setPizzaConfig({...pizzaConfig,note:event.target.value})} className="alento-input min-h-12 w-full rounded-xl bg-white px-3 alento-ui-body" placeholder="Ej. Ligera en salsa"/>
-          </PublicPurchaseOptional>
+          </OperatorPurchaseSection>
         </OperatorPurchaseShell>;
       })()}
 
@@ -1787,7 +1782,6 @@ export default function StructuredPosPageV2() {
               {rule.ingredientCount ? <ComboIngredientPicker operator value={choice} count={rule.ingredientCount} ingredients={rule.ingredients??[]} ingredientCatalog={catalog?.modifiers} onChange={updateChoice}/> : <>
                 <h4 className="alento-ui-body font-bold">Forma de la pizza</h4>
                 <div className="grid grid-cols-2 gap-2">{([1,2] as const).map(count=><PublicPurchaseChoice theme="light" key={count} selected={choice.flavorCount===count} title={count===1?"Completa":"Mitad y mitad"} onClick={()=>updateChoice({flavorCount:count,secondFlavorId:count===1?null:choice.secondFlavorId})}/>)}</div>
-                {choice.flavorCount===2&&<PizzaHalfIndicator theme="light" flavor/>}
                 <div className={choice.flavorCount===2?"grid gap-3 md:grid-cols-2":"space-y-2"}>{(choice.flavorCount===2?[1,2] as const:[1] as const).map(half=>{
                   const selected=half===1?choice.firstFlavorId:choice.secondFlavorId;
                   return <PurchaseSelectionPanel key={half} title={choice.flavorCount===2?"Mitad "+half:"Sabor"} half={choice.flavorCount===2?half:undefined} summary={rule.flavors.find(item=>item.id===selected)?.name||"Por elegir"}>
@@ -1802,11 +1796,11 @@ export default function StructuredPosPageV2() {
             const chosen=group.options.filter(option=>selectedIds.includes(option.productId)).map(option=>option.productName);
             const choiceText=group.minSelections===group.maxSelections?"Elige "+group.minSelections:"Elige "+group.minSelections+" a "+group.maxSelections;
             const title=group.kind==="ANTOJO"?"Acompañante":group.name;
-            return <PublicPurchaseOptional theme="light" kind="group" key={group.id} title={title} value={chosen.join(", ")||"Por elegir"} initiallyOpen={comboConfig.pizzas.length===0} required={selectedIds.length<group.minSelections}>
+            return <OperatorPurchaseSection key={group.id} title={title} detail={chosen.join(", ")||"Por elegir"}>
               <p className="alento-ui-control text-neutral-700">{choiceText} · {selectedIds.length}/{group.maxSelections}</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">{group.options.map(option=><PublicPurchaseChoice theme="light" key={option.id} selected={selectedIds.includes(option.productId)} disabled={!selectedIds.includes(option.productId)&&group.maxSelections>1&&selectedIds.length>=group.maxSelections} title={option.productName} imageUrl={group.options.length>1?option.imageUrl:undefined} detail={option.quantity>1?"Incluye "+option.quantity:undefined} onClick={()=>{toggleComboOption(group,option.productId);setConfigError("");}}/>)}</div>
               {!group.options.length&&<p role="status" className="alento-ui-body">No hay opciones disponibles.</p>}
-            </PublicPurchaseOptional>;
+            </OperatorPurchaseSection>;
           })}
         </OperatorPurchaseShell>;
       })()}

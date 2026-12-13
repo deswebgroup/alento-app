@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PublicPurchaseChoice, PublicPurchaseOptional, OperatorPurchaseShell, PurchaseSelectionPanel } from "./PublicPurchaseControls";
+import { PublicPurchaseChoice, PublicPurchaseOptional, OperatorPurchaseShell, OperatorPurchaseSection, PurchaseSelectionPanel } from "./PublicPurchaseControls";
 
 describe("presentación oficial de compra guiada", () => {
   const choice = {title: "Bebida", selected: false, onClick: () => {}};
@@ -66,12 +66,19 @@ describe("sistema de configuración operativa", () => {
     expect(html).toContain("object-contain");
     expect(html).toContain('disabled=""');
   });
-  it("usa desplegable rojo y contenido claro para las opciones operativas",()=>{
-    const html=renderToStaticMarkup(createElement(PublicPurchaseOptional,{theme:"light",kind:"group",title:"Bebida",value:"Sprite",initiallyOpen:true},"Opciones"));
-    expect(html).toContain("from-[#a4111c]");
-    expect(html).toContain("bg-white");
-    expect(html).toContain('open=""');
+  it("mantiene las opciones operativas visibles en una sección fija",()=>{
+    const html=renderToStaticMarkup(createElement(OperatorPurchaseSection,{title:"Bebida",detail:"Sprite"},"Opciones"));
+    expect(html).toContain("<section");
     expect(html).toContain("Sprite");
+    expect(html).toContain("Opciones");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("<summary");
+    expect(html).not.toContain("lucide-chevron-down");
+  });
+  it("mantiene los desplegables de la compra pública",()=>{
+    const html=renderToStaticMarkup(createElement(PublicPurchaseOptional,{kind:"crust",title:"Borde",value:"Tradicional"},"Opciones"));
+    expect(html).toContain("<details");
+    expect(html).toContain("lucide-chevron-down");
   });
   it("muestra conteos por mitad sin mezclar selecciones",()=>{
     const first=renderToStaticMarkup(createElement(PurchaseSelectionPanel,{title:"Mitad 1",half:1,count:"3",summary:"Jamón, Pollo, Piña"},"Ingredientes"));
@@ -81,6 +88,13 @@ describe("sistema de configuración operativa", () => {
     expect(second).toContain("2/2");
     expect(first).toContain("Jamón, Pollo, Piña");
     expect(first).not.toContain("Tocineta");
+    for (const html of [first,second]) {
+      expect(html).toContain("<section");
+      expect(html).toContain("Ingredientes");
+      expect(html).not.toContain("<details");
+      expect(html).not.toContain("<summary");
+      expect(html).not.toContain("lucide-chevron-down");
+    }
   });
   it("presenta un solo paso operativo y deshabilita la confirmación incompleta",()=>{
     const base={name:"Combo",actionLabel:"Guardar cambios",price:"$ 41.900",onClose:()=>{},onAction:()=>{}};
