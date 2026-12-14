@@ -23,7 +23,10 @@ export function presentKitchenDisplayOrders(orders: DisplayOrderInput[], now: Da
 
 export const DISPLAY_SETTING_KEY = "kitchen.customer_display";
 export const MAX_DISPLAY_SLIDES = 6;
-export const MAX_SLIDE_LENGTH = 400_000;
+export const MAX_SLIDE_BYTES = 1024 * 1024;
+export const SLIDE_DATA_PREFIX = "data:image/webp;base64,";
+export const MAX_SLIDE_LENGTH = SLIDE_DATA_PREFIX.length + 4 * Math.ceil(MAX_SLIDE_BYTES / 3);
+export const MAX_DISPLAY_BODY_BYTES = MAX_DISPLAY_SLIDES * MAX_SLIDE_LENGTH + 8192;
 export const DISPLAY_ROTATION_OPTIONS = [5, 8, 10, 15, 20, 30] as const;
 export type DisplaySlide = { id: string; imageUrl: string; active: boolean };
 export type DisplaySettings = { seconds: number; slides: DisplaySlide[] };
@@ -42,6 +45,9 @@ export function parseDisplaySettings(value: unknown): DisplaySettings | null {
         typeof slide.active !== "boolean" || typeof slide.imageUrl !== "string" ||
         slide.imageUrl.length > MAX_SLIDE_LENGTH ||
         !/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(slide.imageUrl)) return null;
+    const encoded = slide.imageUrl.slice(SLIDE_DATA_PREFIX.length);
+    const padding = encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0;
+    if (encoded.length % 4 !== 0 || encoded.length / 4 * 3 - padding > MAX_SLIDE_BYTES) return null;
     ids.add(slide.id);
     slides.push({ id: slide.id, imageUrl: slide.imageUrl, active: slide.active });
   }

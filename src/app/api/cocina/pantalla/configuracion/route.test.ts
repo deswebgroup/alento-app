@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import sharp from "sharp";
+import { MAX_DISPLAY_BODY_BYTES } from "@/lib/kitchenDisplay";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { auth, findUnique, upsert, transaction, audit } = vi.hoisted(() => ({
   auth: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), transaction: vi.fn(), audit: vi.fn(),
@@ -23,6 +24,19 @@ describe("API configuración de pantalla cliente", () => {
     expect(findUnique).not.toHaveBeenCalled();
     expect(transaction).not.toHaveBeenCalled();
     expect(auth).toHaveBeenLastCalledWith(["ADMIN"]);
+  });
+  it("bloquea Next-Action y conserva cabeceras de seguridad sin sesión", async () => {
+    const response = await PUT(new NextRequest(url, { method: "PUT", headers: { "next-action": "invalid" }, body: "{}" }));
+    expect(response.status).toBe(404);
+    expect(response.headers.get("x-request-id")).toBeTruthy();
+    expect(response.headers.get("x-robots-tag")).toContain("noindex");
+    expect(auth).not.toHaveBeenCalled();
+  });
+  it("rechaza el tamaño total antes de escribir", async () => {
+    auth.mockResolvedValue({ roles: ["ADMIN"] });
+    const response = await PUT(new NextRequest(url, { method: "PUT", headers: { "content-length": String(MAX_DISPLAY_BODY_BYTES + 1) }, body: "{}" }));
+    expect(response.status).toBe(413);
+    expect(transaction).not.toHaveBeenCalled();
   });
   it("solo devuelve promociones activas a Cocina y al monitor", async () => {
     const settings = { seconds: 10, slides: [sample, { ...sample, id: "two", active: false }] };

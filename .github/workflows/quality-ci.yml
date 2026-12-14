@@ -81,3 +81,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Kitchen display HTTP regression (ephemeral DB)
+        run: node scripts/test-kitchen-display-http.mjs

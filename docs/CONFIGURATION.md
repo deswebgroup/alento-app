@@ -149,3 +149,6 @@ Por ello, todo cambio de estructura de `pos_settings` debe conservar defaults y 
 ### Pantalla cliente (2026-12-14)
 
 Desde `/personalizacion` ADMIN gestiona hasta seis imágenes WebP 1920×1080, activación, orden y rotación de 5–30 segundos. Guarda de forma independiente en AppSetting `kitchen.customer_display`; no afecta `public.home` ni `pos_settings`. Consulta protegida para ADMIN/KITCHEN, escritura ADMIN auditada. Ver KITCHEN.md.
+
+
+Publicidad del local (2026-12-14, corrección): seis imágenes WebP Full HD 1920×1080, máximo 1 MiB decodificado cada una, calidad inicial 95 % con fallback. Guardado atómico independiente de Home/Menú; ver KITCHEN.md. Sustituye el límite previo de 400 000 caracteres.

@@ -486,3 +486,6 @@ Sin variables nuevas. Arranque existente `prisma migrate deploy && next start -p
 ### Corte de despliegue 2026-12-13 — compra y POS
 
 Último código funcional verificado d2c5008 (Quality CI #490 aprobado). Consolidación documental posterior sin nuevas migraciones, variables ni infraestructura. Verificar SHA exacto y CI de main antes de desplegar manualmente alento-app; si se parte de versión anterior a migración de combos, verificar backup y aplicación de 20261212000000_combo_ingredients mediante arranque vigente. No se confirma SHA desplegado en EasyPanel; consultar CURRENT_STATE.md y HANDOFF.md para checklist, riesgos y reversión. No reinstalar notifier retirado ni alterar n8n/DB por ajustes visuales.
+
+
+Publicidad Full HD (2026-12-14): Quality CI añade regresión HTTP real tras build, solo DB efímera CI. No nuevas variables/migraciones. Validar CI exacto, backup reciente, desplegar solo alento-app y probar guardado/TV; ver KITCHEN.md para rollback compatible con tamaño de imágenes.

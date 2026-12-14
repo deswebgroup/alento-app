@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DISPLAY_SETTINGS, parseDisplaySettings, presentKitchenDisplayOrders, type DisplayOrderInput } from "@/lib/kitchenDisplay";
+import { DEFAULT_DISPLAY_SETTINGS, MAX_SLIDE_BYTES, parseDisplaySettings, presentKitchenDisplayOrders, type DisplayOrderInput } from "@/lib/kitchenDisplay";
 
 const now = new Date("2026-12-14T18:00:00Z");
 const order: DisplayOrderInput = {
@@ -35,10 +35,16 @@ describe("configuración de pantalla cliente", () => {
     expect(parseDisplaySettings(DEFAULT_DISPLAY_SETTINGS)).toEqual(DEFAULT_DISPLAY_SETTINGS);
     expect(parseDisplaySettings({ seconds: 8, slides: [slide] })).toEqual({ seconds: 8, slides: [slide] });
   });
+  it("acepta hasta un MiB decodificado, sin rechazar el WebP anterior", () => {
+    const imageUrl = "data:image/webp;base64," + Buffer.alloc(MAX_SLIDE_BYTES).toString("base64");
+    expect(parseDisplaySettings({ seconds: 10, slides: [{ ...slide, imageUrl }] })).not.toBeNull();
+    const tooLarge = "data:image/webp;base64," + Buffer.alloc(MAX_SLIDE_BYTES + 1).toString("base64");
+    expect(parseDisplaySettings({ seconds: 10, slides: [{ ...slide, imageUrl: tooLarge }] })).toBeNull();
+  });
   it("rechaza URLs externas, SVG, duplicados, tiempos inválidos y exceso de imágenes", () => {
     expect(parseDisplaySettings({ seconds: 0, slides: [] })).toBeNull();
     expect(parseDisplaySettings({ seconds: 10, slides: [slide, slide] })).toBeNull();
-    for (const imageUrl of ["https://example.com/promo.jpg", "data:image/svg+xml;base64,AAAA", "data:image/webp;base64," + "A".repeat(400000)]) {
+    for (const imageUrl of ["https://example.com/promo.jpg", "data:image/svg+xml;base64,AAAA", "data:image/webp;base64," + "A".repeat(4 * Math.ceil((MAX_SLIDE_BYTES + 3) / 3))]) {
       expect(parseDisplaySettings({ seconds: 10, slides: [{ ...slide, imageUrl }] })).toBeNull();
     }
     expect(parseDisplaySettings({ seconds: 10, slides: Array.from({ length: 7 }, (_, index) => ({ ...slide, id: String(index) })) })).toBeNull();

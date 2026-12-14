@@ -3,10 +3,22 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Monitor, Trash2 } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
-import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_SLIDE_LENGTH, type DisplaySettings, type DisplaySlide } from "@/lib/kitchenDisplay";
+import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_SLIDE_LENGTH, parseDisplaySettings, type DisplaySettings, type DisplaySlide } from "@/lib/kitchenDisplay";
 import { prepareImage } from "@/lib/prepareVisualImage";
 
 const endpoint = "/api/cocina/pantalla/configuracion";
+async function readSettingsResponse(response: Response): Promise<DisplaySettings> {
+  const fallback = response.status === 413 ? "Las imágenes superan el tamaño permitido."
+    : response.status === 401 ? "Tu sesión no está disponible. Inicia sesión nuevamente."
+    : response.status === 403 ? "No tienes permisos para modificar la pantalla cliente."
+    : "No fue posible completar la solicitud (HTTP " + response.status + ").";
+  const data = response.headers.get("content-type")?.includes("application/json")
+    ? await response.json().catch(() => null) : null;
+  if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : fallback);
+  const settings = parseDisplaySettings(data?.settings);
+  if (!settings) throw new Error("El servidor devolvió una respuesta inesperada. Tus cambios no se han descartado.");
+  return settings;
+}
 export default function KitchenDisplaySettings() {
   const [settings, setSettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
   const [saved, setSaved] = useState("");
@@ -19,9 +31,8 @@ export default function KitchenDisplaySettings() {
   useEffect(() => {
     let disposed = false;
     fetch(endpoint, { cache: "no-store" }).then(async response => {
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "No fue posible cargar las imágenes.");
-      if (!disposed) { setSettings(data.settings); setSaved(JSON.stringify(data.settings)); }
+      const loaded = await readSettingsResponse(response);
+      if (!disposed) { setSettings(loaded); setSaved(JSON.stringify(loaded)); }
     }).catch(() => { if (!disposed) setError("No fue posible cargar las imágenes. Recarga la página."); })
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
@@ -45,7 +56,7 @@ export default function KitchenDisplaySettings() {
       for (const file of chosen) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Selecciona archivos JPG, PNG o WebP.");
         let imageUrl = "";
-        for (const quality of [0.85, 0.7, 0.55, 0.4, 0.25]) {
+        for (const quality of [0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.4, 0.25]) {
           imageUrl = await prepareImage(file, 1920, 1080, quality);
           if (imageUrl.startsWith("data:image/webp;base64,") && imageUrl.length <= MAX_SLIDE_LENGTH) break;
         }
@@ -70,9 +81,8 @@ export default function KitchenDisplaySettings() {
     setBusy(true); setError(""); setMessage("");
     try {
       const response = await fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "No fue posible guardar.");
-      setSettings(data.settings); setSaved(JSON.stringify(data.settings)); setMessage("Pantalla cliente actualizada.");
+      const updated = await readSettingsResponse(response);
+      setSettings(updated); setSaved(JSON.stringify(updated)); setMessage("Pantalla cliente actualizada.");
     } catch (e) { setError(e instanceof Error ? e.message : "No fue posible guardar."); }
     finally { setBusy(false); }
   }
@@ -103,7 +113,7 @@ export default function KitchenDisplaySettings() {
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy || settings.slides.length >= MAX_DISPLAY_SLIDES} onChange={e => void upload(e)} className="sr-only" />
               </label>
             </div>
-            <p className="alento-ui-body text-neutral-500">{settings.slides.length}/{MAX_DISPLAY_SLIDES} imágenes · 1920 × 1080 px · Recorte centrado automático</p>
+            <p className="alento-ui-body text-neutral-500">{settings.slides.length}/{MAX_DISPLAY_SLIDES} imágenes · 1920 × 1080 px · WebP hasta 1 MiB · Recorte centrado automático</p>
             {!settings.slides.length && <div className="rounded-xl border border-dashed border-neutral-300 p-5 text-center alento-ui-body text-neutral-500">Sin imágenes. Se mostrará el mensaje de bienvenida de Alentó.</div>}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {settings.slides.map((slide, index) => <article key={slide.id} className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2">
