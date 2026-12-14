@@ -7,13 +7,16 @@ import { useRouter } from "next/navigation";
 import {
   ChangeEvent,
   useEffect,
+  useId,
   useMemo,
+  useRef,
   useState,
+  type ReactNode,
 } from "react";
 import {
   ArrowLeft,
+  ChevronRight,
   ExternalLink,
-  Home,
   ImageIcon,
   Monitor,
   Pencil,
@@ -22,6 +25,8 @@ import {
   Save,
   ShieldCheck,
   Smartphone,
+  X,
+  type LucideIcon,
 } from "lucide-react";
 
 type PublicHomeSettings = {
@@ -61,6 +66,7 @@ export default function PersonalizationPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [displaySummary, setDisplaySummary] = useState<KitchenDisplaySummary | null>(null);
+  const [selected, setSelected] = useState<ProcessingKey | "display" | null>(null);
 
   const currentSnapshot = useMemo(
     () => (settings ? JSON.stringify(settings) : ""),
@@ -133,6 +139,7 @@ export default function PersonalizationPage() {
   }, [dirty]);
 
   function goBack() {
+    if (saving || processing || displaySummary?.busy) return;
     if (
       (dirty || displaySummary?.dirty) &&
       !window.confirm(
@@ -353,6 +360,23 @@ export default function PersonalizationPage() {
       settings.menuHero.imageUrl,
   ].filter(Boolean).length;
 
+  const previous: PublicHomeSettings = savedSnapshot ? JSON.parse(savedSnapshot) : settings;
+  const assets: {
+    key: ProcessingKey; icon: LucideIcon; title: string; detail: string; subtitle: string;
+    imageUrl: string; active: boolean; changed: boolean; status: string; onFile: (event: ChangeEvent<HTMLInputElement>) => void;
+  }[] = [
+    { key: "landingMobile", icon: Smartphone, title: "Home móvil", detail: "1080 × 2160 px", subtitle: "1:2 · Pantalla inicial", imageUrl: settings.landing.mobileImageUrl, active: Boolean(settings.landing.mobileImageUrl), changed: previous.landing.mobileImageUrl !== settings.landing.mobileImageUrl, status: settings.landing.mobileImageUrl ? "Personalizada" : "Predeterminada", onFile: event => void onLandingFile("mobileImageUrl", event) },
+    { key: "landingDesktop", icon: Monitor, title: "Home PC", detail: "1920 × 1080 px", subtitle: "16:9 · Pantalla inicial", imageUrl: settings.landing.desktopImageUrl, active: Boolean(settings.landing.desktopImageUrl), changed: previous.landing.desktopImageUrl !== settings.landing.desktopImageUrl, status: settings.landing.desktopImageUrl ? "Personalizada" : "Predeterminada", onFile: event => void onLandingFile("desktopImageUrl", event) },
+    { key: "menuHero", icon: ImageIcon, title: "Portada del menú", detail: "1920 × 1080 px", subtitle: "16:9 · Menú público", imageUrl: settings.menuHero.imageUrl, active: Boolean(settings.menuHero.active && settings.menuHero.imageUrl), changed: previous.menuHero.active !== settings.menuHero.active || previous.menuHero.imageUrl !== settings.menuHero.imageUrl, status: settings.menuHero.active && settings.menuHero.imageUrl ? "Activa" : "Predeterminada", onFile: event => void onMenuHeroFile(event) },
+  ];
+  const asset = assets.find(item => item.key === selected);
+
+  function closeEditor() {
+    if (saving || processing !== null || displaySummary?.busy) return;
+    setResetTarget(null);
+    setSelected(null);
+  }
+
   return (
     <main className="min-h-screen w-full p-3 md:p-5 xl:p-6">
       <div className="w-full space-y-4">
@@ -366,7 +390,8 @@ export default function PersonalizationPage() {
                 <button
                   type="button"
                   onClick={goBack}
-                  className="transition hover:text-white"
+                  disabled={saving || processing !== null || displaySummary?.busy}
+                  className="transition hover:text-white disabled:opacity-50"
                 >
                   Configuración
                 </button>
@@ -395,6 +420,7 @@ export default function PersonalizationPage() {
               <button
                 type="button"
                 onClick={goBack}
+                disabled={saving || processing !== null || displaySummary?.busy}
                 title="Volver a Configuración"
                 aria-label="Volver a Configuración"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
@@ -467,409 +493,134 @@ export default function PersonalizationPage() {
           </div>
         )}
 
-        <section aria-label="Resumen de personalización" className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 xl:grid-cols-4">
-          <InfoCard
-            icon={Smartphone}
-            label="Home móvil"
-            href="#personalizacion-home"
-            value="1080 × 2160"
-            detail="1:2 · pantalla inicial"
-            active={Boolean(
-              settings.landing.mobileImageUrl,
-            )}
-          />
-          <InfoCard
-            icon={Monitor}
-            label="Home PC"
-            href="#personalizacion-home"
-            value="1920 × 1080"
-            detail="16:9 · pantalla inicial"
-            active={Boolean(
-              settings.landing.desktopImageUrl,
-            )}
-          />
-          <InfoCard
-            icon={ImageIcon}
-            label="Portada menú"
-            href="#personalizacion-menu"
-            value="1920 × 1080"
-            detail="16:9 · menú público"
-            active={Boolean(
-              settings.menuHero.active &&
-                settings.menuHero.imageUrl,
-            )}
-          />
-          <InfoCard
-            icon={Tv}
-            label="Pantalla del local"
-            href="#personalizacion-pantalla"
-            value={displaySummary?.status === "ready" ? displaySummary.active + " activas" : displaySummary?.status === "error" ? "No disponible" : "Consultando"}
-            detail={displaySummary?.status === "ready" ? (displaySummary.dirty ? "Sin guardar" : "Cada " + displaySummary.seconds + " s") : "Publicidad en espera"}
-            active={displaySummary?.status === "ready" && displaySummary.active > 0}
-          />
+        <section aria-label="Piezas de personalización" className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+          {assets.map(asset => (
+            <AssetTile key={asset.key} icon={asset.icon} title={asset.title} detail={asset.detail} subtitle={asset.subtitle} images={asset.imageUrl ? [asset.imageUrl] : []} vertical={asset.key === "landingMobile"} status={asset.changed ? "Sin guardar" : asset.status} tone={asset.changed ? "pending" : asset.active ? "active" : "neutral"} onClick={() => setSelected(asset.key)} />
+          ))}
+          <AssetTile icon={Tv} title="Pantalla del local"
+            detail={displaySummary?.status === "ready" ? displaySummary.active + " de " + displaySummary.total + " activas" : displaySummary?.status === "error" ? "No disponible" : "Consultando"}
+            subtitle={displaySummary?.status === "ready" ? "Rotación cada " + displaySummary.seconds + " s" : "Publicidad en espera"}
+            images={displaySummary?.previews ?? []}
+            status={displaySummary?.dirty ? "Sin guardar" : displaySummary?.status === "ready" ? displaySummary.active ? "Activa" : "Sin publicidad" : displaySummary?.status === "error" ? "Error de carga" : "Cargando"}
+            tone={displaySummary?.dirty ? "pending" : displaySummary?.status === "ready" && displaySummary.active ? "active" : "neutral"}
+            onClick={() => setSelected("display")} />
         </section>
-
-        <section id="personalizacion-home" className="alento-ui-personalization-section scroll-mt-4">
-          <div className="flex flex-col gap-2 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="alento-ui-personalization-icon"><Home size={20} aria-hidden="true" /></span>
-              <div>
-              <p className="alento-ui-label uppercase text-neutral-500">
-                Pantalla inicial
-              </p>
-              <h2 className="alento-ui-title mt-0.5 text-neutral-950">
-                Imágenes del Home
-              </h2>
-              <p className="alento-ui-body mt-1 text-neutral-500">
-                La imagen inicial que ven tus clientes en móvil y escritorio.
-              </p>
-              </div>
-            </div>
-
-            <Link
-              href="/?preview=1"
-              target="_blank"
-              rel="noreferrer"
-              className="alento-ui-personalization-button self-start text-neutral-700 sm:self-auto"
-            >
-              Ver Home
-              <ExternalLink
-                className="h-3.5 w-3.5"
-                strokeWidth={2}
-              />
-            </Link>
-          </div>
-
-          <div className="grid gap-3 p-3 lg:grid-cols-2">
-            <VisualAssetCard
-              title="Home móvil"
-              subtitle="1080 × 2160 px · 1:2"
-              imageUrl={
-                settings.landing.mobileImageUrl
-              }
-              aspectClass="aspect-[1/2]"
-              previewClass="w-[104px] sm:w-[120px]"
-              stateLabel={
-                settings.landing.mobileImageUrl
-                  ? "Personalizada"
-                  : "Predeterminada"
-              }
-              processing={
-                processing === "landingMobile"
-              }
-              uploadLabel={
-                settings.landing.mobileImageUrl
-                  ? "Cambiar imagen"
-                  : "Subir imagen"
-              }
-              onFile={(event) =>
-                void onLandingFile(
-                  "mobileImageUrl",
-                  event,
-                )
-              }
-              onReset={
-                settings.landing.mobileImageUrl
-                  ? () =>
-                      setResetTarget(
-                        "landingMobile",
-                      )
-                  : undefined
-              }
-            />
-
-            <VisualAssetCard
-              title="Home PC"
-              subtitle="1920 × 1080 px · 16:9"
-              imageUrl={
-                settings.landing.desktopImageUrl
-              }
-              aspectClass="aspect-video"
-              previewClass="w-full max-w-[426px]"
-              stateLabel={
-                settings.landing.desktopImageUrl
-                  ? "Personalizada"
-                  : "Predeterminada"
-              }
-              processing={
-                processing === "landingDesktop"
-              }
-              uploadLabel={
-                settings.landing.desktopImageUrl
-                  ? "Cambiar imagen"
-                  : "Subir imagen"
-              }
-              onFile={(event) =>
-                void onLandingFile(
-                  "desktopImageUrl",
-                  event,
-                )
-              }
-              onReset={
-                settings.landing.desktopImageUrl
-                  ? () =>
-                      setResetTarget(
-                        "landingDesktop",
-                      )
-                  : undefined
-              }
-            />
-          </div>
-        </section>
-
-        <section id="personalizacion-menu" className="alento-ui-personalization-section scroll-mt-4">
-          <div className="flex flex-col gap-2 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <span className="alento-ui-personalization-icon"><ImageIcon size={20} aria-hidden="true" /></span>
-              <div>
-              <p className="alento-ui-label uppercase text-neutral-500">
-                Menú público
-              </p>
-              <h2 className="alento-ui-title mt-0.5 text-neutral-950">
-                Portada del menú
-              </h2>
-              <p className="alento-ui-body mt-1 text-neutral-500">
-                Es la pieza que aparece antes de las categorías del menú.
-              </p>
-              </div>
-            </div>
-
-            <Link
-              href="/menu"
-              target="_blank"
-              rel="noreferrer"
-              className="alento-ui-personalization-button self-start text-neutral-700 sm:self-auto"
-            >
-              Ver menú
-              <ExternalLink
-                className="h-3.5 w-3.5"
-                strokeWidth={2}
-              />
-            </Link>
-          </div>
-
-          <div className="p-3">
-            <VisualAssetCard
-              title="Portada del menú"
-              subtitle="1920 × 1080 px · 16:9"
-              imageUrl={settings.menuHero.imageUrl}
-              aspectClass="aspect-video"
-              horizontal
-              previewClass="w-full max-w-[426px]"
-              stateLabel={
-                settings.menuHero.active &&
-                settings.menuHero.imageUrl
-                  ? "Activa"
-                  : "Predeterminada"
-              }
-              processing={
-                processing === "menuHero"
-              }
-              uploadLabel={
-                settings.menuHero.imageUrl
-                  ? "Cambiar portada"
-                  : "Subir portada"
-              }
-              onFile={(event) =>
-                void onMenuHeroFile(event)
-              }
-              onReset={
-                settings.menuHero.imageUrl
-                  ? () =>
-                      setResetTarget("menuHero")
-                  : undefined
-              }
-            />
-          </div>
-        </section>
-
-        <KitchenDisplaySettings onSummaryChange={setDisplaySummary} />
-
-        <section className="flex items-start gap-3 rounded-[18px] border border-blue-100 bg-blue-50 p-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700">
-            <ShieldCheck
-              className="h-4 w-4"
-              strokeWidth={2}
-            />
-          </span>
-          <div>
-            <p className="alento-ui-control font-bold text-blue-950">
-              Cambios protegidos
-            </p>
-            <p className="alento-ui-micro mt-1 max-w-3xl leading-5 text-blue-800">
-              Home y Menú se preparan al tamaño configurado; la publicidad del local conserva el archivo original. Restablecer una pieza pública solo elimina su reemplazo personalizado. Los guardados son independientes.
-            </p>
-          </div>
-        </section>
+        <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-3 text-neutral-600">
+          <ShieldCheck size={18} className="shrink-0 text-neutral-500" aria-hidden="true" />
+          <p className="alento-ui-body">Selecciona una tarjeta para gestionar sus imágenes. Home y menú comparten guardado; la publicidad del local se guarda por separado y conserva el archivo original.</p>
+        </div>
       </div>
 
-      {resetTarget && (
-        <div
-          className="fixed inset-0 z-[180] flex items-center justify-center bg-black/70 p-4 backdrop-blur-[4px]"
-          onClick={() => setResetTarget(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={(event) =>
-              event.stopPropagation()
-            }
-            className="w-full max-w-[390px] overflow-hidden rounded-[24px] border border-white/10 bg-[#111] text-white shadow-[0_30px_90px_rgba(0,0,0,.45)]"
-          >
-            <div className="p-5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-400/20 bg-amber-400/10 text-amber-300">
-                  <ImageIcon
-                    className="h-5 w-5"
-                    strokeWidth={2}
-                  />
-                </span>
-                <div>
-                  <p className="alento-ui-label uppercase text-amber-300">
-                    Personalización
-                  </p>
-                  <h2 className="alento-ui-title mt-1 text-white">
-                    ¿Usar imagen predeterminada?
-                  </h2>
-                  <p className="alento-ui-micro mt-2 leading-5 text-white/50">
-                    El reemplazo personalizado dejará de usarse cuando guardes. La pieza predeterminada del sistema seguirá disponible.
-                  </p>
-                </div>
+      <PersonalizationDialog open={Boolean(asset)} title={asset?.title ?? "Imagen"} icon={asset?.icon ?? ImageIcon} busy={saving || processing !== null} onClose={closeEditor}>
+        {asset && <>
+          <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] sm:items-center sm:p-5">
+            <div className="flex min-w-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 p-3">
+              {asset.imageUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element -- Vista de la imagen administrada, sin recorte. */
+                <img src={asset.imageUrl} alt={asset.title} className={"block max-h-[48dvh] max-w-full rounded-lg object-contain " + (asset.key === "landingMobile" ? "w-auto" : "w-full")} />
+              ) : (
+                <div className="flex min-h-36 flex-col items-center justify-center gap-2 px-4 text-center text-neutral-500"><ImageIcon size={28} aria-hidden="true" /><p className="alento-ui-body font-semibold">Imagen predeterminada</p><p className="alento-ui-body">Sin reemplazo personalizado.</p></div>
+              )}
+            </div>
+            <div className="min-w-0 space-y-3">
+              <span className={statusClass(asset.changed ? "pending" : asset.active ? "active" : "neutral")}>{asset.changed ? "Sin guardar" : asset.status}</span>
+              <div>
+                <p className="alento-ui-status text-neutral-950">{asset.detail}</p>
+                <p className="alento-ui-body mt-1 text-neutral-600">{asset.subtitle}</p>
               </div>
-
-              <div className="mt-5 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setResetTarget(null)
-                  }
-                  className="alento-ui-control h-11 rounded-xl border border-white/10 bg-white/[0.04] text-white/65"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={confirmReset}
-                  className="alento-ui-control h-11 rounded-xl bg-[var(--brand-red)] text-white"
-                >
-                  Sí, restablecer
-                </button>
+              <div className="flex flex-col gap-2">
+                <label className={"alento-ui-personalization-button alento-ui-personalization-button-accent focus-within:outline-2 focus-within:outline-red-600 " + (saving || processing !== null || resetTarget ? "opacity-50" : "cursor-pointer")}>
+                  <Pencil size={16} aria-hidden="true" />{processing ? "Procesando..." : asset.imageUrl ? (asset.key === "menuHero" ? "Cambiar portada" : "Cambiar imagen") : "Subir imagen"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={"Cambiar imagen de " + asset.title} className="sr-only" disabled={saving || processing !== null || resetTarget !== null} onChange={asset.onFile} />
+                </label>
+                {asset.imageUrl && <button type="button" disabled={saving || processing !== null || resetTarget !== null} onClick={() => setResetTarget(asset.key)} className="alento-ui-personalization-button"><RotateCcw size={16} aria-hidden="true" /> Usar predeterminada</button>}
+                <Link href={asset.key === "menuHero" ? "/menu" : "/?preview=1"} target="_blank" rel="noreferrer" className="alento-ui-personalization-button">{asset.key === "menuHero" ? "Ver menú" : "Ver Home"} <ExternalLink size={16} aria-hidden="true" /></Link>
               </div>
             </div>
           </div>
-        </div>
-      )}
+          {resetTarget && <div className="mx-4 mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:mx-5">
+            <p className="alento-ui-status text-amber-950">¿Usar imagen predeterminada?</p>
+            <p className="alento-ui-body mt-1 text-amber-900">El reemplazo dejará de usarse cuando guardes. La imagen predeterminada seguirá disponible.</p>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setResetTarget(null)} className="alento-ui-personalization-button">Cancelar</button>
+              <button type="button" onClick={confirmReset} className="alento-ui-personalization-button alento-ui-personalization-button-primary">Sí, restablecer</button>
+            </div>
+          </div>}
+          {(error || message) && <p role={error ? "alert" : "status"} className={"mx-4 mb-4 rounded-xl p-3 alento-ui-body sm:mx-5 " + (error ? "bg-red-50 text-red-700" : "bg-neutral-100 text-neutral-700")}>{error || message}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 bg-white p-4 sm:px-5">
+            <p className="alento-ui-body text-neutral-600">{dirty ? "El guardado aplica todos los cambios pendientes de Home y menú." : "No hay cambios pendientes en Home y menú."}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={saving || processing !== null} onClick={closeEditor} className="alento-ui-personalization-button">Cerrar</button>
+              <button type="button" disabled={!dirty || saving || processing !== null || resetTarget !== null} onClick={() => void save()} className="alento-ui-personalization-button alento-ui-personalization-button-primary"><Save size={17} aria-hidden="true" />{saving ? "Guardando..." : "Guardar Home y menú"}</button>
+            </div>
+          </div>
+        </>}
+      </PersonalizationDialog>
+
+      <PersonalizationDialog open={selected === "display"} title="Pantalla del local" icon={Tv} busy={Boolean(displaySummary?.busy)} onClose={closeEditor} wide>
+        <KitchenDisplaySettings onSummaryChange={setDisplaySummary} inDialog onRequestClose={closeEditor} />
+      </PersonalizationDialog>
     </main>
   );
 }
 
-function InfoCard({
-  icon: Icon,
-  label,
-  href,
-  value,
-  detail,
-  active,
-}: {
-  icon: typeof Home;
-  label: string;
-  href: string;
-  value: string;
-  detail: string;
-  active: boolean;
+type TileTone = "active" | "pending" | "neutral";
+
+function statusClass(tone: TileTone) {
+  return "inline-flex w-fit rounded-full px-2.5 py-1 alento-ui-label " + (tone === "active" ? "bg-emerald-50 text-emerald-800" : tone === "pending" ? "bg-amber-50 text-amber-800" : "bg-neutral-100 text-neutral-600");
+}
+
+function AssetTile({ icon: Icon, title, detail, subtitle, images, vertical = false, status, tone, onClick }: {
+  icon: LucideIcon; title: string; detail: string; subtitle: string; images: string[]; vertical?: boolean; status: string; tone: TileTone; onClick: () => void;
 }) {
   return (
-    <a href={href} className="flex min-h-[68px] min-w-0 items-center gap-2 rounded-2xl border border-neutral-200 bg-white p-2.5 shadow-sm transition hover:border-red-200 focus-visible:outline-2 focus-visible:outline-red-600 sm:gap-3 sm:p-3">
-      <span className="alento-ui-personalization-icon">
-        <Icon
-          className="h-4 w-4"
-          strokeWidth={2}
-        />
+    <button type="button" onClick={onClick} aria-haspopup="dialog" aria-label={"Gestionar " + title + ". " + status} className="group grid min-w-0 grid-cols-[92px_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left shadow-sm transition hover:border-red-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-red-600 sm:grid-cols-[112px_minmax(0,1fr)] sm:p-4">
+      <span className={"flex h-[104px] min-w-0 items-center justify-center gap-1 overflow-hidden rounded-xl bg-neutral-100 p-1.5 " + (images.length > 1 ? "flex-col" : "")}>
+        {images.length ? images.map((src, i) => (
+          /* eslint-disable-next-line @next/next/no-img-element -- Miniatura de la pieza real sin transformación. */
+          <img key={i} src={src} alt="" className={"min-h-0 max-w-full rounded-md object-contain " + (vertical ? "h-full w-auto" : images.length > 1 ? "h-[46px] w-full" : "max-h-full w-full")} />
+        )) : <Icon size={28} className="text-neutral-400" aria-hidden="true" />}
       </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <p className="alento-ui-control font-bold text-neutral-950">
-            {label}
-          </p>
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              active
-                ? "bg-emerald-500"
-                : "bg-neutral-300"
-            }`}
-          />
-        </div>
-        <p className="alento-ui-micro mt-0.5 text-neutral-400">
-          {value} · {detail}
-        </p>
-      </div>
-    </a>
+      <span className="flex min-w-0 flex-col items-start gap-1.5">
+        <span className="flex w-full items-center gap-2">
+          <span className="alento-ui-status min-w-0 flex-1 text-neutral-950">{title}</span>
+          <ChevronRight size={18} className="shrink-0 text-red-600 transition group-hover:translate-x-0.5" aria-hidden="true" />
+        </span>
+        <span className="alento-ui-body text-neutral-700">{detail}</span>
+        <span className="alento-ui-control text-neutral-500">{subtitle}</span>
+        <span className={statusClass(tone)}>{status}</span>
+      </span>
+    </button>
   );
 }
 
-function VisualAssetCard({
-  title,
-  subtitle,
-  imageUrl,
-  aspectClass,
-  previewClass = "",
-  horizontal = false,
-  stateLabel,
-  processing,
-  uploadLabel,
-  onFile,
-  onReset,
-}: {
-  title: string;
-  subtitle: string;
-  imageUrl: string;
-  aspectClass: string;
-  previewClass?: string;
-  horizontal?: boolean;
-  stateLabel: string;
-  processing: boolean;
-  uploadLabel: string;
-  onFile: (event: ChangeEvent<HTMLInputElement>) => void;
-  onReset?: () => void;
+function PersonalizationDialog({ open, title, icon: Icon, busy, onClose, wide = false, children }: {
+  open: boolean; title: string; icon: LucideIcon; busy: boolean; onClose: () => void; wide?: boolean; children: ReactNode;
 }) {
-  const preview = (
-    <div className={"flex min-h-0 items-center justify-center rounded-xl bg-neutral-100/80 " + (horizontal ? "p-2" : "min-h-[224px] p-2 sm:min-h-[256px]")}>
-      <div className={"overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 " + aspectClass + " " + previewClass}>
-        {imageUrl ? (
-          /* eslint-disable-next-line @next/next/no-img-element -- Vista previa de imagen administrada. */
-          <img src={imageUrl} alt={title} className="h-full w-full object-contain" />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-2 text-center">
-            <ImageIcon className="h-6 w-6 text-neutral-400" aria-hidden="true" />
-            <b className="alento-ui-control text-neutral-600">Predeterminada</b>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-  const details = (
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0">
-        <h3 className="alento-ui-status text-neutral-950">{title}</h3>
-        <p className="alento-ui-body mt-0.5 text-neutral-500">{subtitle}</p>
-      </div>
-      <span className={"alento-ui-label rounded-full px-2.5 py-1 " + (stateLabel !== "Predeterminada" ? "bg-emerald-50 text-emerald-700" : "bg-neutral-200 text-neutral-600")}>{stateLabel}</span>
-    </div>
-  );
-  const actions = (
-    <div className={"flex flex-wrap items-center gap-2 " + (horizontal ? "" : "justify-center")}>
-      <label className={"alento-ui-personalization-button alento-ui-personalization-button-accent cursor-pointer focus-within:outline-2 focus-within:outline-red-600 " + (processing ? "opacity-50" : "")}>
-        <Pencil size={16} aria-hidden="true" /> {processing ? "Procesando..." : uploadLabel}
-        <input type="file" aria-label={uploadLabel + " de " + title} accept="image/jpeg,image/png,image/webp" disabled={processing} onChange={onFile} className="sr-only" />
-      </label>
-      {onReset && <button type="button" disabled={processing} onClick={onReset} className="alento-ui-personalization-button">
-        <RotateCcw size={16} aria-hidden="true" /> Usar predeterminada
-      </button>}
-    </div>
-  );
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (!open) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (!dialog.open) dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (dialog.open) dialog.close();
+    };
+  }, [open]);
   return (
-    <article className={"min-w-0 rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3 " + (horizontal ? "grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:items-center" : "flex flex-col gap-3")}>
-      {horizontal ? <>{preview}<div className="flex min-w-0 flex-col gap-4">{details}{actions}</div></> : <>{details}{preview}<div className="mt-auto">{actions}</div></>}
-    </article>
+    <dialog ref={ref} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }} className={"alento-ui-personalization-dialog " + (wide ? "max-w-[980px]" : "max-w-[860px]")}>
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3"><span className="alento-ui-personalization-icon"><Icon size={20} aria-hidden="true" /></span><h2 id={titleId} className="alento-ui-title text-neutral-950">{title}</h2></div>
+        <button type="button" disabled={busy} onClick={onClose} aria-label={"Cerrar " + title} className="alento-ui-personalization-icon-button"><X size={20} aria-hidden="true" /></button>
+      </div>
+      {children}
+    </dialog>
   );
 }

@@ -19,8 +19,8 @@ async function readSettingsResponse(response: Response): Promise<DisplaySettings
   if (!settings) throw new Error("El servidor devolvió una respuesta inesperada. Tus cambios no se han descartado.");
   return settings;
 }
-export type KitchenDisplaySummary = { active: number; seconds: number; dirty: boolean; status: "loading" | "error" | "ready" };
-export default function KitchenDisplaySettings({ onSummaryChange }: { onSummaryChange?: (summary: KitchenDisplaySummary | null) => void }) {
+export type KitchenDisplaySummary = { active: number; total: number; seconds: number; dirty: boolean; busy: boolean; previews: string[]; status: "loading" | "error" | "ready" };
+export default function KitchenDisplaySettings({ onSummaryChange, inDialog = false, onRequestClose }: { onSummaryChange?: (summary: KitchenDisplaySummary | null) => void; inDialog?: boolean; onRequestClose?: () => void }) {
   const [settings, setSettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
   const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(true);
@@ -32,8 +32,10 @@ export default function KitchenDisplaySettings({ onSummaryChange }: { onSummaryC
   const activeCount = settings.slides.filter(slide => slide.active).length;
 
   useEffect(() => {
-    onSummaryChange?.({ active: activeCount, seconds: settings.seconds, dirty, status: saved ? "ready" : loading ? "loading" : "error" });
-  }, [saved, loading, activeCount, settings.seconds, dirty, onSummaryChange]);
+    const activeSlides = settings.slides.filter(slide => slide.active);
+    const previews = (activeSlides.length ? activeSlides : settings.slides).slice(0, 2).map(slide => slide.imageUrl);
+    onSummaryChange?.({ active: activeCount, total: settings.slides.length, seconds: settings.seconds, dirty, busy, previews, status: saved ? "ready" : loading ? "loading" : "error" });
+  }, [saved, loading, activeCount, settings.slides, settings.seconds, dirty, busy, onSummaryChange]);
 
   useEffect(() => {
     let disposed = false;
@@ -101,16 +103,16 @@ export default function KitchenDisplaySettings({ onSummaryChange }: { onSummaryC
   }
 
   return (
-    <section id="personalizacion-pantalla" className="alento-ui-personalization-section scroll-mt-4">
+    <section id="personalizacion-pantalla" className={inDialog ? "min-w-0" : "alento-ui-personalization-section scroll-mt-4"}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3.5">
-        <div className="flex min-w-0 items-start gap-3">
+        {inDialog ? <p className="alento-ui-body text-neutral-600">Publicidad en espera · Archivos originales, sin compresión.</p> : <div className="flex min-w-0 items-start gap-3">
           <span className="alento-ui-personalization-icon"><Monitor size={20} aria-hidden="true" /></span>
           <div>
             <p className="alento-ui-label uppercase text-neutral-500">Pantalla del local</p>
             <h2 className="alento-ui-title text-neutral-950">Publicidad en espera</h2>
             <p className="alento-ui-body mt-1 text-neutral-500">Promociones en calidad original cuando no hay pedidos visibles.</p>
           </div>
-        </div>
+        </div>}
         <Link href="/cocina/pantalla" target="_blank" rel="noopener noreferrer" className="alento-ui-personalization-button">Ver pantalla <ExternalLink size={16} aria-hidden="true" /></Link>
       </div>
       <div className="space-y-3 p-3 sm:p-4">
@@ -133,16 +135,16 @@ export default function KitchenDisplaySettings({ onSummaryChange }: { onSummaryC
             </div>
             <p className="alento-ui-body text-neutral-600">{settings.slides.length}/{MAX_DISPLAY_SLIDES} imágenes · JPG, PNG o WebP hasta 20 MiB · 16:9 recomendado · Sin compresión ni recorte</p>
             {!settings.slides.length && <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center alento-ui-body text-neutral-600"><ImagePlus size={30} aria-hidden="true" /><b>Sin imágenes todavía</b>Se mostrará el mensaje de bienvenida de Alentó.</div>}
-            <div className="grid gap-3 xl:grid-cols-2 2xl:grid-cols-3">
-              {settings.slides.map((slide, index) => <article key={slide.id} className="grid min-w-0 gap-3 rounded-2xl border border-neutral-200 bg-[#faf9f7] p-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:items-start">
+            <div className={inDialog ? "grid gap-2" : "grid gap-3 xl:grid-cols-2 2xl:grid-cols-3"}>
+              {settings.slides.map((slide, index) => <article key={slide.id} className={"grid min-w-0 gap-3 rounded-xl border border-neutral-200 bg-[#faf9f7] p-2.5 sm:items-center " + (inDialog ? "grid-cols-[minmax(76px,0.8fr)_minmax(0,1.2fr)] sm:grid-cols-[180px_minmax(0,1fr)]" : "sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]")}>
                 <div className="relative min-w-0">
                   {/* eslint-disable-next-line @next/next/no-img-element -- Originales servidos directamente y WebP históricos, sin optimizador Next. */}
-                  <img src={slide.imageUrl} alt={"Imagen promocional " + (index + 1)} className="aspect-video w-full rounded-lg bg-neutral-100 object-contain" />
+                  <img loading="lazy" decoding="async" src={slide.imageUrl} alt={"Imagen promocional " + (index + 1)} className="aspect-video w-full rounded-lg bg-neutral-100 object-contain" />
                   <span className="absolute left-2 top-2 rounded-md bg-black/80 px-2 py-1 alento-ui-label text-white">{index + 1}</span>
                 </div>
                 <div className="flex min-w-0 flex-col gap-2">
                   {slide.original ? <div className="min-w-0 space-y-1">
-                    <p className="alento-ui-control break-all text-neutral-950" title={slide.original.filename}>{slide.original.filename}</p>
+                    <p className="alento-ui-control break-words text-neutral-950" title={slide.original.filename}>{slide.original.filename}</p>
                     <p className="alento-ui-label text-emerald-700">Archivo original</p>
                     <p className="alento-ui-body text-neutral-600">{slide.original.width} × {slide.original.height}</p>
                     <p className="alento-ui-body text-neutral-600">{slide.original.contentType.split("/")[1].toUpperCase()} · {(slide.original.sizeBytes / 1048576).toFixed(2)} MiB</p>
@@ -174,6 +176,7 @@ export default function KitchenDisplaySettings({ onSummaryChange }: { onSummaryC
           <div><p className="alento-ui-control text-neutral-950">{dirty ? "Cambios sin guardar" : "Publicidad guardada"}</p><p className="alento-ui-body text-neutral-500">Los archivos originales se conservan intactos.</p></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {inDialog && <button type="button" disabled={busy} onClick={onRequestClose} className="alento-ui-personalization-button">Cerrar</button>}
           {dirty && <button type="button" disabled={busy} onClick={() => { setSettings(JSON.parse(saved)); setError(""); setMessage(""); }} className="alento-ui-personalization-button">Descartar</button>}
           <button type="button" disabled={!dirty || busy} onClick={() => void save()} className="alento-ui-personalization-button alento-ui-personalization-button-primary"><Save size={17} aria-hidden="true" /> {busy && !uploadProgress ? "Procesando..." : "Guardar pantalla cliente"}</button>
         </div>

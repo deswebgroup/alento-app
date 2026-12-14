@@ -418,3 +418,8 @@ Publicidad original (2026-12-14): tarjetas muestran nombre, formato, resolución
 ### Personalización compacta (2026-12-14)
 
 Previews contenidas y altura limitada; portada con detalles laterales en escritorio, apilados en móvil; galería de publicidad con miniatura 16:9, metadatos y acciones sin recorte, estados/borradores explícitos y guardados independientes. Reutilizar `.alento-ui-personalization-*` y escala Alentó. Ver CONFIGURATION.md.
+
+
+### Personalización: tarjetas y modales (2026-12-14)
+
+Sustituye la presentación vertical de secciones de la iteración anterior: cuadrícula compacta de cuatro tarjetas, miniaturas contenidas, estado y tipografía operativa. Edición contextual en diálogo nativo centrado y responsive, con scroll interno, foco, Escape, cierre explícito y borradores persistentes durante la visita. Home/Menú comparten guardado; publicidad independiente y original. Ver CONFIGURATION.md.

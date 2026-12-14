@@ -1599,3 +1599,35 @@ a.alento-ui-kitchen-action:focus-visible {
     width: 44px;
   }
 }
+
+
+/* Modal nativo centrado: el navegador gestiona el foco y el fondo inerte. */
+.alento-ui-personalization-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #e5e5e5;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--foreground);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .32);
+}
+
+.alento-ui-personalization-dialog:not([open]) {
+  display: none;
+}
+
+.alento-ui-personalization-dialog::backdrop {
+  background: rgba(12, 12, 14, .65);
+}
+
+@media (min-width: 640px) {
+  .alento-ui-personalization-dialog {
+    width: calc(100% - 48px);
+    max-height: calc(100dvh - 48px);
+  }
+}
