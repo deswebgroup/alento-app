@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import PersonalizationPanel from "@/components/PersonalizationPanel";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bike,
@@ -62,7 +62,7 @@ type PaymentSummary = {
   unclassifiedAmount: number;
 };
 
-type SettingsSection = "STORE" | "DELIVERY" | "DRIVERS" | "CUSTOMERS" | "PAYMENTS";
+type SettingsSection = "STORE" | "DELIVERY" | "DRIVERS" | "CUSTOMERS" | "PAYMENTS" | "PERSONALIZATION";
 
 type PosSettings = {
   store: {
@@ -130,6 +130,7 @@ export default function SettingsPage() {
   const [error, setError] = useState("");
   const [storePinAdjusted, setStorePinAdjusted] = useState(false);
   const [activeSection, setActiveSection] = useState<SettingsSection>("STORE");
+  const [personalizationVisited, setPersonalizationVisited] = useState(false);
   const [paymentStats, setPaymentStats] = useState<PaymentUsageStat[]>([]);
   const [paymentStartDate, setPaymentStartDate] = useState(
     () => monthStartBogotaText(),
@@ -147,6 +148,31 @@ export default function SettingsPage() {
     unclassifiedTransactions: 0,
     unclassifiedAmount: 0,
   });
+
+  useEffect(() => {
+    function syncSectionFromUrl() {
+      if (new URLSearchParams(window.location.search).get("section") === "personalizacion") {
+        setPersonalizationVisited(true);
+        setActiveSection("PERSONALIZATION");
+      } else {
+        setActiveSection(current => current === "PERSONALIZATION" ? "STORE" : current);
+      }
+    }
+    syncSectionFromUrl();
+    window.addEventListener("popstate", syncSectionFromUrl);
+    return () => window.removeEventListener("popstate", syncSectionFromUrl);
+  }, []);
+
+  function selectSection(section: SettingsSection) {
+    if (section === "PERSONALIZATION") setPersonalizationVisited(true);
+    setActiveSection(section);
+    const url = new URL(window.location.href);
+    if (section === "PERSONALIZATION") url.searchParams.set("section", "personalizacion");
+    else if (url.searchParams.get("section") === "personalizacion") url.searchParams.delete("section");
+    if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+    setMessage("");
+    setError("");
+  }
 
   useEffect(() => {
     async function load() {
@@ -466,12 +492,11 @@ export default function SettingsPage() {
     .sort((a, b) => b.usagePercent - a.usagePercent);
 
   const sectionCards: Array<{
-    id: SettingsSection | "PERSONALIZATION";
+    id: SettingsSection;
     title: string;
     description: string;
     icon: typeof Store;
     status: string;
-    href?: string;
   }> = [
     {
       id: "STORE",
@@ -516,10 +541,9 @@ export default function SettingsPage() {
     {
       id: "PERSONALIZATION",
       title: "Personalización",
-      description: "Home, logo y portada pública",
+      description: "Home, menú y pantalla del local",
       icon: Palette,
       status: "Experiencia pública",
-      href: "/personalizacion",
     },
   ];
 
@@ -561,6 +585,7 @@ export default function SettingsPage() {
                 </b>
               </div>
 
+              {activeSection !== "PERSONALIZATION" && (
               <button
                 type="button"
                 onClick={() => void save()}
@@ -571,11 +596,12 @@ export default function SettingsPage() {
               >
                 <Save className="h-[22px] w-[22px]" strokeWidth={2.15} />
               </button>
+              )}
             </div>
           </div>
         </section>
 
-        {(message || error) && (
+        {activeSection !== "PERSONALIZATION" && (message || error) && (
           <div
             className={`rounded-2xl border px-4 py-3 ${error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}
           >
@@ -618,27 +644,12 @@ export default function SettingsPage() {
               </>
             );
 
-            if (section.href) {
-              return (
-                <Link
-                  key={section.id}
-                  href={section.href}
-                  className={className}
-                >
-                  {content}
-                </Link>
-              );
-            }
-
             return (
               <button
                 key={section.id}
                 type="button"
-                onClick={() => {
-                  setActiveSection(section.id as SettingsSection);
-                  setMessage("");
-                  setError("");
-                }}
+                onClick={() => selectSection(section.id)}
+                aria-pressed={selected}
                 className={className}
               >
                 {content}
@@ -668,6 +679,12 @@ export default function SettingsPage() {
           </div>
 
           <div className="p-4 md:p-5">
+
+          {personalizationVisited && (
+            <div hidden={activeSection !== "PERSONALIZATION"}>
+              <PersonalizationPanel />
+            </div>
+          )}
 
           {activeSection === "STORE" && (
             <div className="space-y-4">

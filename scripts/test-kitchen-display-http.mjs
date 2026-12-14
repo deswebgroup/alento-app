@@ -51,6 +51,19 @@ try {
   const kitchen = await prisma.user.create({ data: { name: "CI Kitchen", email: "display-ci-kitchen@example.invalid", passwordHash: "not-a-login", roles: ["KITCHEN"] } });
   const adminCookie = cookie(admin);
   const kitchenCookie = cookie(kitchen);
+  // El enlace histórico abre la sección integrada, sin alterar permisos.
+  const legacyPage = await fetch(origin + "/personalizacion", { headers: { cookie: adminCookie }, redirect: "manual", signal: AbortSignal.timeout(25000) });
+  assert.equal(legacyPage.status, 307);
+  const target = new URL(legacyPage.headers.get("location"), origin);
+  assert.equal(target.pathname, "/configuracion");
+  assert.equal(target.searchParams.get("section"), "personalizacion");
+  const integrated = await fetch(target, { headers: { cookie: adminCookie }, redirect: "manual", signal: AbortSignal.timeout(25000) });
+  assert.equal(integrated.status, 200);
+  for (const path of ["/personalizacion", "/configuracion?section=personalizacion"]) {
+    const denied = await fetch(origin + path, { headers: { cookie: kitchenCookie }, redirect: "manual", signal: AbortSignal.timeout(25000) });
+    assert.ok([302, 303, 307, 308, 401, 403].includes(denied.status), "Protected settings route: " + path);
+    if (denied.headers.has("location")) assert.notEqual(new URL(denied.headers.get("location"), origin).pathname, "/configuracion");
+  }
   const empty = JSON.stringify({ settings: { seconds: 10, slides: [] } });
   await request(401, { method: "PUT", body: empty });
   await request(403, { method: "PUT", auth: kitchenCookie, body: empty });

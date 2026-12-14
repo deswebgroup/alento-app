@@ -186,9 +186,9 @@ Administración de descuentos.
 
 Configuración operativa, tarifas, medios de pago y sede.
 
-### `/personalizacion`
+### `/configuracion?section=personalizacion`
 
-Configuración visual pública, solo ADMIN.
+Configuración visual pública integrada, solo ADMIN. `/personalizacion` es un redirect de compatibilidad. Componente `PersonalizationPanel`; guardados separados de `pos_settings`.
 
 ### `/usuarios`
 

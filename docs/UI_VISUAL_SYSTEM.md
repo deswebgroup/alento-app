@@ -211,14 +211,14 @@ No crear un segundo autocompletado propio para nuevas superficies. Cuando el usu
 
 ### Personalización dentro de Configuración
 
-`/personalizacion` es un submódulo de `/configuracion`, no un módulo independiente del menú lateral.
+Personalización es una sección interna de `/configuracion`, no un módulo independiente. `/personalizacion` redirige a `/configuracion?section=personalizacion`.
 
 Reglas:
 
 - Configuración debe permanecer marcada como activa mientras se navega en Personalización.
-- La vista debe ofrecer breadcrumb y acción explícita para volver a Configuración.
+- Mantener el encabezado y selector de Configuración; mostrar cuatro tarjetas dentro del panel, dos por fila en escritorio/tablet amplia y una en móvil.
 - Si existen cambios sin guardar, se debe advertir antes de abandonar la página.
-- El guardado usa la acción compacta del header estándar.
+- Guardados explícitos e independientes: Home/Menú en su panel o modal y publicidad en su modal. Ocultar el guardado operativo global mientras Personalización está activa.
 - Las acciones que restablecen una pieza visual deben requerir confirmación y describirse como **Usar imagen predeterminada**, no como eliminación destructiva.
 - La API administrativa de Personalización es exclusiva para rol `ADMIN`.
 
@@ -423,3 +423,6 @@ Previews contenidas y altura limitada; portada con detalles laterales en escrito
 ### Personalización: tarjetas y modales (2026-12-14)
 
 Sustituye la presentación vertical de secciones de la iteración anterior: cuadrícula compacta de cuatro tarjetas, miniaturas contenidas, estado y tipografía operativa. Edición contextual en diálogo nativo centrado y responsive, con scroll interno, foco, Escape, cierre explícito y borradores persistentes durante la visita. Home/Menú comparten guardado; publicidad independiente y original. Ver CONFIGURATION.md.
+
+
+La integración de 2026-12-14 sustituye la pantalla independiente: usar `PersonalizationPanel` con tarjetas amplias, dos columnas desde md y modales existentes. Ver CONFIGURATION.md.

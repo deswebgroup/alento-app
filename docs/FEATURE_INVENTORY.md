@@ -55,7 +55,7 @@ Home 1 es la experiencia pública oficial. Ver `docs/HOME_VARIANTS.md`.
 | `/auditoria` | ADMIN | Historial inmutable de acciones sensibles | `docs/AUDIT_LOG.md` |
 | `/salud-sistema` | ADMIN | Salud técnica, alertas, jobs e integraciones | `docs/OBSERVABILITY.md` |
 | `/configuracion` | ADMIN | Sede, horarios, domicilios, repartidores, clientes y pagos | `docs/CONFIGURATION.md` |
-| `/personalizacion` | ADMIN | Imágenes de Home, hero público y pantalla cliente | `README.md`, `docs/CURRENT_STATE.md` |
+| `/configuracion?section=personalizacion` (alias `/personalizacion`) | ADMIN | Imágenes de Home, hero público y pantalla cliente | `README.md`, `docs/CURRENT_STATE.md` |
 | `/usuarios` | ADMIN | Usuarios, roles y permisos sensibles | `docs/AUTH_ROLES_AND_PUBLIC_APP.md` |
 | `/masa` | ADMIN / KITCHEN | Preparación de masa exclusiva de Alentó, planificación por harina/bolas, borradores editables/eliminables con auditoría, registro de lotes ADN/salsa/masa y consulta de lote por ID | `docs/ALENTO_EXCLUSIVE_MODULES.md` |
 

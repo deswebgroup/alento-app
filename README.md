@@ -197,7 +197,7 @@ La experiencia pública está operativa y continúa en mejora incremental. Inclu
 - Home principal aprobada en `/`;
 - bienvenida negra con logo oficial, eslogan, botón Pide ahora hacia `/menu` y acceso Inicia sesión hacia `/cuenta` (redirige a `/login` si no hay sesión);
 - Home móvil `1080 × 2160 px` y escritorio `1920 × 1080 px`;
-- personalización desde `/personalizacion`;
+- personalización integrada desde `/configuracion?section=personalizacion`;
 - `/menu` con catálogo real y diseño responsive;
 - configurador para productos simples, pizzas, dos sabores y combos;
 - `/cart` con persistencia local;
@@ -398,7 +398,7 @@ Superficie interna:
 - `/auditoria`: historial administrativo inmutable;
 - `/salud-sistema`: salud técnica y alertas de producción;
 - `/configuracion`;
-- `/personalizacion`;
+- `/personalizacion` (redirige a la sección de Configuración);
 - `/usuarios`;
 - `/masa` (módulo exclusivo Alentó).
 
@@ -411,7 +411,7 @@ Ver `docs/FEATURE_INVENTORY.md` para el mapa completo y su documento canónico.
 
 ## Personalización pública
 
-La experiencia pública se administra desde `/personalizacion`, solo ADMIN.
+La experiencia pública se administra desde `/configuracion?section=personalizacion`, solo ADMIN; `/personalizacion` redirige allí.
 
 Piezas vigentes:
 
