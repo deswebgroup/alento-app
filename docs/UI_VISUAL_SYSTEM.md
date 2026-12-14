@@ -413,3 +413,8 @@ Publicidad original (2026-12-14): tarjetas muestran nombre, formato, resolución
 ### Acciones del encabezado de Cocina (2026-12-14)
 
 `.alento-ui-kitchen-action`: geometría compartida 44×44 móvil y 56×56 escritorio, radio 12/16, iconos 20/22, separación uniforme, foco visible. Pantalla, alertas, anticipación y preparaciones solo iconos con nombre accesible; indicador de cantidad alineado, no interactivo. Mantener estados de alertas y acción de preparaciones en rojo; no duplicar controles ni cambiar sus funciones. Ver KITCHEN.md.
+
+
+### Personalización compacta (2026-12-14)
+
+Previews contenidas y altura limitada; portada con detalles laterales en escritorio, apilados en móvil; galería de publicidad con miniatura 16:9, metadatos y acciones sin recorte, estados/borradores explícitos y guardados independientes. Reutilizar `.alento-ui-personalization-*` y escala Alentó. Ver CONFIGURATION.md.

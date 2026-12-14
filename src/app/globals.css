@@ -1515,3 +1515,87 @@ a.alento-ui-kitchen-action:focus-visible {
     transition: none;
   }
 }
+
+
+/* Personalización: una jerarquía de acciones compartida por las tres superficies. */
+.alento-ui-personalization-section {
+  overflow: hidden;
+  border: 1px solid #e5e5e5;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(28, 23, 20, .045);
+}
+
+.alento-ui-personalization-icon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #fff0ee;
+  color: var(--brand-red-dark);
+}
+
+.alento-ui-personalization-button,
+.alento-ui-personalization-icon-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #e5e5e5;
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 12px;
+  font-size: var(--ui-text-control);
+  font-weight: 600;
+  line-height: 1.25;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.alento-ui-personalization-icon-button {
+  width: 40px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.alento-ui-personalization-button-accent {
+  border-color: #fecaca;
+  background: #fff5f4;
+  color: var(--brand-red-dark);
+}
+
+.alento-ui-personalization-button-primary {
+  border-color: var(--brand-red-dark);
+  background: var(--brand-red-dark);
+  color: #fff;
+}
+
+.alento-ui-personalization-button:not(:disabled):hover,
+.alento-ui-personalization-icon-button:not(:disabled):hover {
+  border-color: #fca5a5;
+}
+
+.alento-ui-personalization-button:focus-visible,
+.alento-ui-personalization-icon-button:focus-visible {
+  outline: 2px solid var(--brand-red-dark);
+  outline-offset: 2px;
+}
+
+.alento-ui-personalization-button:disabled,
+.alento-ui-personalization-icon-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .alento-ui-personalization-button,
+  .alento-ui-personalization-icon-button {
+    min-height: 44px;
+  }
+  .alento-ui-personalization-icon-button {
+    width: 44px;
+  }
+}
