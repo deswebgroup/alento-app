@@ -6,7 +6,7 @@ vi.mock("@/lib/kitchenLeadSettings", () => ({ readKitchenLeadMinutes: lead }));
 vi.mock("@/lib/observability", () => ({ logError: vi.fn() }));
 import { GET } from "./route";
 describe("API pantalla cliente", () => {
-  beforeEach(() => vi.resetAllMocks());
+  beforeEach(() => { vi.resetAllMocks(); });
   it("deniega sin sesión o rol sin consultar pedidos", async () => {
     auth.mockRejectedValueOnce(new Error("UNAUTHORIZED")).mockRejectedValueOnce(new Error("FORBIDDEN"));
     expect((await GET()).status).toBe(401);
