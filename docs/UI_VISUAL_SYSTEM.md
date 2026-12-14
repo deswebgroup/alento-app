@@ -400,3 +400,8 @@ Campana/volumen de cabecera reutiliza estado activo y abre diálogo claro con en
 ### Personalización de voz de Cocina (2026-12-13)
 
 Diálogo de campana mantiene estado, modos anteriores y añade modo personalizado. Secciones de personal de mesa fría, contenido, voz, timbre y volumen, vista previa oscura y prueba. Directorio con estado de carga/error, voces reales locales (no nombres ficticios), controles accesibles de 48 px, grilla de dos columnas para contenido, scroll de diálogo. Ocultar ajustes de voz en modo tradicional, mantener intensidad y volumen. Preferencias locales por dispositivo; no agregar controles a tarjetas de producción. Ver KITCHEN.md.
+
+
+### Pantalla cliente 16:9 (2026-12-14)
+
+Superficie de señalización a distancia independiente de la UI operativa: tipografía fluida y códigos de pedido grandes, fondo oscuro, preparación ámbar, horneando rojo, listo verde con texto e iconos (no depender del color). Tres columnas en horizontal, apiladas en móvil; promociones 16:9 sin recortar en pantalla completa. Sin controles administrativos visibles en publicidad; controles discretos de salida/pantalla completa. Mockups aprobados como referencia, no capturas reales; usar la identidad Alentó, no la marca simulada del mockup. Administración conserva escala alento-ui. Ver KITCHEN.md.

@@ -46,6 +46,7 @@ const ACTION_LABELS: Record<string, string> = {
   SETTINGS_UPDATED: "Configuración actualizada",
   CLUB_SETTINGS_UPDATED: "Configuración de Club actualizada",
   PUBLIC_HOME_SETTINGS_UPDATED: "Personalización pública actualizada",
+  KITCHEN_DISPLAY_SETTINGS_UPDATED: "Pantalla cliente actualizada",
   TRACKING_SETTINGS_UPDATED: "Configuración de métricas actualizada",
 };
 
@@ -238,6 +239,7 @@ const SOURCE_LABELS: Record<string, string> = {
   "api/settings": "Configuración",
   "api/club-settings": "Club Alentó",
   "api/public-home-admin": "Personalización",
+  "api/cocina/pantalla/configuracion": "Pantalla cliente",
   "api/metrics/settings": "Métricas",
   vitest: "Prueba automatizada",
 };

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PizzaHalfGlyph } from "@/components/PizzaHalfIndicator";
 import KitchenOrderAlerts from "@/components/KitchenOrderAlerts";
 import { buildKitchenAnnouncement, isKitchenComboGroup } from "@/lib/kitchenSpeech";
-import { Circle, CircleCheck, Clock3, CookingPot, Pizza, Ruler, Settings2, Sparkles } from "lucide-react";
+import { Circle, CircleCheck, Clock3, CookingPot, Monitor, Pizza, Ruler, Settings2, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   presentComboOrderConfiguration,
@@ -1026,6 +1026,9 @@ export default function KitchenPage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 self-end md:self-auto">
+              <Link href="/cocina/pantalla" target="_blank" rel="noopener noreferrer" className="alento-ui-control inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-white hover:bg-white/20" title="Abrir pantalla cliente en otra pestaña">
+                <Monitor className="h-5 w-5" aria-hidden="true" /> Pantalla cliente
+              </Link>
               <KitchenOrderAlerts
                 orders={announcements}
                 ready={hasLoadedOrders && leadReady}

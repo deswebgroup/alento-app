@@ -213,7 +213,7 @@ export default function AppShell({
     pathname.startsWith("/cuenta") ||
     pathname.startsWith("/seguimiento/");
 
-  const integrationSurface = pathname === "/integraciones/chatwoot";
+  const integrationSurface = pathname === "/integraciones/chatwoot" || pathname === "/cocina/pantalla";
 
   const publicSurface =
     isHome2Path(pathname) ||

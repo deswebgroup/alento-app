@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { prepareImage } from "@/lib/prepareVisualImage";
+import KitchenDisplaySettings from "@/components/KitchenDisplaySettings";
 import { useRouter } from "next/navigation";
 import {
   ChangeEvent,
@@ -41,75 +43,6 @@ type ResetTarget =
   | "menuHero"
   | null;
 
-async function prepareImage(
-  file: File,
-  width: number,
-  height: number,
-) {
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Selecciona una imagen JPG, PNG o WebP.");
-  }
-
-  if (file.size > 12 * 1024 * 1024) {
-    throw new Error(
-      "La imagen original no puede superar 12 MB.",
-    );
-  }
-
-  const objectUrl = URL.createObjectURL(file);
-
-  try {
-    const image = new window.Image();
-    image.src = objectUrl;
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () =>
-        reject(new Error("No fue posible leer la imagen."));
-    });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-
-    const context = canvas.getContext("2d");
-    if (!context) {
-      throw new Error("No fue posible preparar la imagen.");
-    }
-
-    const sourceRatio =
-      image.naturalWidth / image.naturalHeight;
-    const targetRatio = width / height;
-
-    let sx = 0;
-    let sy = 0;
-    let sw = image.naturalWidth;
-    let sh = image.naturalHeight;
-
-    if (sourceRatio > targetRatio) {
-      sw = image.naturalHeight * targetRatio;
-      sx = (image.naturalWidth - sw) / 2;
-    } else if (sourceRatio < targetRatio) {
-      sh = image.naturalWidth / targetRatio;
-      sy = (image.naturalHeight - sh) / 2;
-    }
-
-    context.drawImage(
-      image,
-      sx,
-      sy,
-      sw,
-      sh,
-      0,
-      0,
-      width,
-      height,
-    );
-
-    return canvas.toDataURL("image/webp", 0.9);
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
 
 export default function PersonalizationPage() {
   const router = useRouter();
@@ -450,7 +383,7 @@ export default function PersonalizationPage() {
                 Personalización
               </h1>
               <p className="alento-ui-hero-subtitle mt-1.5 text-white/60">
-                Controla únicamente las piezas visuales que hoy se muestran en Home y Menú.
+                Controla las piezas visuales de Home, Menú y la pantalla cliente del local.
               </p>
             </div>
 
@@ -725,6 +658,8 @@ export default function PersonalizationPage() {
             />
           </div>
         </section>
+
+        <KitchenDisplaySettings />
 
         <section className="flex items-start gap-3 rounded-[18px] border border-blue-100 bg-blue-50 p-3.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700">

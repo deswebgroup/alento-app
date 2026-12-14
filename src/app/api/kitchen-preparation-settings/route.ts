@@ -2,16 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
 
-const KEY = "kitchen_preparation_settings";
-const DEFAULT_MINUTES = 30;
-const ALLOWED = [15, 20, 25, 30, 35, 40, 45, 50, 60];
+import { KITCHEN_LEAD_KEY as KEY, KITCHEN_LEAD_OPTIONS as ALLOWED, readKitchenLeadMinutes } from "@/lib/kitchenLeadSettings";
 
 export async function GET() {
-  const saved = await prisma.appSetting.findUnique({ where: { key: KEY } });
-  const raw = saved?.value && typeof saved.value === "object" && !Array.isArray(saved.value)
-    ? Number((saved.value as { leadMinutes?: unknown }).leadMinutes)
-    : DEFAULT_MINUTES;
-  const leadMinutes = ALLOWED.includes(raw) ? raw : DEFAULT_MINUTES;
+  const leadMinutes = await readKitchenLeadMinutes();
   return NextResponse.json({ leadMinutes, allowed: ALLOWED });
 }
 

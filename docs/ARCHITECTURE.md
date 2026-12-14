@@ -540,3 +540,8 @@ kitchenSpeech construye mensaje con campos opcionales sobre snapshots preparable
 ### Avisos de pagos — investigación 2026-12-13
 
 Propuesta no implementada: ver PAYMENT_ALERTS_PROPOSAL.md. Captura n8n y aviso de voz separado de pagos financieros, sin escribir pedidos, Caja ni saldos. Pendiente validar muestras reales y aprobar diseño. No se modifica este módulo ni infraestructura en el corte.
+
+
+### Pantalla cliente de Cocina (2026-12-14)
+
+Ruta protegida ADMIN/KITCHEN `/cocina/pantalla`, sin AppShell operativo. Consulta mínima no-store de Order por modalidad y estado, reutiliza código comercial y ventana programada; no depende de mutaciones, alertas ni Push de Cocina. Refresco 5 s, imágenes independientes vía AppSetting `kitchen.customer_display`, escritura ADMIN con auditoría sin blobs. No amplía el contrato de `/api/orders`; no schema nuevo. Ver KITCHEN.md.

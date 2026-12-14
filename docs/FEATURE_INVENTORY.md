@@ -42,6 +42,7 @@ Home 1 es la experiencia pública oficial. Ver `docs/HOME_VARIANTS.md`.
 | `/interno` | ADMIN / POS / CASHIER | Punto de venta con borrador local persistente | `docs/POS.md`, `docs/POS_DRAFT_AND_WHATSAPP.md` |
 | `/pedidos` | ADMIN / POS / CASHIER | Operación y edición de pedidos | `docs/ORDERS.md` |
 | `/cocina` | ADMIN / KITCHEN | Producción | `docs/KITCHEN.md` |
+| `/cocina/pantalla` | ADMIN / KITCHEN | Pantalla cliente de solo lectura: Local y Recoger, tres etapas y publicidad 16:9 en espera | `docs/KITCHEN.md` |
 | `/clientes` | ADMIN / POS | CRM operativo | `docs/CUSTOMERS.md` |
 | `/interno/menu` | ADMIN | Administración del catálogo | `docs/MENU.md` |
 | `/cupones` | ADMIN | Cupones, estadísticas y visibilidad por canal POS/Carrito | `docs/COUPONS.md` |
@@ -54,7 +55,7 @@ Home 1 es la experiencia pública oficial. Ver `docs/HOME_VARIANTS.md`.
 | `/auditoria` | ADMIN | Historial inmutable de acciones sensibles | `docs/AUDIT_LOG.md` |
 | `/salud-sistema` | ADMIN | Salud técnica, alertas, jobs e integraciones | `docs/OBSERVABILITY.md` |
 | `/configuracion` | ADMIN | Sede, horarios, domicilios, repartidores, clientes y pagos | `docs/CONFIGURATION.md` |
-| `/personalizacion` | ADMIN | Imágenes de Home y hero público | `README.md`, `docs/CURRENT_STATE.md` |
+| `/personalizacion` | ADMIN | Imágenes de Home, hero público y pantalla cliente | `README.md`, `docs/CURRENT_STATE.md` |
 | `/usuarios` | ADMIN | Usuarios, roles y permisos sensibles | `docs/AUTH_ROLES_AND_PUBLIC_APP.md` |
 | `/masa` | ADMIN / KITCHEN | Preparación de masa exclusiva de Alentó, planificación por harina/bolas, borradores editables/eliminables con auditoría, registro de lotes ADN/salsa/masa y consulta de lote por ID | `docs/ALENTO_EXCLUSIVE_MODULES.md` |
 
@@ -344,3 +345,8 @@ Campana con modo tradicional, voz resumida/detallada, volumen y prueba ficticia.
 ### Cocina — personalización de voz (2026-12-13)
 
 Modo personalizado, trabajador de mesa fría opcional, número y campos independientes, voz local seleccionable, velocidad/tono, timbre reforzado y vista previa/prueba ficticia. Asignación por dispositivo, directorio mínimo protegido. CI #492 y #493 aprobados; validación acústica integral y SHA productivo pendientes. Ver KITCHEN.md.
+
+
+### Pantalla cliente de Cocina (2026-12-14)
+
+Ver KITCHEN.md; GET protegido `/api/cocina/pantalla`, GET/PUT `/api/cocina/pantalla/configuracion` (PUT ADMIN); CI y validación productiva pendientes.

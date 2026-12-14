@@ -300,3 +300,6 @@ Aprobada e implementada primera etapa de voz en Cocina; pendiente CI y prueba re
 
 
 Actualización voz operativa 2026-12-13: primera etapa CI #492 aprobado y funcionamiento reportado por responsable; ampliación de personalización CI #493 aprobado; pendiente validación real completa. Avisos de pagos: investigación y propuesta en PAYMENT_ALERTS_PROPOSAL.md; no implementados.
+
+
+Pantalla cliente de Cocina (2026-12-14): propuesta aprobada; primera implementación de solo lectura y publicidad en espera. Pendientes CI exacto, despliegue manual y validación visual/operativa en TV y móvil. Ver KITCHEN.md; investigación de pagos sigue separada.

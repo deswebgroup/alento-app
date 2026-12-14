@@ -144,3 +144,8 @@ Por ello, todo cambio de estructura de `pos_settings` debe conservar defaults y 
 - no eliminar campos existentes de `AppSetting` sin migración/normalización compatible;
 - no cambiar reglas de ganancia retroactivamente sobre pedidos ya acreditados;
 - no permitir que una modificación visual de mapa cambie por sí sola la tarifa persistida.
+
+
+### Pantalla cliente (2026-12-14)
+
+Desde `/personalizacion` ADMIN gestiona hasta seis imágenes WebP 1920×1080, activación, orden y rotación de 5–30 segundos. Guarda de forma independiente en AppSetting `kitchen.customer_display`; no afecta `public.home` ni `pos_settings`. Consulta protegida para ADMIN/KITCHEN, escritura ADMIN auditada. Ver KITCHEN.md.
