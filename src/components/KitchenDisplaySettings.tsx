@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Monitor, Trash2 } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
-import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_SLIDE_LENGTH, type DisplaySettings } from "@/lib/kitchenDisplay";
+import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_SLIDE_LENGTH, type DisplaySettings, type DisplaySlide } from "@/lib/kitchenDisplay";
 import { prepareImage } from "@/lib/prepareVisualImage";
 
 const endpoint = "/api/cocina/pantalla/configuracion";
@@ -41,7 +41,7 @@ export default function KitchenDisplaySettings() {
     setBusy(true); setError(""); setMessage("");
     try {
       if (chosen.length + settings.slides.length > MAX_DISPLAY_SLIDES) throw new Error("Puedes guardar hasta seis imágenes.");
-      const slides = [];
+      const slides: DisplaySlide[] = [];
       for (const file of chosen) {
         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Selecciona archivos JPG, PNG o WebP.");
         let imageUrl = "";
