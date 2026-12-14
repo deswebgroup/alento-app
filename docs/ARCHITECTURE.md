@@ -548,3 +548,6 @@ Ruta protegida ADMIN/KITCHEN `/cocina/pantalla`, sin AppShell operativo. Consult
 
 
 Corrección de publicidad (2026-12-14): ruta exacta `/api/cocina/pantalla/configuracion` excluida del matcher Node de Next para evitar carrera de body; autorización directa, Next-Action bloqueado, ID/noindex/no-store y validación acotada en handler. Resto del middleware intacto. Ver KITCHEN.md.
+
+
+Publicidad original (2026-12-14): `KitchenDisplayImage` almacena bytes inmutables deduplicados por SHA-256; `kitchen.customer_display.v2` almacena referencias/orden/rotación y conserva fallback a clave histórica. API protegida existente añade POST binario y GET de archivo privado con ETag; TV decodifica y precarga original. Ver KITCHEN.md.

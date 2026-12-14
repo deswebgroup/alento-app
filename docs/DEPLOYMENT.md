@@ -489,3 +489,6 @@ Sin variables nuevas. Arranque existente `prisma migrate deploy && next start -p
 
 
 Publicidad Full HD (2026-12-14): Quality CI añade regresión HTTP real tras build, solo DB efímera CI. No nuevas variables/migraciones. Validar CI exacto, backup reciente, desplegar solo alento-app y probar guardado/TV; ver KITCHEN.md para rollback compatible con tamaño de imágenes.
+
+
+Publicidad original (2026-12-14): migración aditiva `20261214000000_kitchen_display_original_images`. Verificar backup remoto recuperable, espacio y CI exacto incl. migración y smoke HTTP original, desplegar únicamente alento-app; prisma migrate deploy al arrancar. Rollback código conserva tabla y v2; anterior muestra promociones históricas. No eliminar columnas/tabla ni restaurar sobre producción. Ver KITCHEN.md.

@@ -379,3 +379,6 @@ Mantener DB `alento` en ambas tareas; el nombre descriptivo del Manual Run solo 
 Si rclone devuelve 401, revisar/reautorizar el proveedor sin eliminar backups. La advertencia de retirada del client_id compartido de rclone en 2026 exige revisar credenciales OAuth propias compatibles con EasyPanel o un proveedor remoto alternativo; no implica por sí sola fallo de una copia. Ver https://rclone.org/drive/#making-your-own-client-id. No registrar tokens en Git. Verificar lectura/escritura/retención con una prueba controlada, sin borrar copias históricas.
 
 El RPO de una hora y RTO de dos horas son objetivos, no garantías. Revisar logs y objetos semanalmente y realizar restore aislado mensual. La restauración productiva solo se permite en recuperación/corte autorizado; nunca como prueba sobre la base activa.
+
+
+Publicidad original (2026-12-14): `KitchenDisplayImage` y claves AppSetting se incluyen en backup lógico PostgreSQL existente. Confirmar tamaño/espacio y copia remota reciente antes del despliegue; en restauración aislada verificar presencia e integridad SHA-256 de los archivos. No se crean volúmenes externos. Ver KITCHEN.md.

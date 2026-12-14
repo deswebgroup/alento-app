@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ExternalLink, ImagePlus, Monitor, Trash2 } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
-import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_SLIDE_LENGTH, parseDisplaySettings, type DisplaySettings, type DisplaySlide } from "@/lib/kitchenDisplay";
-import { prepareImage } from "@/lib/prepareVisualImage";
+import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_ORIGINAL_BYTES, ORIGINAL_CONTENT_TYPES, displayImageUrl, parseOriginalImage, parseDisplaySettings, type DisplaySettings } from "@/lib/kitchenDisplay";
+
 
 const endpoint = "/api/cocina/pantalla/configuracion";
 async function readSettingsResponse(response: Response): Promise<DisplaySettings> {
@@ -26,6 +26,7 @@ export default function KitchenDisplaySettings() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [uploadProgress, setUploadProgress] = useState("");
   const dirty = !!saved && JSON.stringify(settings) !== saved;
 
   useEffect(() => {
@@ -52,20 +53,26 @@ export default function KitchenDisplaySettings() {
     setBusy(true); setError(""); setMessage("");
     try {
       if (chosen.length + settings.slides.length > MAX_DISPLAY_SLIDES) throw new Error("Puedes guardar hasta seis imágenes.");
-      const slides: DisplaySlide[] = [];
-      for (const file of chosen) {
-        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Selecciona archivos JPG, PNG o WebP.");
-        let imageUrl = "";
-        for (const quality of [0.95, 0.9, 0.85, 0.75, 0.65, 0.55, 0.4, 0.25]) {
-          imageUrl = await prepareImage(file, 1920, 1080, quality);
-          if (imageUrl.startsWith("data:image/webp;base64,") && imageUrl.length <= MAX_SLIDE_LENGTH) break;
-        }
-        if (!imageUrl.startsWith("data:image/webp;base64,") || imageUrl.length > MAX_SLIDE_LENGTH) throw new Error("La imagen no se pudo comprimir. Intenta con otra.");
-        slides.push({ id: crypto.randomUUID(), imageUrl, active: true });
+      for (let i = 0; i < chosen.length; i++) {
+        const file = chosen[i];
+        if (!ORIGINAL_CONTENT_TYPES.some(type => type === file.type)) throw new Error("Selecciona archivos JPG, PNG o WebP.");
+        if (!file.size || file.size > MAX_ORIGINAL_BYTES) throw new Error("Cada archivo original puede pesar hasta 20 MiB.");
+        setUploadProgress("Cargando " + (i + 1) + " de " + chosen.length + "...");
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": file.type, "X-Image-Name": encodeURIComponent(file.name) },
+          body: file,
+        });
+        const data = response.headers.get("content-type")?.includes("application/json")
+          ? await response.json().catch(() => null) : null;
+        if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : "No fue posible cargar la imagen (HTTP " + response.status + ").");
+        const original = parseOriginalImage(data?.original);
+        if (!original || data?.imageUrl !== displayImageUrl(original.sha256)) throw new Error("Respuesta inesperada al cargar la imagen.");
+        setSettings(current => ({ ...current, slides: [...current.slides, { id: crypto.randomUUID(), active: true, imageUrl: displayImageUrl(original.sha256), original }] }));
       }
-      setSettings(current => ({ ...current, slides: [...current.slides, ...slides] }));
+      setMessage("Originales cargados. Guarda la pantalla cliente para aplicar los cambios.");
     } catch (e) { setError(e instanceof Error ? e.message : "No fue posible preparar la imagen."); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setUploadProgress(""); }
   }
 
   function move(index: number, delta: number) {
@@ -94,7 +101,7 @@ export default function KitchenDisplaySettings() {
           <span className="rounded-xl bg-neutral-950 p-3 text-white"><Monitor size={22} /></span>
           <div><p className="alento-ui-label uppercase tracking-wider text-red-600">Pantalla del local</p>
             <h2 className="alento-ui-title text-neutral-950">Publicidad en espera</h2>
-            <p className="alento-ui-body mt-1 text-neutral-500">Imágenes 16:9 que rotan cuando no hay pedidos visibles. No cambian Home ni Menú.</p>
+            <p className="alento-ui-body mt-1 text-neutral-500">Imágenes en calidad original que rotan cuando no hay pedidos visibles. No cambian Home ni Menú.</p>
           </div>
         </div>
         <Link href="/cocina/pantalla" target="_blank" rel="noopener noreferrer" className="alento-ui-control inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2">Ver pantalla <ExternalLink size={16} /></Link>
@@ -109,16 +116,25 @@ export default function KitchenDisplaySettings() {
                 </select>
               </label>
               <label className={"alento-ui-control inline-flex min-h-11 items-center gap-2 rounded-xl bg-neutral-950 px-4 text-white " + (busy || settings.slides.length >= MAX_DISPLAY_SLIDES ? "opacity-50" : "cursor-pointer")}>
-                <ImagePlus size={18} /> {busy ? "Procesando..." : "Subir imágenes"}
+                <ImagePlus size={18} /> {uploadProgress || (busy ? "Procesando..." : "Subir imágenes")}
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy || settings.slides.length >= MAX_DISPLAY_SLIDES} onChange={e => void upload(e)} className="sr-only" />
               </label>
             </div>
-            <p className="alento-ui-body text-neutral-500">{settings.slides.length}/{MAX_DISPLAY_SLIDES} imágenes · 1920 × 1080 px · WebP hasta 1 MiB · Recorte centrado automático</p>
+            <p className="alento-ui-body text-neutral-500">{settings.slides.length}/{MAX_DISPLAY_SLIDES} imágenes · JPG, PNG o WebP hasta 20 MiB · 16:9 recomendado · Sin compresión ni recorte</p>
             {!settings.slides.length && <div className="rounded-xl border border-dashed border-neutral-300 p-5 text-center alento-ui-body text-neutral-500">Sin imágenes. Se mostrará el mensaje de bienvenida de Alentó.</div>}
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {settings.slides.map((slide, index) => <article key={slide.id} className="overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2">
-                {/* eslint-disable-next-line @next/next/no-img-element -- Imágenes WebP locales preparadas en canvas. */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- Originales servidos directamente y WebP históricos, sin optimizador Next. */}
                 <img src={slide.imageUrl} alt={"Imagen promocional " + (index + 1)} className="aspect-video w-full rounded-lg bg-black object-contain" />
+                {slide.original ? <div className="mt-2 space-y-1 px-1">
+                  <p className="alento-ui-control truncate text-neutral-950" title={slide.original.filename}>{slide.original.filename}</p>
+                  <p className="alento-ui-label text-emerald-700">Archivo original</p>
+                  <p className="alento-ui-body text-neutral-600">{slide.original.width} × {slide.original.height} · {slide.original.contentType.split("/")[1].toUpperCase()} · {(slide.original.sizeBytes / 1048576).toFixed(2)} MiB</p>
+                  {Math.abs(slide.original.width / slide.original.height - 16 / 9) > 0.01 && <p className="alento-ui-body text-amber-700">No es 16:9: se mostrará completa con márgenes.</p>}
+                </div> : <div className="mt-2 px-1">
+                  <p className="alento-ui-control text-amber-700">Versión comprimida anterior</p>
+                  <p className="alento-ui-body text-neutral-500">Vuelve a cargar el original para recuperar su calidad.</p>
+                </div>}
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <label className="alento-ui-control flex items-center gap-2"><input type="checkbox" checked={slide.active} disabled={busy} onChange={e => setSettings(current => ({ ...current, slides: current.slides.map(item => item.id === slide.id ? { ...item, active: e.target.checked } : item) }))} /> Activa</label>
                   <div className="flex gap-1">

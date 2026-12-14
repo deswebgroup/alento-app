@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { ChefHat, Flame, PackageCheck, Pizza, Maximize, Minimize, ArrowLeft, WifiOff, ShoppingBag, Store } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import KitchenDisplaySlideshow from "@/components/KitchenDisplaySlideshow";
 import { DEFAULT_DISPLAY_SETTINGS, type DisplayOrder, type DisplaySettings, type DisplayStage } from "@/lib/kitchenDisplay";
 import { fulfillmentLabel } from "@/lib/orderWorkflow";
 
@@ -18,14 +19,11 @@ export default function CustomerKitchenScreen() {
   const [settings, setSettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
   const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState<"" | "connection" | "session">("");
-  const [slideIndex, setSlideIndex] = useState(0);
   const [pageIndex, setPageIndex] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState("");
-  const [failedImage, setFailedImage] = useState("");
   const idle = loaded && !problem && orders.length === 0;
-  const activeSlides = settings.slides.filter(slide => slide.active);
-  const slide = activeSlides[slideIndex % (activeSlides.length || 1)];
+  const activeSlides = useMemo(() => settings.slides.filter(slide => slide.active), [settings.slides]);
   const groups = columns.map(column => orders.filter(order => order.stage === column.stage));
   const pages = Math.max(1, ...groups.map(group => Math.ceil(group.length / pageSize)));
 
@@ -74,7 +72,7 @@ export default function CustomerKitchenScreen() {
         const response = await fetch("/api/cocina/pantalla/configuracion?display=1", { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("READ");
         const data = await response.json();
-        if (!stopped && data.settings) setSettings(data.settings);
+        if (!stopped && data.settings) setSettings(current => JSON.stringify(current) === JSON.stringify(data.settings) ? current : data.settings);
       } catch {
         if (!stopped) setSettings(DEFAULT_DISPLAY_SETTINGS);
       } finally { pending = false; }
@@ -83,12 +81,6 @@ export default function CustomerKitchenScreen() {
     const timer = window.setInterval(() => void refreshSlides(), 60000);
     return () => { stopped = true; controller.abort(); window.clearInterval(timer); };
   }, [idle]);
-
-  useEffect(() => {
-    if (!idle || activeSlides.length < 2) return;
-    const timer = window.setInterval(() => setSlideIndex(index => (index + 1) % activeSlides.length), settings.seconds * 1000);
-    return () => window.clearInterval(timer);
-  }, [idle, activeSlides.length, settings.seconds]);
 
   useEffect(() => {
     if (idle || pages < 2) return;
@@ -112,11 +104,8 @@ export default function CustomerKitchenScreen() {
 
   return (
     <main className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-[#100b09] text-white [background:radial-gradient(ellipse_at_top_right,#532009_0%,transparent_38%),linear-gradient(135deg,#100b09,#18100b)]">
-      {idle && slide && failedImage !== slide.imageUrl ? (
-        <div className="relative flex min-h-dvh w-full flex-1 items-center justify-center bg-black">
-          {/* eslint-disable-next-line @next/next/no-img-element -- WebP 16:9 preparado y validado por la aplicación. */}
-          <img key={slide.id + slideIndex} src={slide.imageUrl} alt="Promoción de Alentó Pizza" onError={() => setFailedImage(slide.imageUrl)} className="max-h-dvh w-full object-contain" />
-        </div>
+      {idle && activeSlides.length > 0 ? (
+        <KitchenDisplaySlideshow slides={activeSlides} seconds={settings.seconds} />
       ) : <>
         <header className="flex items-center gap-3 px-4 py-4 sm:px-7 lg:px-9 lg:py-5">
           <Pizza className="h-12 w-12 shrink-0 text-orange-400 sm:h-16 sm:w-16" aria-hidden="true" />

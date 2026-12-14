@@ -350,3 +350,6 @@ Modo personalizado, trabajador de mesa fría opcional, número y campos independ
 ### Pantalla cliente de Cocina (2026-12-14)
 
 Ver KITCHEN.md; GET protegido `/api/cocina/pantalla`, GET/PUT `/api/cocina/pantalla/configuracion` (PUT ADMIN); CI y validación productiva pendientes.
+
+
+Pantalla cliente: publicidad original PNG/JPG/WebP hasta 20 MiB, Full HD/4K, precarga y compatibilidad histórica (2026-12-14). Ver KITCHEN.md; CI y validación productiva pendientes.

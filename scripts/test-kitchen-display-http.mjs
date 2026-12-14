@@ -1,6 +1,6 @@
 // Regression through the real production-mode Next server; CI database only.
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { PrismaClient } from "@prisma/client";
@@ -14,7 +14,8 @@ assert.ok(secret?.startsWith("ci-only-"), "CI secret required");
 const prisma = new PrismaClient();
 const origin = "http://127.0.0.1:3100";
 const url = origin + "/api/cocina/pantalla/configuracion";
-const key = "kitchen.customer_display";
+const legacyKey = "kitchen.customer_display";
+const key = "kitchen.customer_display.v2";
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3100"], { stdio: "inherit", env: process.env });
 function cookie(user, sessionVersion = user.sessionVersion) {
   const payload = Buffer.from(JSON.stringify({
@@ -73,6 +74,8 @@ try {
   const body = JSON.stringify({ settings });
   assert.ok(Buffer.byteLength(body) > 1024 * 1024, "Exercise multi-chunk HTTP body");
   const homeBefore = await prisma.appSetting.findUnique({ where: { key: "public.home" } });
+  const legacy = await prisma.appSetting.create({ data: { key: legacyKey, value: settings } });
+  assert.deepEqual((await request(200, { auth: adminCookie })).settings, settings);
   for (let i = 0; i < 3; i++) {
     const response = await request(200, { method: "PUT", auth: adminCookie, body });
     assert.deepEqual(response.settings, settings);
@@ -86,7 +89,70 @@ try {
   assert.deepEqual(await prisma.appSetting.findUnique({ where: { key: "public.home" } }), homeBefore);
   const audit = await prisma.auditLog.findFirst({ where: { action: "KITCHEN_DISPLAY_SETTINGS_UPDATED", entityId: key }, orderBy: { id: "desc" } });
   assert.deepEqual(audit?.after, { seconds: 8, slides: [{ id: "ci-one", active: true }, { id: "ci-two", active: false }] });
-  console.log("Kitchen display HTTP regression passed: " + Buffer.byteLength(body) + " bytes");
+  // Originales: PNG 4K de varios MiB y JPG/WebP sin recodificación.
+  const noise = randomBytes(3840 * 2160);
+  const png = await sharp(noise, { raw: { width: 3840, height: 2160, channels: 1 } }).toColourspace("b-w").png().toBuffer();
+  assert.ok(png.length > 1024 * 1024 && png.length <= 20 * 1024 * 1024);
+  const jpeg = await sharp({ create: { width: 1920, height: 1080, channels: 3, background: "#e2b02a" } }).jpeg().toBuffer();
+  const fixtures = [{ data: png, mime: "image/png", name: "original-4k.png", width: 3840, height: 2160 }, { data: jpeg, mime: "image/jpeg", name: "original.jpg", width: 1920, height: 1080 }, { data: image, mime: "image/webp", name: "original.webp", width: 1920, height: 1080 }];
+  async function upload(fixture, auth = adminCookie, status = 201, extra = {}) {
+    const response = await fetch(url, { method: "POST", headers: { cookie: auth, "content-type": fixture.mime, "x-image-name": encodeURIComponent(fixture.name), ...extra }, body: fixture.data, signal: AbortSignal.timeout(60000) });
+    assert.equal(response.status, status, "upload " + fixture.name);
+    if (status === 404) return null;
+    assert.match(response.headers.get("content-type") ?? "", /application\/json/);
+    return response.json();
+  }
+  await upload(fixtures[0], kitchenCookie, 403);
+  await upload(fixtures[0], adminCookie, 404, { "next-action": "invalid" });
+  await upload({ ...fixtures[0], mime: "image/jpeg" }, adminCookie, 400);
+  const newSlides = [];
+  for (const [i, fixture] of fixtures.entries()) {
+    const uploaded = await upload(fixture);
+    const hash = createHash("sha256").update(fixture.data).digest("hex");
+    assert.equal(uploaded.original.sha256, hash);
+    assert.equal(uploaded.original.sizeBytes, fixture.data.length);
+    assert.equal(uploaded.original.width, fixture.width);
+    assert.equal(uploaded.original.height, fixture.height);
+    const row = await prisma.kitchenDisplayImage.findUnique({ where: { id: hash } });
+    assert.deepEqual(Buffer.from(row.data), fixture.data);
+    const adminAsset = await fetch(origin + uploaded.imageUrl, { headers: { cookie: adminCookie } });
+    assert.equal(adminAsset.status, 200);
+    assert.equal(adminAsset.headers.get("content-type"), fixture.mime);
+    assert.deepEqual(Buffer.from(await adminAsset.arrayBuffer()), fixture.data);
+    const noSession = await fetch(origin + uploaded.imageUrl);
+    assert.equal(noSession.status, 401);
+    const draft = await fetch(origin + uploaded.imageUrl, { headers: { cookie: kitchenCookie } });
+    assert.equal(draft.status, 404);
+    newSlides.push({ id: "original-" + i, active: i !== 1, imageUrl: uploaded.imageUrl, original: uploaded.original });
+  }
+  assert.equal((await upload(fixtures[0])).original.sha256, newSlides[0].original.sha256);
+  assert.equal(await prisma.kitchenDisplayImage.count(), 3, "duplicate upload must not duplicate bytes");
+  const mixed = { seconds: 10, slides: [settings.slides[0], ...newSlides] };
+  const mixedBody = JSON.stringify({ settings: mixed });
+  assert.deepEqual((await request(200, { method: "PUT", auth: adminCookie, body: mixedBody })).settings, mixed);
+  assert.deepEqual((await request(200, { auth: adminCookie })).settings, mixed);
+  const displayed = (await request(200, { auth: kitchenCookie, target: url + "?display=1" })).settings;
+  assert.deepEqual(displayed, { ...mixed, slides: mixed.slides.filter(slide => slide.active) });
+  for (const [i, slide] of newSlides.entries()) {
+    const response = await fetch(origin + slide.imageUrl, { headers: { cookie: kitchenCookie } });
+    assert.equal(response.status, slide.active ? 200 : 404);
+    if (slide.active) {
+      const actual = Buffer.from(await response.arrayBuffer());
+      assert.deepEqual(actual, fixtures[i].data);
+      assert.equal(createHash("sha256").update(actual).digest("hex"), slide.original.sha256);
+      const revalidate = await fetch(origin + slide.imageUrl, { headers: { cookie: kitchenCookie, "if-none-match": '"' + slide.original.sha256 + '"' } });
+      assert.equal(revalidate.status, 304);
+    }
+  }
+  const missingHash = "0".repeat(64);
+  const missing = { ...newSlides[0], imageUrl: "/api/cocina/pantalla/configuracion?image=" + missingHash, original: { ...newSlides[0].original, sha256: missingHash } };
+  await request(400, { method: "PUT", auth: adminCookie, body: JSON.stringify({ settings: { seconds: 10, slides: [missing] } }) });
+  assert.deepEqual((await request(200, { auth: adminCookie })).settings, mixed);
+  assert.deepEqual(await prisma.appSetting.findUnique({ where: { key: legacyKey } }), legacy);
+  assert.deepEqual(await prisma.appSetting.findUnique({ where: { key: "public.home" } }), homeBefore);
+  const latestAudit = await prisma.auditLog.findFirst({ where: { action: "KITCHEN_DISPLAY_SETTINGS_UPDATED", entityId: key }, orderBy: { id: "desc" } });
+  assert.deepEqual(latestAudit.after, { seconds: 10, slides: [{ id: settings.slides[0].id, active: true }, ...newSlides.map(slide => ({ id: slide.id, active: slide.active, sha256: slide.original.sha256 }))] });
+  console.log("Kitchen display HTTP regression passed: legacy " + Buffer.byteLength(body) + " bytes, original PNG " + png.length + " bytes, SHA-256 verified.");
 } finally {
   server.kill("SIGTERM");
   await prisma.$disconnect();

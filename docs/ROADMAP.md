@@ -303,3 +303,6 @@ Actualización voz operativa 2026-12-13: primera etapa CI #492 aprobado y funcio
 
 
 Pantalla cliente de Cocina (2026-12-14): propuesta aprobada; primera implementación de solo lectura y publicidad en espera. Pendientes CI exacto, despliegue manual y validación visual/operativa en TV y móvil. Ver KITCHEN.md; investigación de pagos sigue separada.
+
+
+Pantalla cliente: responsable confirma funcionamiento del guardado anterior; mejora de originales aprobada e implementada. Pendientes CI exacto, despliegue manual y validación de nitidez/rotación en monitor. Ver KITCHEN.md.

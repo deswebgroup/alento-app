@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import sharp from "sharp";
-import { MAX_DISPLAY_BODY_BYTES } from "@/lib/kitchenDisplay";
+import { DISPLAY_ORIGINAL_SETTING_KEY, MAX_DISPLAY_BODY_BYTES, MAX_ORIGINAL_BYTES } from "@/lib/kitchenDisplay";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { auth, findUnique, upsert, transaction, audit } = vi.hoisted(() => ({
   auth: vi.fn(), findUnique: vi.fn(), upsert: vi.fn(), transaction: vi.fn(), audit: vi.fn(),
@@ -9,7 +9,7 @@ vi.mock("@/lib/auth", () => ({ requireStaffSession: auth }));
 vi.mock("@/lib/prisma", () => ({ prisma: { appSetting: { findUnique }, $transaction: transaction } }));
 vi.mock("@/lib/auditLog", () => ({ staffAuditActor: vi.fn(), writeAuditLog: audit }));
 vi.mock("@/lib/observability", () => ({ logError: vi.fn() }));
-import { GET, PUT } from "./route";
+import { GET, POST, PUT } from "./route";
 const url = "http://localhost/api/cocina/pantalla/configuracion";
 function put(settings: unknown) {
   return new NextRequest(url, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings }) });
@@ -38,6 +38,16 @@ describe("API configuración de pantalla cliente", () => {
     expect(response.status).toBe(413);
     expect(transaction).not.toHaveBeenCalled();
   });
+  it("protege la carga individual y limita el cuerpo antes de guardar", async () => {
+    auth.mockRejectedValueOnce(new Error("FORBIDDEN"));
+    const upload = (headers: Record<string, string> = {}) => new NextRequest(url, { method: "POST", headers, body: "x" });
+    expect((await POST(upload())).status).toBe(403);
+    expect((await POST(upload({ "next-action": "invalid" }))).status).toBe(404);
+    auth.mockResolvedValue({ roles: ["ADMIN"] });
+    expect((await POST(upload({ "content-length": String(MAX_ORIGINAL_BYTES + 1) }))).status).toBe(413);
+    expect((await POST(upload({ "content-type": "image/png" }))).status).toBe(400);
+    expect(transaction).not.toHaveBeenCalled();
+  });
   it("solo devuelve promociones activas a Cocina y al monitor", async () => {
     const settings = { seconds: 10, slides: [sample, { ...sample, id: "two", active: false }] };
     findUnique.mockResolvedValue({ value: settings });
@@ -62,7 +72,7 @@ describe("API configuración de pantalla cliente", () => {
     transaction.mockImplementation(async callback => callback({ appSetting: { findUnique, upsert } }));
     const response = await PUT(put(settings));
     expect(response.status).toBe(200);
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: "kitchen.customer_display" }, update: { value: settings } }));
+    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ where: { key: DISPLAY_ORIGINAL_SETTING_KEY }, update: { value: settings } }));
     expect(audit).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ after: { seconds: 8, slides: [{ id: "one", active: true }] } }));
     expect(await response.json()).toEqual({ settings });
   });

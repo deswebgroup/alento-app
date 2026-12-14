@@ -152,3 +152,6 @@ Desde `/personalizacion` ADMIN gestiona hasta seis imágenes WebP 1920×1080, ac
 
 
 Publicidad del local (2026-12-14, corrección): seis imágenes WebP Full HD 1920×1080, máximo 1 MiB decodificado cada una, calidad inicial 95 % con fallback. Guardado atómico independiente de Home/Menú; ver KITCHEN.md. Sustituye el límite previo de 400 000 caracteres.
+
+
+Publicidad original (2026-12-14): reemplaza límite de compresión WebP para nuevas cargas. Hasta seis PNG/JPG/WebP originales de 20 MiB, Full HD/4K, estáticos, sin recorte. Se indica calidad/metadata y se conserva histórico. Guardar aplica carrusel; carga individual binaria no lo publica. Ver KITCHEN.md.

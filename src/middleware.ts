@@ -473,6 +473,6 @@ export const config = {
   // Ejecutamos el filtro de seguridad en toda la aplicación, excepto recursos
   // internos de Next que nunca pueden contener una acción válida de Alentó.
   // Excepción exacta por la carrera de clonación del body de Node middleware (Next.js #83453).
-  // GET/PUT mantienen requireStaffSession y el bloqueo de Next-Action en la ruta.
+  // GET/PUT/POST mantienen requireStaffSession y el bloqueo de Next-Action en la ruta.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|api/cocina/pantalla/configuracion/?$).*)"],
 };

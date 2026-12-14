@@ -1158,3 +1158,17 @@ model InventoryPizzaRecipe {
   updatedAt DateTime @updatedAt
   @@index([kind, sizeId, targetId])
 }
+
+// Originales de publicidad; el identificador es el SHA-256 del archivo intacto.
+model KitchenDisplayImage {
+  id          String   @id
+  filename    String
+  contentType String
+  data        Bytes
+  sizeBytes   Int
+  width       Int
+  height      Int
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}

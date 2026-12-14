@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_DISPLAY_SETTINGS, MAX_SLIDE_BYTES, parseDisplaySettings, presentKitchenDisplayOrders, type DisplayOrderInput } from "@/lib/kitchenDisplay";
+import { DEFAULT_DISPLAY_SETTINGS, MAX_SLIDE_BYTES, MAX_ORIGINAL_BYTES, displayImageUrl, parseDisplaySettings, presentKitchenDisplayOrders, type DisplayOrderInput } from "@/lib/kitchenDisplay";
 
 const now = new Date("2026-12-14T18:00:00Z");
 const order: DisplayOrderInput = {
@@ -40,6 +40,14 @@ describe("configuración de pantalla cliente", () => {
     expect(parseDisplaySettings({ seconds: 10, slides: [{ ...slide, imageUrl }] })).not.toBeNull();
     const tooLarge = "data:image/webp;base64," + Buffer.alloc(MAX_SLIDE_BYTES + 1).toString("base64");
     expect(parseDisplaySettings({ seconds: 10, slides: [{ ...slide, imageUrl: tooLarge }] })).toBeNull();
+  });
+  it("acepta originales 4K y conserva promociones anteriores sin aceptar URLs arbitrarias", () => {
+    const original = { sha256: "a".repeat(64), filename: "campaña.png", contentType: "image/png", sizeBytes: MAX_ORIGINAL_BYTES, width: 3840, height: 2160 };
+    const next = { id: "original", active: true, original, imageUrl: displayImageUrl(original.sha256) };
+    expect(parseDisplaySettings({ seconds: 10, slides: [slide, next] })).toEqual({ seconds: 10, slides: [slide, next] });
+    expect(parseDisplaySettings({ seconds: 10, slides: [{ ...next, imageUrl: "https://example.com/other.png" }] })).toBeNull();
+    expect(parseDisplaySettings({ seconds: 10, slides: [{ ...next, original: { ...original, sizeBytes: MAX_ORIGINAL_BYTES + 1 } }] })).toBeNull();
+    expect(parseDisplaySettings({ seconds: 10, slides: [{ ...next, original: { ...original, width: 9000 } }] })).toBeNull();
   });
   it("rechaza URLs externas, SVG, duplicados, tiempos inválidos y exceso de imágenes", () => {
     expect(parseDisplaySettings({ seconds: 0, slides: [] })).toBeNull();
