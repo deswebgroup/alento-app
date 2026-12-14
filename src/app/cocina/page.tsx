@@ -1025,9 +1025,9 @@ export default function KitchenPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 self-end md:self-auto">
-              <Link href="/cocina/pantalla" target="_blank" rel="noopener noreferrer" className="alento-ui-control inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-white hover:bg-white/20" title="Abrir pantalla cliente en otra pestaña">
-                <Monitor className="h-5 w-5" aria-hidden="true" /> Pantalla cliente
+            <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 self-end md:gap-2 md:self-auto">
+              <Link href="/cocina/pantalla" target="_blank" rel="noopener noreferrer" className="alento-ui-kitchen-action" aria-label="Abrir pantalla cliente en otra pestaña" title="Abrir pantalla cliente en otra pestaña">
+                <Monitor className="alento-ui-kitchen-action-icon" aria-hidden="true" />
               </Link>
               <KitchenOrderAlerts
                 orders={announcements}
@@ -1040,28 +1040,29 @@ export default function KitchenPage() {
                 onClick={() => { setLeadMessage(""); setDraftLeadMinutes(leadMinutes); setLeadEditorOpen(true); }}
                 title={`Anticipación de pedidos programados: ${leadMinutes} minutos`}
                 aria-label={`Configurar anticipación de pedidos programados. Actual: ${leadMinutes} minutos`}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/75 transition hover:border-white/20 hover:bg-white/[0.12] hover:text-white"
+                className="alento-ui-kitchen-action"
               >
-                <Settings2 className="h-5 w-5" />
+                <Settings2 className="alento-ui-kitchen-action-icon" aria-hidden="true" />
               </button>
 
               <Link
                 href="/masa"
                 aria-label="Abrir preparaciones"
                 title="Abrir preparaciones"
-                className="group inline-flex h-[56px] w-[76px] shrink-0 items-center justify-center rounded-[16px] border border-red-400/45 bg-[linear-gradient(135deg,rgba(236,25,31,.96),rgba(119,12,16,.82))] text-white shadow-[0_10px_22px_rgba(168,11,16,.25),inset_0_1px_0_rgba(255,255,255,.13)] transition hover:-translate-y-0.5 hover:border-red-300/70 hover:brightness-110 active:translate-y-0"
+                className="alento-ui-kitchen-action alento-ui-kitchen-action-primary"
               >
                 <Pizza
-                  className="h-[22px] w-[22px]"
+                  className="alento-ui-kitchen-action-icon"
+                  aria-hidden="true"
                   strokeWidth={2.15}
                 />
               </Link>
 
-              <div className="flex h-[56px] w-[76px] shrink-0 flex-col items-center justify-center rounded-[16px] border border-white/14 bg-white/[0.08] px-3 shadow-[inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm">
-                <span className="alento-ui-micro uppercase tracking-[0.14em] text-white/50">
+              <div className="alento-ui-kitchen-action alento-ui-kitchen-action-count" title={`${kitchenOrders.length} pedidos en Cocina`}>
+                <span className="alento-ui-micro uppercase text-white/65">
                   Cocina
                 </span>
-                <b className="alento-ui-metric mt-0.5 tabular-nums text-white">
+                <b className="alento-ui-kitchen-count-value tabular-nums text-white">
                   {kitchenOrders.length}
                 </b>
               </div>

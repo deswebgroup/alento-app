@@ -1434,3 +1434,84 @@ main:has(> div > header.alento-dark) aside.alento-card > div:last-child {
     transition: none !important;
   }
 }
+
+
+/* Acciones del encabezado de Cocina: superficie y geometría compartidas. */
+.alento-ui-kitchen-action {
+  position: relative;
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .20);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .055));
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, color 160ms ease;
+}
+
+.alento-ui-kitchen-action-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.alento-ui-kitchen-action-active {
+  border-color: rgba(110, 231, 183, .5);
+  background: rgba(52, 211, 153, .12);
+  color: #6ee7b7;
+}
+
+.alento-ui-kitchen-action-primary {
+  border-color: rgba(248, 113, 113, .65);
+  background: linear-gradient(145deg, #ec191f, #970e13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 5px 12px rgba(168, 11, 16, .20);
+}
+
+.alento-ui-kitchen-action-count {
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1;
+}
+
+.alento-ui-kitchen-count-value {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+button.alento-ui-kitchen-action:hover,
+a.alento-ui-kitchen-action:hover {
+  border-color: rgba(255, 255, 255, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 0 2px rgba(255, 255, 255, .08);
+}
+
+button.alento-ui-kitchen-action:focus-visible,
+a.alento-ui-kitchen-action:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .alento-ui-kitchen-action {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+  }
+  .alento-ui-kitchen-action-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .alento-ui-kitchen-count-value {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alento-ui-kitchen-action {
+    transition: none;
+  }
+}

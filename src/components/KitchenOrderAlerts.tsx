@@ -222,9 +222,9 @@ export default function KitchenOrderAlerts({orders,ready,onIncomingPush}: {
   return <>
     <button type="button" aria-label="Configurar alertas de Cocina" title={soundEnabled?"Audio de Cocina activo":"Configurar alertas de Cocina"}
       onClick={()=>{setDialogOpen(true);dialogRef.current?.showModal();}}
-      className={"relative flex h-[56px] w-[76px] shrink-0 items-center justify-center rounded-[16px] border transition "+(active?"border-emerald-300/30 bg-emerald-400/[0.12] text-emerald-300":"border-white/14 bg-white/[0.08] text-white/80")}>
-      {mode==="tone"?<Bell className="h-[22px] w-[22px]"/>:<Volume2 className="h-[22px] w-[22px]"/>}
-      <span aria-hidden="true" className={"absolute right-2.5 top-2.5 h-2 w-2 rounded-full "+(soundEnabled?"bg-emerald-400":active?"bg-amber-300":"bg-white/30")}/>
+      className={"alento-ui-kitchen-action "+(active?"alento-ui-kitchen-action-active":"")}>
+      {mode==="tone"?<Bell className="alento-ui-kitchen-action-icon" aria-hidden="true"/>:<Volume2 className="alento-ui-kitchen-action-icon" aria-hidden="true"/>}
+      <span aria-hidden="true" className={"absolute right-1.5 top-1.5 h-2 w-2 rounded-full md:right-2 md:top-2 "+(soundEnabled?"bg-emerald-400":active?"bg-amber-300":"bg-white/30")}/>
     </button>
     <dialog ref={dialogRef} onClose={()=>setDialogOpen(false)} aria-label="Alertas de Cocina" className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-xl overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-0 text-neutral-950 shadow-2xl backdrop:bg-black/60">
       <div className="flex items-center justify-between gap-2 border-b border-red-600 bg-[#151517] p-4 text-white">

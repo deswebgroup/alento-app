@@ -408,3 +408,8 @@ Superficie de señalización a distancia independiente de la UI operativa: tipog
 
 
 Publicidad original (2026-12-14): tarjetas muestran nombre, formato, resolución, tamaño y estado original/histórico, aviso 16:9; pantalla completa usa `object-contain`, no recorta ni deforma, precarga archivo antes de cambiar. Ver KITCHEN.md.
+
+
+### Acciones del encabezado de Cocina (2026-12-14)
+
+`.alento-ui-kitchen-action`: geometría compartida 44×44 móvil y 56×56 escritorio, radio 12/16, iconos 20/22, separación uniforme, foco visible. Pantalla, alertas, anticipación y preparaciones solo iconos con nombre accesible; indicador de cantidad alineado, no interactivo. Mantener estados de alertas y acción de preparaciones en rojo; no duplicar controles ni cambiar sus funciones. Ver KITCHEN.md.
