@@ -22,3 +22,5 @@ El laboratorio no tiene URL de producción, dependencias Node ni migraciones. El
 6. Evolución: widgets, favoritos, pedidos grupales, fidelización, integración de pagos físicos; iOS opcional mediante los mismos contratos.
 
 Ver MOBILE_SECURITY.md y ANDROID_RELEASE.md. No existe evidencia de compilación Android ni validación real hasta obtener resultados del nuevo commit.
+
+Continuidad y resultados vigentes: [MOBILE_CHECKLIST](MOBILE_CHECKLIST.md). El CI #1 falló antes de Gradle; el ajuste de setup-android v4.0.4 requiere verificar el nuevo CI antes de afirmar compilación o APK.
