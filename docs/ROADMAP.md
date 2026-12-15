@@ -310,3 +310,6 @@ Pantalla cliente de Cocina (2026-12-14): propuesta aprobada; primera implementac
 
 
 Pantalla cliente: responsable confirma funcionamiento del guardado anterior; mejora de originales aprobada e implementada. Pendientes CI exacto, despliegue manual y validación de nitidez/rotación en monitor. Ver KITCHEN.md.
+
+
+Personalización pública (2026-12-15): mejora de calidad y guardado aprobada, CI exacto y despliegue/validación pendientes; sin cambios Android ni otros procesos. Ver CONFIGURATION.md.

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { prepareImage } from "@/lib/prepareVisualImage";
+import { PUBLIC_VISUAL_ADMIN, PUBLIC_VISUAL_MAX_BYTES, publicVisualChanges, publicVisualId, publicVisualPreview, normalizePublicHomeSettings, type PublicVisualMetadata, type PublicHomeSettings } from "@/lib/publicHome";
 import KitchenDisplaySettings, { type KitchenDisplaySummary } from "@/components/KitchenDisplaySettings";
 import {
   ChangeEvent,
@@ -27,17 +27,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-type PublicHomeSettings = {
-  landing: {
-    mobileImageUrl: string;
-    desktopImageUrl: string;
-  };
-  menuHero: {
-    active: boolean;
-    imageUrl: string;
-  };
-};
-
+async function readResponse(response: Response) {
+  const data = response.headers.get("content-type")?.includes("application/json") ? await response.json().catch(() => null) : null;
+  if (!response.ok) {
+    const fallback = response.status === 413 ? "El archivo supera el tamaño permitido." : response.status === 401 ? "Inicia sesión nuevamente." : response.status === 403 ? "No tienes permisos." : "No fue posible completar la solicitud (HTTP " + response.status + ").";
+    throw new Error(typeof data?.error === "string" ? data.error : fallback);
+  }
+  if (!data || typeof data !== "object") throw new Error("Respuesta inesperada del servidor. Tus cambios se conservan.");
+  return data;
+}
 type LandingKey = "mobileImageUrl" | "desktopImageUrl";
 type ProcessingKey =
   | "landingMobile"
@@ -54,6 +52,7 @@ export default function PersonalizationPanel() {
   const [settings, setSettings] =
     useState<PublicHomeSettings | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState("");
+  const [images, setImages] = useState<Record<string, PublicVisualMetadata>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] =
@@ -81,29 +80,10 @@ export default function PersonalizationPanel() {
           "/api/public-home-admin",
           { cache: "no-store" },
         );
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(
-            data.error ||
-              "No fue posible cargar la personalización.",
-          );
-        }
-
-        const normalized: PublicHomeSettings = {
-          landing: {
-            mobileImageUrl:
-              data.settings?.landing?.mobileImageUrl ?? "",
-            desktopImageUrl:
-              data.settings?.landing?.desktopImageUrl ?? "",
-          },
-          menuHero: {
-            active: data.settings?.menuHero?.active === true,
-            imageUrl:
-              data.settings?.menuHero?.imageUrl ?? "",
-          },
-        };
-
+        const data = await readResponse(response);
+        if (!data.settings) throw new Error("No fue posible cargar la personalización.");
+        const normalized = normalizePublicHomeSettings(data.settings);
+        setImages(data.images ?? {});
         setSettings(normalized);
         setSavedSnapshot(JSON.stringify(normalized));
       } catch (loadError) {
@@ -135,6 +115,17 @@ export default function PersonalizationPanel() {
       );
   }, [dirty]);
 
+  async function uploadOriginal(file: File): Promise<string> {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) throw new Error("Selecciona un archivo JPG, PNG o WebP.");
+    if (!file.size || file.size > PUBLIC_VISUAL_MAX_BYTES) throw new Error("El archivo original no puede superar 20 MiB.");
+    const response = await fetch(PUBLIC_VISUAL_ADMIN, { method: "POST", headers: { "Content-Type": file.type, "X-Image-Name": encodeURIComponent(file.name) }, body: file });
+    const data = await readResponse(response);
+    const id = typeof data.imageUrl === "string" ? publicVisualId(data.imageUrl) : null;
+    if (!id || data.original?.sha256 !== id) throw new Error("Respuesta inesperada al cargar la imagen.");
+    setImages(current => ({ ...current, [id]: data.original }));
+    return data.imageUrl;
+  }
+
   async function onMenuHeroFile(
     event: ChangeEvent<HTMLInputElement>,
   ) {
@@ -147,11 +138,7 @@ export default function PersonalizationPanel() {
     setMessage("");
 
     try {
-      const imageUrl = await prepareImage(
-        file,
-        1920,
-        1080,
-      );
+      const imageUrl = await uploadOriginal(file);
       setSettings((current) =>
         current
           ? {
@@ -190,11 +177,7 @@ export default function PersonalizationPanel() {
     setMessage("");
 
     try {
-      const imageUrl = await prepareImage(
-        file,
-        isMobile ? 1080 : 1920,
-        isMobile ? 2160 : 1080,
-      );
+      const imageUrl = await uploadOriginal(file);
 
       setSettings((current) =>
         current
@@ -273,32 +256,13 @@ export default function PersonalizationPanel() {
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ settings }),
+          body: JSON.stringify({ changes: publicVisualChanges(JSON.parse(savedSnapshot), settings) }),
         },
       );
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.error ||
-            "No fue posible guardar la personalización.",
-        );
-      }
-
-      const normalized: PublicHomeSettings = {
-        landing: {
-          mobileImageUrl:
-            data.settings?.landing?.mobileImageUrl ?? "",
-          desktopImageUrl:
-            data.settings?.landing?.desktopImageUrl ?? "",
-        },
-        menuHero: {
-          active: data.settings?.menuHero?.active === true,
-          imageUrl:
-            data.settings?.menuHero?.imageUrl ?? "",
-        },
-      };
-
+      const data = await readResponse(response);
+      if (!data.settings) throw new Error("El servidor no confirmó el guardado. Tus cambios se conservan.");
+      const normalized = normalizePublicHomeSettings(data.settings);
+      setImages(current => ({ ...current, ...data.images }));
       setSettings(normalized);
       setSavedSnapshot(JSON.stringify(normalized));
       setMessage(
@@ -353,6 +317,7 @@ export default function PersonalizationPanel() {
     { key: "menuHero", icon: ImageIcon, title: "Portada del menú", detail: "1920 × 1080 px", subtitle: "16:9 · Menú público", imageUrl: settings.menuHero.imageUrl, active: Boolean(settings.menuHero.active && settings.menuHero.imageUrl), changed: previous.menuHero.active !== settings.menuHero.active || previous.menuHero.imageUrl !== settings.menuHero.imageUrl, status: settings.menuHero.active && settings.menuHero.imageUrl ? "Activa" : "Predeterminada", onFile: event => void onMenuHeroFile(event) },
   ];
   const asset = assets.find(item => item.key === selected);
+  const original = asset ? images[publicVisualId(asset.imageUrl) ?? ""] : undefined;
 
   function closeEditor() {
     if (saving || processing !== null || displaySummary?.busy) return;
@@ -400,7 +365,7 @@ export default function PersonalizationPanel() {
 
         <section aria-label="Piezas de personalización" className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {assets.map(asset => (
-            <AssetTile key={asset.key} icon={asset.icon} title={asset.title} detail={asset.detail} subtitle={asset.subtitle} images={asset.imageUrl ? [asset.imageUrl] : []} vertical={asset.key === "landingMobile"} status={asset.changed ? "Sin guardar" : asset.status} tone={asset.changed ? "pending" : asset.active ? "active" : "neutral"} onClick={() => setSelected(asset.key)} />
+            <AssetTile key={asset.key} icon={asset.icon} title={asset.title} detail={asset.detail} subtitle={asset.subtitle} images={asset.imageUrl ? [publicVisualPreview(asset.imageUrl, true)] : []} vertical={asset.key === "landingMobile"} status={asset.changed ? "Sin guardar" : asset.status} tone={asset.changed ? "pending" : asset.active ? "active" : "neutral"} onClick={() => setSelected(asset.key)} />
           ))}
           <AssetTile icon={Tv} title="Pantalla del local"
             detail={displaySummary?.status === "ready" ? displaySummary.active + " de " + displaySummary.total + " activas" : displaySummary?.status === "error" ? "No disponible" : "Consultando"}
@@ -422,7 +387,7 @@ export default function PersonalizationPanel() {
             <div className="flex min-w-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 p-3">
               {asset.imageUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element -- Vista de la imagen administrada, sin recorte. */
-                <img src={asset.imageUrl} alt={asset.title} className={"block max-h-[48dvh] max-w-full rounded-lg object-contain " + (asset.key === "landingMobile" ? "w-auto" : "w-full")} />
+                <img src={publicVisualPreview(asset.imageUrl)} alt={asset.title} className={"block max-h-[48dvh] max-w-full rounded-lg object-contain " + (asset.key === "landingMobile" ? "w-auto" : "w-full")} />
               ) : (
                 <div className="flex min-h-36 flex-col items-center justify-center gap-2 px-4 text-center text-neutral-500"><ImageIcon size={28} aria-hidden="true" /><p className="alento-ui-body font-semibold">Imagen predeterminada</p><p className="alento-ui-body">Sin reemplazo personalizado.</p></div>
               )}
@@ -430,8 +395,17 @@ export default function PersonalizationPanel() {
             <div className="min-w-0 space-y-3">
               <span className={statusClass(asset.changed ? "pending" : asset.active ? "active" : "neutral")}>{asset.changed ? "Sin guardar" : asset.status}</span>
               <div>
-                <p className="alento-ui-status text-neutral-950">{asset.detail}</p>
+                <p className="alento-ui-status text-neutral-950">{original ? "Proporción recomendada: " + (asset.key === "landingMobile" ? "1:2" : "16:9") : asset.detail}</p>
                 <p className="alento-ui-body mt-1 text-neutral-600">{asset.subtitle}</p>
+                {original ? <div className="mt-3 space-y-1">
+                  <p className="alento-ui-control text-emerald-700">Archivo original conservado</p>
+                  <p className="alento-ui-body break-words text-neutral-700">{original.filename}</p>
+                  <p className="alento-ui-body text-neutral-700">{original.width} × {original.height} px · {original.contentType.split("/")[1].toUpperCase()}</p>
+                  <p className="alento-ui-body text-neutral-700">{(original.sizeBytes / 1048576).toFixed(2)} MiB · {original.width >= 3840 || original.height >= 3840 ? "Alta resolución" : "Resolución original"}</p>
+                  <p className="alento-ui-body text-neutral-500">La web utiliza versiones optimizadas, sin modificar el original.</p>
+                  {Math.abs(original.width / original.height - (asset.key === "landingMobile" ? 1 / 2 : 16 / 9)) > 0.01 && <p className="alento-ui-body text-amber-700">La proporción difiere de la recomendada; la vista pública puede ajustarla.</p>}
+                </div> : asset.imageUrl ? <p className="alento-ui-body mt-2 text-amber-700">Imagen anterior. Vuelve a cargar el original para conservar su calidad.</p> : null}
+                <p className="alento-ui-body mt-2 text-neutral-500">JPG, PNG o WebP · Hasta 20 MiB.</p>
               </div>
               <div className="flex flex-col gap-2">
                 <label className={"alento-ui-personalization-button alento-ui-personalization-button-accent focus-within:outline-2 focus-within:outline-red-600 " + (saving || processing !== null || resetTarget ? "opacity-50" : "cursor-pointer")}>

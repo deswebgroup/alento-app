@@ -426,3 +426,6 @@ Sustituye la presentación vertical de secciones de la iteración anterior: cuad
 
 
 La integración de 2026-12-14 sustituye la pantalla independiente: usar `PersonalizationPanel` con tarjetas amplias, dos columnas desde md y modales existentes. Ver CONFIGURATION.md.
+
+
+Personalización pública (2026-12-15): conservar cuadrícula de dos tarjetas y modales existentes. Miniatura optimizada, vista original ADMIN, metadatos formato/resolución/peso y aviso de proporción. La web sirve derivados proporcionales según viewport y conserva comportamiento visual público anterior. Ver CONFIGURATION.md.

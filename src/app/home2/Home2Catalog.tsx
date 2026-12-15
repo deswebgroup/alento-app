@@ -1,5 +1,7 @@
 "use client";
 
+import { publicVisualVariant } from "@/lib/publicHome";
+
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import Link from "next/link";
 import { Search, Gift, Pizza, ShoppingCart, X, ArrowRight, MapPin } from "lucide-react";
@@ -105,7 +107,7 @@ export default function Home2Catalog({ heroImage }: { heroImage?: string }) {
       <label className={styles.search}><Search size={20} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Busca tu pizza favorita…" aria-label="Buscar productos" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Limpiar búsqueda"><X size={18} /></button>}</label>
       {!normalizedQuery && category === "all" && (
         <section className={styles.promo}>
-          {heroImage && <div className={styles.promoImage}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={heroImage} alt="Banner vigente de Alentó Pizza" /></div>}
+          {heroImage && <div className={styles.promoImage}><picture><source media="(min-width: 900px)" srcSet={heroImage} />{/* eslint-disable-next-line @next/next/no-img-element */}<img src={publicVisualVariant(heroImage, "small")} alt="Banner vigente de Alentó Pizza" /></picture></div>}
           <div className={styles.promoCopy}><Gift size={26} /><span className={styles.eyebrow}>Especial de Navidad</span><h2>El mejor regalo es compartir.</h2><a href="#home2-products" className={styles.smallButton}>Explora el menú <ArrowRight size={17} /></a></div>
         </section>
       )}

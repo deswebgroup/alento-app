@@ -353,3 +353,6 @@ Ver KITCHEN.md; GET protegido `/api/cocina/pantalla`, GET/PUT `/api/cocina/panta
 
 
 Pantalla cliente: publicidad original PNG/JPG/WebP hasta 20 MiB, Full HD/4K, precarga y compatibilidad histórica (2026-12-14). Ver KITCHEN.md; CI y validación productiva pendientes.
+
+
+Personalización pública (2026-12-15): carga original hasta 20 MiB, derivados adaptativos, publicación de referencias, metadatos y compatibilidad histórica; Home/Menú/Home 2. Ver CONFIGURATION.md. CI y validación productiva pendientes.

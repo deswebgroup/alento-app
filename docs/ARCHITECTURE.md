@@ -551,3 +551,6 @@ Corrección de publicidad (2026-12-14): ruta exacta `/api/cocina/pantalla/config
 
 
 Publicidad original (2026-12-14): `KitchenDisplayImage` almacena bytes inmutables deduplicados por SHA-256; `kitchen.customer_display.v2` almacena referencias/orden/rotación y conserva fallback a clave histórica. API protegida existente añade POST binario y GET de archivo privado con ETag; TV decodifica y precarga original. Ver KITCHEN.md.
+
+
+Imágenes públicas (2026-12-15): `PublicVisualImage` almacena originales privados y derivados WebP por SHA-256. `public.home.v2` guarda referencias con fallback histórico. `readPublicHomeSettings` unifica consumidores Home, Menú y Home 2; GET `/api/public-home` conserva contrato. ADMIN POST binario y PUT de cambios en `/api/public-home-admin`, excepción exacta de middleware con autorización directa. GET público solo derivados publicados, caché por hash. Ver CONFIGURATION.md.

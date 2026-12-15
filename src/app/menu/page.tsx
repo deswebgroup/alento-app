@@ -11,6 +11,7 @@ import {
 } from "@/lib/publicCart";
 import { readPublicCache, writePublicCache } from "@/lib/publicBrowserCache";
 import { trackCatalogEvent } from "@/lib/publicAnalytics";
+import { publicVisualVariant } from "@/lib/publicHome";
 import type { StandardOrderConfiguration } from "@/lib/orderConfiguration";
 
 type ProductType = "STANDARD" | "PIZZA_SINGLE" | "PIZZA_TWO_FLAVORS" | "PIZZA_CUSTOM" | "COMBO" | "MODIFIER" | "INTERNAL";
@@ -507,11 +508,11 @@ export default function PublicMenuPage() {
           <div className="mx-auto w-full max-w-[1080px] overflow-hidden">
             {homeLoaded ? (
               <div className="aspect-video w-full overflow-hidden bg-black">
-                <img
-                  src={home?.menuHero?.active && home.menuHero.imageUrl ? home.menuHero.imageUrl : DESKTOP_HERO_IMAGE}
-                  alt="Alentó Pizza"
-                  className="h-full w-full object-contain object-center"
-                />
+                <picture className="block h-full w-full">
+                  <source media="(min-width: 1920px)" srcSet={publicVisualVariant(home?.menuHero?.active && home.menuHero.imageUrl ? home.menuHero.imageUrl : DESKTOP_HERO_IMAGE, "high")} />
+                  <source media="(min-width: 900px)" srcSet={home?.menuHero?.active && home.menuHero.imageUrl ? home.menuHero.imageUrl : DESKTOP_HERO_IMAGE} />
+                  <img src={publicVisualVariant(home?.menuHero?.active && home.menuHero.imageUrl ? home.menuHero.imageUrl : DESKTOP_HERO_IMAGE, "small")} alt="Alentó Pizza" className="h-full w-full object-contain object-center" />
+                </picture>
               </div>
             ) : (
               <div className="aspect-video w-full bg-black" aria-hidden="true" />

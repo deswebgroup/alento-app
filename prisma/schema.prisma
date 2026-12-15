@@ -1172,3 +1172,21 @@ model KitchenDisplayImage {
 
   @@index([createdAt])
 }
+
+model PublicVisualImage {
+  id          String    @id
+  filename    String
+  contentType String
+  data        Bytes
+  sizeBytes   Int
+  width       Int
+  height      Int
+  small       Bytes
+  standard    Bytes
+  high        Bytes
+  storedBytes Int
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([createdAt])
+}

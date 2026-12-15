@@ -165,6 +165,67 @@ try {
   assert.deepEqual(await prisma.appSetting.findUnique({ where: { key: "public.home" } }), homeBefore);
   const latestAudit = await prisma.auditLog.findFirst({ where: { action: "KITCHEN_DISPLAY_SETTINGS_UPDATED", entityId: key }, orderBy: { id: "desc" } });
   assert.deepEqual(latestAudit.after, { seconds: 10, slides: [{ id: settings.slides[0].id, active: true }, ...newSlides.map(slide => ({ id: slide.id, active: slide.active, sha256: slide.original.sha256 }))] });
+  // Public personalization: independent originals, staged upload and atomic reference publication.
+  const publicAdmin = origin + "/api/public-home-admin";
+  const publicSettingsUrl = origin + "/api/public-home";
+  const historic = { landing: { mobileImageUrl: "data:image/webp;base64," + image.toString("base64"), desktopImageUrl: "" }, menuHero: { active: false, imageUrl: "" } };
+  await prisma.appSetting.upsert({ where: { key: "public.home" }, create: { key: "public.home", value: historic }, update: { value: historic } });
+  assert.deepEqual((await (await fetch(publicSettingsUrl)).json()).settings, historic);
+  assert.deepEqual((await request(200, { target: publicAdmin, auth: adminCookie })).settings, historic);
+  const publicOriginal = fixtures[0];
+  async function uploadPublic(fixture, auth, expected, extra = {}) {
+    const res = await fetch(publicAdmin, { method: "POST", headers: { ...(auth ? { cookie: auth } : {}), "content-type": fixture.mime, "x-image-name": encodeURIComponent(fixture.name), ...extra }, body: fixture.data, signal: AbortSignal.timeout(90000) });
+    assert.equal(res.status, expected, "public upload " + fixture.name);
+    return expected === 404 ? null : res.json();
+  }
+  // Small bodies for denial tests avoid sending unnecessarily large unauthenticated uploads.
+  await uploadPublic(fixtures[1], undefined, 401);
+  await uploadPublic(fixtures[1], kitchenCookie, 403);
+  await uploadPublic(fixtures[1], adminCookie, 404, { "next-action": "invalid" });
+  await uploadPublic({ ...fixtures[1], mime: "image/png" }, adminCookie, 400);
+  await uploadPublic(fixtures[1], cookie(admin, admin.sessionVersion + 1), 401);
+  const uploadedPublic = await uploadPublic(publicOriginal, adminCookie, 201);
+  const publicHash = createHash("sha256").update(publicOriginal.data).digest("hex");
+  assert.equal(uploadedPublic.original.sha256, publicHash);
+  const originalUrl = publicAdmin + "?image=" + publicHash;
+  assert.equal((await fetch(originalUrl)).status, 401);
+  assert.equal((await fetch(originalUrl, { headers: { cookie: kitchenCookie } })).status, 403);
+  const originalResponse = await fetch(originalUrl, { headers: { cookie: adminCookie } });
+  assert.equal(originalResponse.status, 200);
+  assert.equal(originalResponse.headers.get("content-type"), publicOriginal.mime);
+  assert.deepEqual(Buffer.from(await originalResponse.arrayBuffer()), publicOriginal.data);
+  const publicRow = await prisma.publicVisualImage.findUnique({ where: { id: publicHash } });
+  assert.deepEqual(Buffer.from(publicRow.data), publicOriginal.data);
+  assert.equal((await fetch(origin + uploadedPublic.imageUrl)).status, 404);
+  assert.deepEqual((await (await fetch(publicSettingsUrl)).json()).settings, historic);
+  assert.equal((await uploadPublic(publicOriginal, adminCookie, 201)).original.sha256, publicHash);
+  assert.equal(await prisma.publicVisualImage.count(), 1);
+  const savePublic = changes => request(200, { target: publicAdmin, auth: adminCookie, method: "PUT", body: JSON.stringify({ changes }) });
+  await request(400, { target: publicAdmin, auth: adminCookie, method: "PUT", body: JSON.stringify({ changes: { menuHero: "/api/public-visual-images/" + "0".repeat(64) } }) });
+  const published = (await savePublic({ landingDesktop: uploadedPublic.imageUrl, menuHero: uploadedPublic.imageUrl })).settings;
+  assert.deepEqual(published, { landing: { ...historic.landing, desktopImageUrl: uploadedPublic.imageUrl }, menuHero: { active: true, imageUrl: uploadedPublic.imageUrl } });
+  assert.deepEqual((await (await fetch(publicSettingsUrl)).json()).settings, published);
+  for (const [variant, limit, width] of [["small", 2, 1080], ["standard", 3, 1920], ["high", 5, 3840]]) {
+    const res = await fetch(origin + uploadedPublic.imageUrl + "?variant=" + variant);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "image/webp");
+    const bytes = Buffer.from(await res.arrayBuffer());
+    assert.ok(bytes.length <= limit * 1024 * 1024);
+    assert.equal((await sharp(bytes).metadata()).width, width);
+    assert.ok(res.headers.get("cache-control").includes("immutable"));
+    assert.equal((await fetch(origin + uploadedPublic.imageUrl + "?variant=" + variant, { headers: { "if-none-match": res.headers.get("etag") } })).status, 304);
+  }
+  assert.equal((await fetch(origin + uploadedPublic.imageUrl + "?variant=original")).status, 404);
+  const reset = (await savePublic({ menuHero: "" })).settings;
+  assert.deepEqual(reset.menuHero, { active: false, imageUrl: "" });
+  assert.equal(reset.landing.desktopImageUrl, uploadedPublic.imageUrl);
+  assert.deepEqual((await prisma.appSetting.findUnique({ where: { key: "public.home" } })).value, historic);
+  assert.deepEqual((await prisma.appSetting.findUnique({ where: { key } })).value, mixed);
+  const publicAudit = await prisma.auditLog.findFirst({ where: { action: "PUBLIC_HOME_SETTINGS_UPDATED", entityId: "public.home.v2" }, orderBy: { id: "desc" } });
+  assert.ok(publicAudit);
+  assert.ok(!JSON.stringify(publicAudit.after).includes("data:image"));
+  assert.equal(publicAudit.after.menuHero, "");
+  console.log("Public visual HTTP regression passed: original SHA-256, staged publishing, variants, roles, historical compatibility and independent TV settings.");
   console.log("Kitchen display HTTP regression passed: legacy " + Buffer.byteLength(body) + " bytes, original PNG " + png.length + " bytes, SHA-256 verified.");
 } finally {
   server.kill("SIGTERM");

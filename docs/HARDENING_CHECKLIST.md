@@ -764,3 +764,6 @@ Detectados en el redeploy final del punto #4:
 - Nixpacks/EasyPanel continúa usando `npm install` en la fase de instalación, aunque el repositorio y CI usan `npm ci`. El lockfile sigue presente y CI protege desalineaciones, pero conviene revisar la configuración del builder en una fase futura.
 - durante `next build` apareció un intento de `prisma.appSetting.findUnique()` contra PostgreSQL que falló porque el contenedor de build no alcanzó la DB; el build continuó y terminó correctamente. Conviene revisar qué ruta está intentando consultar DB durante prerender/build.
 - npm reportó vulnerabilidades de dependencias; no ejecutar `npm audit fix --force` automáticamente. Revisarlas dentro del hardening de seguridad/dependencias.
+
+
+Imágenes públicas (2026-12-15): validar POST/PUT ADMIN directo, sesión revocada, Next-Action, límites de cuerpo y píxeles, MIME real, referencias inexistentes, no publicación de borradores, originales privados, ETag de derivados, auditoría sin blobs. Ver CONFIGURATION.md.

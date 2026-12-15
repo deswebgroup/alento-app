@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SEO_ICON } from "@/lib/seo";
+import { publicVisualVariant } from "@/lib/publicHome";
 import styles from "./PublicLandingPageClient.module.css";
 
 const FALLBACK_INTRO_IMAGE =
@@ -113,9 +114,10 @@ export default function PublicLandingPageClient() {
       <div className={styles.frame}>
         {homeLoaded ? (
           <picture>
+            <source media="(min-width: 1920px)" srcSet={publicVisualVariant(desktopImage, "high")} />
             <source media="(min-width: 900px)" srcSet={desktopImage} />
             <img
-              src={mobileImage}
+              src={publicVisualVariant(mobileImage, "small")}
               alt="Alentó Pizza"
               className={styles.art}
               draggable={false}
