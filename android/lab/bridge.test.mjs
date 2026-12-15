@@ -5,10 +5,11 @@ import {runInNewContext} from "node:vm";
 const src=readFileSync(new URL("./lab.js",import.meta.url),"utf8");
 const origin="https://mobile-lab.alentopizza.com";
 const native="android-app://mobile-lab.alentopizza.com";
-function setup(actual=origin,secure=true,online=true) {
+function setup(actual=origin,secure=true,online=true,revision="2A.3") {
   const elements=new Map(),events={},timers=new Map();let n=0,sequence=0;
   const document={getElementById(id){if(!elements.has(id))elements.set(id,{textContent:"",dataset:{},disabled:true,addEventListener(name,fn){this[name]=fn;}});return elements.get(id);}};
   for(const id of ["origin-state","dal-state","channel-state","reply-state"])document.getElementById(id).dataset.state="pending";
+  document.getElementById("web-revision").textContent=revision;
   const navigator={onLine:online};
   const crypto={getRandomValues(a){a.fill(++sequence);return a;}};
   runInNewContext(src,{document,navigator,crypto,location:{origin:actual},window:{isSecureContext:secure,addEventListener(n,fn){events[n]=fn;}},setTimeout(fn){timers.set(++n,fn);return n;},clearTimeout(id){timers.delete(id);}});
@@ -17,16 +18,16 @@ function setup(actual=origin,secure=true,online=true) {
   const network=(connected)=>{navigator.onLine=connected;events[connected?"online":"offline"]();};
   const getStatus=()=>elements.get("status").dataset.state;
   const answer=(p,a)=>{const value=p.sent.at(-1);assert.match(value,/^alento\.ping\.v2:[0-9a-f]{32}$/);return "alento.pong.v2:"+a+":"+value.split(":")[1];};
-  return {events,elements,timers,makePort,deliver,network,getStatus,answer};
+  const tick=()=>{const next=timers.entries().next().value;if(next){timers.delete(next[0]);next[1]();}};
+  return {events,elements,timers,makePort,deliver,network,getStatus,answer,tick};
 }
-test("Chromium empty port then hello then fresh challenge for both audiences",()=>{
+test("Chromium empty port proactively challenges without hello for both audiences",()=>{
   for(const audience of ["customer","staff"])for(const sender of [native,native+"/",native+"/com.alentopizza.mobile."+audience+".lab",origin]){
     const s=setup(),p=s.makePort();s.deliver(p,{origin:sender});
     assert.equal(s.elements.get("channel-state").dataset.state,"ok");
-    assert.deepEqual(p.sent,[]);
+    assert.equal(p.sent.length,1);
     p.onmessage({data:"alento.pong.v1:"+audience});
     assert.notEqual(s.getStatus(),"ok");
-    p.onmessage({data:"alento.hello.v1"});
     const first=s.answer(p,audience);
     p.onmessage({data:first});assert.equal(s.getStatus(),"ok");
     s.elements.get("retry").click();assert.equal(p.sent.length,2);
@@ -52,10 +53,18 @@ test("reject mismatched audience, duplicate port and unknown reply",()=>{
   for(const data of [s.answer(p,"staff"),"alento.pong.v1:customer","garbage"]){p.onmessage({data});assert.notEqual(s.getStatus(),"ok");}
   p.onmessage({data:s.answer(p,"customer")});assert.equal(s.getStatus(),"ok");
 });
-test("no port, no hello and no pong all time out without success",()=>{
-  const s=setup();for(const fn of [...s.timers.values()])fn();assert.equal(s.getStatus(),"error");
-  const p=s.makePort();s.deliver(p);for(const fn of [...s.timers.values()])fn();assert.equal(s.getStatus(),"error");
-  p.onmessage({data:"alento.hello.v1"});for(const fn of [...s.timers.values()])fn();assert.equal(s.elements.get("reply-state").dataset.state,"error");
+test("no port or no pong ends without false success; retries are bounded",()=>{
+  const s=setup();s.tick();assert.equal(s.getStatus(),"error");
+  const p=s.makePort();s.deliver(p);assert.equal(p.sent.length,1);
+  const first=s.answer(p,"customer");
+  s.tick();assert.equal(p.sent.length,2);
+  p.onmessage({data:first});assert.notEqual(s.getStatus(),"ok");
+  s.tick();assert.equal(p.sent.length,3);s.tick();assert.equal(s.getStatus(),"error");
+  assert.equal(s.elements.get("reply-state").dataset.state,"error");
+  assert.equal(s.timers.size,0);assert.equal(s.elements.get("retry").disabled,false);
+  p.onmessage({data:s.answer(p,"customer")});assert.equal(s.getStatus(),"error");
+  s.elements.get("retry").click();assert.equal(p.sent.length,4);
+  p.onmessage({data:s.answer(p,"customer")});assert.equal(s.getStatus(),"ok");
 });
 test("offline invalidates proof and online requires a new challenge on same document",()=>{
   for(const a of ["customer","staff"]){
@@ -82,8 +91,27 @@ test("initial offline and restored page wait for a fresh verified channel",()=>{
 });
 test("replacement after timeout still requires verified origin",()=>{
   const s=setup(),p=s.makePort();s.deliver(p,{data:"alento.hello.v1"});
-  for(const fn of [...s.timers.values()])fn();
+  s.tick();s.tick();s.tick();
   const rogue=s.makePort();s.deliver(rogue,{origin:"https://evil.invalid"});assert.equal(rogue.onmessage,undefined);assert.equal(p.closed,false);
   const fresh=s.makePort();s.deliver(fresh,{data:"alento.hello.v1"});assert.equal(p.closed,true);
   fresh.onmessage({data:s.answer(fresh,"customer")});assert.equal(s.getStatus(),"ok");
+});
+test("lost or late hello cannot prevent challenge or reset a confirmed response",()=>{
+  const s=setup(),p=s.makePort();s.deliver(p);
+  s.tick();assert.equal(p.sent.length,2);
+  p.onmessage({data:"alento.hello.v1"});assert.equal(p.sent.length,2);
+  p.onmessage({data:s.answer(p,"staff")});assert.equal(s.getStatus(),"ok");
+  p.onmessage({data:"alento.hello.v1"});assert.equal(p.sent.length,2);assert.equal(s.getStatus(),"ok");
+  assert.equal(s.elements.get("protocol-state").textContent,"v2 confirmado");
+});
+test("mixed web revisions fail closed; no messages even after online or pageshow",()=>{
+  const s=setup(origin,true,true,"2A.2"),p=s.makePort();s.deliver(p);
+  s.network(false);s.network(true);s.events.pageshow({persisted:true});
+  assert.equal(p.onmessage,undefined);assert.equal(p.sent.length,0);assert.equal(s.getStatus(),"error");
+});
+test("offline cancels pending retries and rechecks on restore with fresh nonce",()=>{
+  const s=setup(),p=s.makePort();s.deliver(p);const old=s.answer(p,"staff");
+  s.network(false);assert.equal(s.timers.size,0);s.tick();assert.equal(p.sent.length,1);
+  s.network(true);assert.equal(p.sent.length,2);p.onmessage({data:old});assert.notEqual(s.getStatus(),"ok");
+  p.onmessage({data:s.answer(p,"staff")});assert.equal(s.getStatus(),"ok");
 });

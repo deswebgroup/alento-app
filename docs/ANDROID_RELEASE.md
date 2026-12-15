@@ -19,3 +19,7 @@ setup-gradle v6 usa caché básica con escritura en la rama experimental; Gradle
 ## Revisión de reconexión 2A.2
 
 Los APK conectados de esta revisión son 0.3.0-lab-connected (versionCode 3); ambos IDs LAB permanecen. Sitio 2A.2 y APK deben proceder del mismo CI integral. El workflow de parche legado empaqueta únicamente 2A.1/versionCode 2; para 2A.2 ejecuta pruebas web sin publicar ZIP incompatible. Futuros parches web necesitan definir y aprobar una base de artefacto coherente antes de publicar. Ver MOBILE_LAB_DEPLOYMENT y checklist para estado vigente.
+
+## Parche web 2A.3
+
+Base aprobada CI #7 (24da599), no CI #4. Workflow Site Patch exige compatibilidad byte a byte de árbol Android salvo JS/HTML/test puente, y copia DAL original. No genera APK; usar únicamente con APK 0.3.0-lab-connected CI #7. Para otro cambio nativo, definir nueva pareja APK/sitio y firma; no reutilizar este ZIP indiscriminadamente.

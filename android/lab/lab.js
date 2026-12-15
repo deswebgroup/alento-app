@@ -11,7 +11,10 @@ const sources = new Map([
 const $ = (id) => document.getElementById(id);
 const status = $("status"), retry = $("retry");
 let port, timer, expectedAudience, challenge;
-let greeted = false, closed = false, replaceAllowed = false;
+let closed = false, replaceAllowed = false;
+let tries = 0;
+const MAX_TRIES = 3;
+const revisionMatches = $("web-revision").textContent === "2A.3";
 let offline = navigator.onLine === false;
 const correctOrigin = location.origin === allowedOrigin && window.isSecureContext;
 function state(id, label, result) {
@@ -26,6 +29,9 @@ function stopTimer() { clearTimeout(timer); }
 function invalidateProof() {
   stopTimer();
   challenge = undefined;
+  tries = 0;
+  $("protocol-state").textContent = "Sin confirmar";
+  $("attempt-state").textContent = "0/3";
   $("app-title").textContent = "Sin confirmar";
   retry.disabled = true;
   state("reply-state", "Pendiente", "pending");
@@ -47,64 +53,63 @@ function awaitPort() {
     }
   }, 12000);
 }
-function awaitHello() {
-  invalidateProof();
-  state("channel-state", "Puerto recibido", "ok");
-  state("dal-state", "Origen recibido", "pending");
-  notice("Puerto recibido. Esperando saludo de Kotlin…", "pending");
-  timer = setTimeout(() => {
-    if (!greeted && !closed && !offline) {
-      replaceAllowed = true;
-      notice("No llegó el saludo de Kotlin. Regresa al inicio de la aplicación y vuelve a abrir la prueba.", "error");
-    }
-  }, 10000);
-}
 function expire() {
-  invalidateProof();
+  stopTimer();
+  challenge = undefined;
   replaceAllowed = true;
+  if (closed || offline || !port) return;
+  if (tries < MAX_TRIES) {
+    sendChallenge();
+    return;
+  }
   state("reply-state", "Sin respuesta", "error");
-  notice("No se recibió respuesta de Kotlin. Reintenta o regresa al inicio de la aplicación.", "error");
-  retry.disabled = !port || !greeted || offline || closed;
+  notice("Puerto recibido, pero Kotlin no responde. Reintenta o vuelve al inicio de la aplicación.", "error");
+  retry.disabled = false;
 }
-function ping() {
-  if (!correctOrigin || !port || !greeted || challenge || closed || offline) return;
-  invalidateProof();
+function sendChallenge() {
+  if (!correctOrigin || !revisionMatches || !port || closed || offline || tries >= MAX_TRIES) return;
+  tries++;
+  $("attempt-state").textContent = tries + "/" + MAX_TRIES;
   try {
     challenge = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
     state("channel-state", "Puerto recibido", "ok");
     state("reply-state", "Esperando", "pending");
-    notice("Verificando comunicación con Kotlin…", "pending");
+    notice("Verificando comunicación con Kotlin · intento " + tries + " de " + MAX_TRIES, "pending");
     port.postMessage("alento.ping.v2:" + challenge);
-    timer = setTimeout(expire, 10000);
-  } catch { expire(); }
+    timer = setTimeout(expire, 4000);
+  } catch {
+    timer = setTimeout(expire, 4000);
+  }
+}
+function ping() {
+  if (!correctOrigin || !revisionMatches || !port || challenge || closed || offline) return;
+  invalidateProof();
+  sendChallenge();
 }
 state("origin-state", correctOrigin ? "Correcto" : "No permitido", correctOrigin ? "ok" : "error");
 if (!correctOrigin) notice("Origen incorrecto. Prueba bloqueada.", "error");
+else if (!revisionMatches) notice("Revisión web incompatible. Vuelve al inicio de la aplicación.", "error");
 else if (offline) showOffline();
 else awaitPort();
 
 // Accept only the verified browser-provided port, or a replacement after recovery/failure.
 window.addEventListener("message", (event) => {
-  if (!correctOrigin || closed || (port && !replaceAllowed) || !event.isTrusted || event.source !== null ||
+  if (!correctOrigin || !revisionMatches || closed || (port && !replaceAllowed) || !event.isTrusted || event.source !== null ||
       !sources.has(event.origin) || event.ports.length !== 1 ||
       (event.data !== "" && event.data !== "alento.hello.v1")) return;
   invalidateProof();
   port?.close();
   port = event.ports[0];
   expectedAudience = sources.get(event.origin);
-  greeted = false;
   replaceAllowed = false;
   const current = port;
-  function hello() {
-    if (greeted) return;
-    greeted = true;
-    state("dal-state", "Origen recibido", "ok");
-    if (!offline) ping();
-  }
+  state("dal-state", "Origen recibido", "pending");
+  state("channel-state", "Puerto recibido", "ok");
   port.onmessage = (reply) => {
     if (current !== port || closed) return;
-    if (reply.data === "alento.hello.v1") { hello(); return; }
-    if (!greeted || !challenge || offline) return;
+    // The greeting is informational: the fresh pong is the proof.
+    if (reply.data === "alento.hello.v1") return;
+    if (!challenge || offline) return;
     const audience = reply.data === "alento.pong.v2:customer:" + challenge ? "customer" :
       reply.data === "alento.pong.v2:staff:" + challenge ? "staff" : null;
     if (!audience || (expectedAudience && audience !== expectedAudience)) return;
@@ -112,26 +117,26 @@ window.addEventListener("message", (event) => {
     challenge = undefined;
     replaceAllowed = false;
     $("app-title").textContent = audience === "customer" ? "Alentó Pizza · Clientes" : "Alentó Pro · Colaboradores";
+    state("dal-state", "Origen recibido", "ok");
+    $("protocol-state").textContent = "v2 confirmado";
     state("reply-state", "Confirmada", "ok");
     notice("Comunicación Kotlin confirmada", "ok");
     retry.disabled = false;
   };
   if (offline) showOffline();
-  else awaitHello();
-  if (event.data === "alento.hello.v1") hello();
+  else ping();
 });
 retry.addEventListener("click", ping);
 window.addEventListener("offline", () => {
-  if (!correctOrigin || closed) return;
+  if (!correctOrigin || !revisionMatches || closed) return;
   offline = true;
   showOffline();
 });
 window.addEventListener("online", () => {
-  if (!correctOrigin || closed || !offline) return;
+  if (!correctOrigin || !revisionMatches || closed || !offline) return;
   offline = false;
   replaceAllowed = true;
-  if (port && greeted) ping();
-  else if (port) awaitHello();
+  if (port) ping();
   else awaitPort();
 });
 window.addEventListener("pagehide", () => {
@@ -139,14 +144,13 @@ window.addEventListener("pagehide", () => {
   invalidateProof();
   port?.close();
   port = undefined;
-  greeted = false;
   replaceAllowed = false;
   state("dal-state", "Pendiente", "pending");
   state("channel-state", "Cerrado", "pending");
   notice("Canal cerrado. Regresa al inicio de la aplicación para repetir la prueba.", "pending");
 });
 window.addEventListener("pageshow", (event) => {
-  if (!correctOrigin || !event.persisted || !closed) return;
+  if (!correctOrigin || !revisionMatches || !event.persisted || !closed) return;
   closed = false;
   offline = navigator.onLine === false;
   if (offline) showOffline();
