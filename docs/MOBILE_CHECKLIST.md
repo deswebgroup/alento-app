@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-14 — Android Lab CI #2 aprobado y APK disponibles
+
+Cierre documental del ajuste previamente aprobado, sin cambios funcionales. [Android Lab CI #2](https://github.com/deswebgroup/alento-app/actions/runs/49445211197) del SHA `2ef431dc82044beeca2ca13420bfb0b5d74dd146` finalizó success: SDK 36, Gradle, :core:testDebugUnitTest, :customer:lintDebug, :staff:lintDebug, :customer:assembleDebug y :staff:assembleDebug; BUILD SUCCESSFUL. El log confirma dos archivos subidos y el artefacto [alento-lab-apks](https://github.com/deswebgroup/alento-app/actions/runs/49445211197/artifacts/16835029851) (4.994.281 bytes; no expirado al verificar; digest ZIP sha256:a130b65875c5d068b07b3b0b04225b4d53799c255b3ca6ff588d0d60e5b3c884). No se inspeccionaron los APK individualmente ni se instalaron en dispositivo; el ZIP debe extraerse y comprobarse antes de la prueba. Compilación por defecto con LAB_ENABLED=false, no producción. Quality CI de main `20f3f233b4270ed9559602183bfae95896cdd29b` [aprobado](https://github.com/deswebgroup/alento-app/actions/runs/49445270264). No se confirmó SHA desplegado. Próximo: instalar ambos APK debug y verificar nombres, apertura, botón Abrir prueba TWA deshabilitado y ausencia de permisos sensibles; desinstalar al finalizar. El origen HTTPS/DAL permanece sin provisionar y requiere propuesta/aprobación separada. No cambiar main, EasyPanel, DNS, Prisma, permisos o integraciones. Commit de registro documental no activa Android Lab CI por sus filtros de rutas; la evidencia corresponde al SHA de código citado, no al nuevo SHA documental. Reversión: revertir registro en rama móvil, sin afectar APK ni producción.
+
 Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI Android y registrar continuidad en ambas ramas. Este documento es canónico en `feat/alento-mobile-foundation` mientras el laboratorio no se fusione. Main continúa su evolución independiente; no se congela ni depende del CI Android.
 
 ## Retomar desde cualquier conversación
@@ -30,9 +34,9 @@ Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI And
 - [x] Incorporar código ping/pong y pruebas unitarias (implementado, no validado en dispositivo).
 - [x] Incorporar CI independiente.
 - [x] Aplicar ajuste al workflow por fallo de SDK (resultado pendiente).
-- [ ] Confirmar preparación SDK y compilación Kotlin.
-- [ ] Confirmar pruebas unitarias y lint de ambos paquetes.
-- [ ] Verificar artefacto con ambos APK debug.
+- [x] Confirmar preparación SDK y compilación Kotlin (CI #2).
+- [x] Confirmar pruebas unitarias y lint de ambos paquetes (CI #2).
+- [x] Verificar artefacto publicado con dos archivos debug (logs y metadatos; contenido individual pendiente de inspección).
 - [ ] Instalar ambos APK en dispositivos reales y verificar bloqueo predeterminado.
 
 ## Fase 2 — integración segura
@@ -69,4 +73,4 @@ Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI And
 
 ## Siguiente acción
 
-Consultar Android Lab CI del commit correctivo. Si falla, leer primer job/paso causal, documentar y proponer ajuste acotado; no desactivar controles. Si pasa, verificar ambos APK y preparar instalación de laboratorio sin conexión. No activar origen HTTPS ni producción. Reversión: revertir commit de workflow/documentación en rama experimental, sin datos; main documental se revierte independientemente si es necesario.
+Descargar el artefacto CI #2, extraer ambos APK debug, comprobar su contenido e instalar en Android para validar el bloqueo predeterminado. Registrar modelo/versión Android, instalación, apertura y resultado de ambas aplicaciones. No activar origen HTTPS ni producción. Reversión: revertir commit de workflow/documentación en rama experimental, sin datos; main documental se revierte independientemente si es necesario.
