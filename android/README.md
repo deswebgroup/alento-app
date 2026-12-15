@@ -9,3 +9,7 @@ Para la futura prueba real se requiere autorización separada de infraestructura
 Documentación canónica: ../docs/MOBILE_ARCHITECTURE.md y ../docs/ANDROID_RELEASE.md. Referencia oficial: https://developer.chrome.com/docs/android/post-message-twa y https://developer.android.com/build/releases/agp-8-13-0-release-notes.
 
 Continuidad y resultados vigentes: [MOBILE_CHECKLIST](../docs/MOBILE_CHECKLIST.md). El CI #1 falló antes de Gradle; el ajuste de setup-android v4.0.4 requiere verificar el nuevo CI antes de afirmar compilación o APK.
+
+## Fase 2A aprobada
+
+Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, sitio estático aislado y DAL con certificados del mismo artefacto. El CI debe aprobar antes de instalar o desplegar el sitio. El responsable configura DNS/HTTPS y servicio independiente siguiendo [MOBILE_LAB_DEPLOYMENT](../docs/MOBILE_LAB_DEPLOYMENT.md). No hay autenticación ni operaciones reales; el ping/pong no otorga identidad. Estado vigente en MOBILE_CHECKLIST.

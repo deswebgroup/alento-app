@@ -7,3 +7,7 @@ Ver android/README.md para comandos y prueba DAL. Los artefactos debug se descar
 Previo a publicación: confirmar cuenta Play, elegir distribución pública de clientes y restringida/interna según elegibilidad de personal, identificadores permanentes, Play App Signing, firma de carga protegida, AAB, políticas/SDK vigentes, privacidad/seguridad de datos, permisos, eliminación de cuenta y acceso de revisión; verificar certificados DAL de Play y pruebas reales. Publicación manual autorizada. La web seguirá actualizándose desde EasyPanel; cualquier cambio web deberá conservar compatibilidad y políticas Play. Una versión nativa exige CI Android y nuevo AAB. No se altera la rutina de despliegue web.
 
 Continuidad y resultados vigentes: [MOBILE_CHECKLIST](MOBILE_CHECKLIST.md). El CI #1 falló antes de Gradle; el ajuste de setup-android v4.0.4 requiere verificar el nuevo CI antes de afirmar compilación o APK.
+
+## Fase 2A aprobada
+
+Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, sitio estático aislado y DAL con certificados del mismo artefacto. El CI debe aprobar antes de instalar o desplegar el sitio. El responsable configura DNS/HTTPS y servicio independiente siguiendo [MOBILE_LAB_DEPLOYMENT](MOBILE_LAB_DEPLOYMENT.md). No hay autenticación ni operaciones reales; el ping/pong no otorga identidad. Estado vigente en MOBILE_CHECKLIST.

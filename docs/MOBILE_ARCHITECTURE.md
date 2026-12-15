@@ -24,3 +24,7 @@ El laboratorio no tiene URL de producción, dependencias Node ni migraciones. El
 Ver MOBILE_SECURITY.md y ANDROID_RELEASE.md. No existe evidencia de compilación Android ni validación real hasta obtener resultados del nuevo commit.
 
 Continuidad y resultados vigentes: [MOBILE_CHECKLIST](MOBILE_CHECKLIST.md). El CI #1 falló antes de Gradle; el ajuste de setup-android v4.0.4 requiere verificar el nuevo CI antes de afirmar compilación o APK.
+
+## Fase 2A aprobada
+
+Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, sitio estático aislado y DAL con certificados del mismo artefacto. El CI debe aprobar antes de instalar o desplegar el sitio. El responsable configura DNS/HTTPS y servicio independiente siguiendo [MOBILE_LAB_DEPLOYMENT](MOBILE_LAB_DEPLOYMENT.md). No hay autenticación ni operaciones reales; el ping/pong no otorga identidad. Estado vigente en MOBILE_CHECKLIST.

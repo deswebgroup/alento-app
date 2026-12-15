@@ -1,7 +1,29 @@
 <!doctype html>
 <html lang="es-CO">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
-<title>Alentó · Laboratorio TWA</title><script src="/lab.js" defer></script></head>
-<body><main><h1>Alentó · Laboratorio TWA</h1><p>No hay pedidos, clientes ni servicios reales.</p><p id="status" role="status">Esperando canal verificado.</p></main></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141414">
+<meta name="robots" content="noindex,nofollow">
+<title>Alentó · Laboratorio móvil</title>
+<link rel="stylesheet" href="/lab.css">
+<script src="/lab.js" defer></script>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">ALENTÓ MOBILE · LAB</p><h1>Laboratorio móvil</h1><p>Prueba aislada de comunicación Android y web.</p></header>
+<section class="card" aria-labelledby="app-title">
+<p class="eyebrow">Aplicación</p><h2 id="app-title">Sin confirmar</h2>
+<dl>
+<div><dt>Origen HTTPS de laboratorio</dt><dd id="origin-state" data-state="pending">Pendiente</dd></div>
+<div><dt>Vínculo de origen (DAL)</dt><dd id="dal-state" data-state="pending">Pendiente</dd></div>
+<div><dt>Canal web ↔ Android</dt><dd id="channel-state" data-state="pending">Pendiente</dd></div>
+<div><dt>Respuesta Kotlin</dt><dd id="reply-state" data-state="pending">Pendiente</dd></div>
+</dl>
+<p id="status" class="notice" role="status" aria-live="polite">Esperando canal verificado.</p>
+<button id="retry" type="button" disabled>Repetir prueba</button>
+</section>
+<footer>Entorno experimental. No hay pedidos, clientes, cuentas ni servicios reales. El diagnóstico no autentica usuarios ni concede permisos.</footer>
+</main>
+</body>
 </html>

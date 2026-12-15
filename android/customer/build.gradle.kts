@@ -9,8 +9,8 @@ android {
         applicationId = "com.alentopizza.mobile.customer.lab"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-lab"
+        versionCode = 2
+        versionName = if (providers.gradleProperty("enableMobileLab").orNull == "true") "0.2.0-lab-connected" else "0.2.0-lab"
         buildConfigField("boolean", "LAB_ENABLED", (providers.gradleProperty("enableMobileLab").orNull == "true").toString())
     }
     buildFeatures { buildConfig = true }

@@ -21,6 +21,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: node --test lab/server.test.mjs lab/bridge.test.mjs
       - uses: android-actions/setup-android@v4.0.4
       - run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
       - uses: gradle/actions/setup-gradle@v4
@@ -33,4 +37,29 @@ jobs:
           path: |
             android/customer/build/outputs/apk/debug/*.apk
             android/staff/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Build explicitly connected laboratory APKs
+        run: gradle --no-daemon -PenableMobileLab=true :core:testDebugUnitTest :customer:lintDebug :staff:lintDebug :customer:assembleDebug :staff:assembleDebug
+      - name: Verify signatures and package exact DAL site
+        run: node lab/package-connected.mjs
+      - name: Build and smoke-test isolated lab container
+        run: |
+          docker build -t alento-mobile-lab:ci lab-release/site
+          docker run --rm -d --name alento-mobile-lab-ci -p 127.0.0.1:18080:8080 alento-mobile-lab:ci
+          trap 'docker rm -f alento-mobile-lab-ci >/dev/null 2>&1 || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 --fail -sS -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:18080/ >/dev/null
+          curl --fail -sS -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:18080/.well-known/assetlinks.json > /tmp/alento-lab-dal.json
+          node -e 'const a=JSON.parse(require("fs").readFileSync("/tmp/alento-lab-dal.json"));const b=JSON.parse(require("fs").readFileSync("lab-release/site/assetlinks.json"));require("assert").deepStrictEqual(a,b)'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:18080/api/orders)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: alentopizza.com' http://127.0.0.1:18080/)" = 421
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alento-lab-connected
+          path: |
+            android/lab-release/customer-connected.apk
+            android/lab-release/staff-connected.apk
+            android/lab-release/lab-site.zip
+            android/lab-release/CERTIFICATES.txt
+            android/lab-release/BUILD.txt
+            android/lab-release/SHA256SUMS.txt
           if-no-files-found: error

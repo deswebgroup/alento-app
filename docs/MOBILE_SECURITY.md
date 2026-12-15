@@ -7,3 +7,7 @@
 - Mantener rate limiting, idempotencia, auditoría, datos históricos y observabilidad existentes. Reutilizar integraciones y no enviar notificaciones a producción. No usar backups reales para laboratorio sin sanitización y autorización.
 - Cualquier GPS operativo requiere revisión de AGENTS.md y API oficial, consentimiento y permisos Android correspondientes. No solicitar ubicación de fondo para publicidad. Wallet y Firebase se estudian aparte.
 - Pruebas pendientes: DAL ausente/incorrecto, navegador incompatible, navegación externa, canal perdido, versión desconocida, revocación y aislamiento. Validación de sesión y operaciones privilegiadas queda fuera de la fase de laboratorio.
+
+## Fase 2A aprobada
+
+Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, sitio estático aislado y DAL con certificados del mismo artefacto. El CI debe aprobar antes de instalar o desplegar el sitio. El responsable configura DNS/HTTPS y servicio independiente siguiendo [MOBILE_LAB_DEPLOYMENT](MOBILE_LAB_DEPLOYMENT.md). No hay autenticación ni operaciones reales; el ping/pong no otorga identidad. Estado vigente en MOBILE_CHECKLIST.
