@@ -21,3 +21,7 @@ El segundo proyecto EasyPanel es una opción, no un requisito. También se puede
 Detener/eliminar solo el servicio nuevo y retirar solo su DNS, tras autorización del responsable; no modificar servicios productivos. Desinstalar APK LAB conectados y, si se necesita, usar versión bloqueada. Revertir el commit de la rama experimental sin fusionar main. No hay migraciones ni datos a restaurar.
 
 Fuentes oficiales: https://developer.chrome.com/docs/android/post-message-twa y https://easypanel.io/docs/services/app y https://easypanel.io/docs/builders.
+
+## Parche web 2A.1 (2026-12-15)
+
+Usar el artefacto lab-site-ci4-patch del workflow Android Lab Site Patch cuando esté aprobado. Extraer lab-site.zip y subirlo al servicio existente mobile-lab, implementar solo ese servicio; comprobar marca Revisión web 2A.1 y que assetlinks.json conserva huella CI #4. No instalar APK de otras ejecuciones. Si falla, volver a subir el ZIP original CI #4. El workflow completo puede generar APK adicionales: no utilizarlos con el sitio CI #4. Validación real sigue pendiente.

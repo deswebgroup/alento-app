@@ -1,11 +1,18 @@
 "use strict";
 const allowedOrigin = "https://mobile-lab.alentopizza.com";
+const androidOrigin = "android-app://mobile-lab.alentopizza.com";
+const sources = new Map([
+  [allowedOrigin, null],
+  [androidOrigin, null],
+  [androidOrigin + "/", null],
+  [androidOrigin + "/com.alentopizza.mobile.customer.lab", "customer"],
+  [androidOrigin + "/com.alentopizza.mobile.staff.lab", "staff"]
+]);
 const $ = (id) => document.getElementById(id);
 const status = $("status");
 const retry = $("retry");
-let port;
-let timer;
-let waiting = false;
+let port, timer, expectedAudience;
+let waiting = false, greeted = false, closed = false;
 function state(id, label, result) {
   $(id).textContent = label;
   $(id).dataset.state = result;
@@ -18,11 +25,11 @@ function stopTimer() { clearTimeout(timer); }
 function expire() {
   waiting = false;
   state("reply-state", "Sin respuesta", "error");
-  notice("No se recibió respuesta. Regresa a la aplicación y vuelve a abrir la prueba.", "error");
-  retry.disabled = !port;
+  notice("No se recibió respuesta de Kotlin. Regresa a la aplicación y vuelve a abrir la prueba.", "error");
+  retry.disabled = !port || !greeted;
 }
 function ping() {
-  if (!port || waiting) return;
+  if (!port || !greeted || waiting || closed) return;
   stopTimer();
   waiting = true;
   retry.disabled = true;
@@ -36,36 +43,52 @@ function ping() {
 const correctOrigin = location.origin === allowedOrigin && window.isSecureContext;
 state("origin-state", correctOrigin ? "Correcto" : "No permitido", correctOrigin ? "ok" : "error");
 if (correctOrigin) timer = setTimeout(() => {
-  if (!port) notice("Sin canal Android. Abre esta página desde la aplicación LAB conectada.", "error");
+  if (!port) notice("Sin puerto Android. Abre esta página desde la aplicación LAB conectada.", "error");
 }, 12000);
 else notice("Origen incorrecto. Prueba bloqueada.", "error");
 
+// Chromium transfers an empty message with the port, then sends HELLO over that port.
+// A browser-generated event without a Window source is required; no arbitrary origins.
 window.addEventListener("message", (event) => {
-  if (!correctOrigin || event.origin !== allowedOrigin ||
-      event.data !== "alento.hello.v1" || event.ports.length !== 1) return;
+  if (!correctOrigin || closed || port || !event.isTrusted || event.source !== null ||
+      !sources.has(event.origin) || event.ports.length !== 1 ||
+      (event.data !== "" && event.data !== "alento.hello.v1")) return;
   stopTimer();
-  port?.close();
-  waiting = false;
   port = event.ports[0];
+  expectedAudience = sources.get(event.origin);
   const current = port;
-  $("app-title").textContent = "Sin confirmar";
-  state("dal-state", "Origen recibido", "ok");
-  state("channel-state", "Recibido", "ok");
+  state("dal-state", "Origen recibido", "pending");
+  state("channel-state", "Puerto recibido", "ok");
+  notice("Puerto recibido. Esperando saludo de Kotlin…", "pending");
+  function hello() {
+    if (greeted) return;
+    greeted = true;
+    state("dal-state", "Origen recibido", "ok");
+    ping();
+  }
   port.onmessage = (reply) => {
-    if (current !== port || !waiting) return;
-    if (reply.data !== "alento.pong.v1:customer" && reply.data !== "alento.pong.v1:staff") return;
+    if (current !== port || closed) return;
+    if (reply.data === "alento.hello.v1") { hello(); return; }
+    if (!greeted || !waiting) return;
+    const audience = reply.data === "alento.pong.v1:customer" ? "customer" :
+      reply.data === "alento.pong.v1:staff" ? "staff" : null;
+    if (!audience || (expectedAudience && audience !== expectedAudience)) return;
     stopTimer();
     waiting = false;
-    $("app-title").textContent = reply.data.endsWith(":customer") ? "Alentó Pizza · Clientes" : "Alentó Pro · Colaboradores";
+    $("app-title").textContent = audience === "customer" ? "Alentó Pizza · Clientes" : "Alentó Pro · Colaboradores";
     state("reply-state", "Confirmada", "ok");
     notice("Comunicación Kotlin confirmada", "ok");
     retry.disabled = false;
   };
-  ping();
+  if (event.data === "alento.hello.v1") hello();
+  else timer = setTimeout(() => {
+    if (!greeted) notice("Puerto recibido, pero no llegó el saludo Kotlin. Regresa y vuelve a abrir la prueba.", "error");
+  }, 10000);
 });
 retry.addEventListener("click", ping);
 window.addEventListener("pagehide", () => {
-  stopTimer(); port?.close(); port = undefined; waiting = false;
+  closed = true;
+  stopTimer(); port?.close(); port = undefined; waiting = false; greeted = false;
   retry.disabled = true;
   $("app-title").textContent = "Sin confirmar";
   state("dal-state", "Pendiente", "pending");

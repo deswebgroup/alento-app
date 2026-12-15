@@ -1,0 +1,52 @@
+name: Android Lab Site Patch
+on:
+  push:
+    branches: [feat/alento-mobile-foundation]
+    paths: ["android/lab/lab.js", "android/lab/bridge.test.mjs", "android/lab/index.html", ".github/workflows/android-lab-site-patch.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: node --test android/lab/server.test.mjs android/lab/bridge.test.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: alento-lab-connected
+          run-id: 49448990094
+          github-token: ${{ github.token }}
+          path: original-ci4
+      - name: Preserve exact CI4 certificates and build static patch
+        run: |
+          (cd original-ci4 && sha256sum -c SHA256SUMS.txt)
+          mkdir -p patch/site patch/output
+          unzip -q original-ci4/lab-site.zip -d patch/site
+          node --input-type=module -e 'import {readFileSync} from "node:fs";import {validateDal} from "./android/lab/server.mjs";const d=validateDal(JSON.parse(readFileSync("patch/site/assetlinks.json","utf8")));if(d.some(e=>e.target.sha256_cert_fingerprints[0]!=="3F:85:12:04:82:31:9A:EE:33:AA:8D:CC:15:17:8F:1D:50:13:AA:F2:5C:53:DD:A1:9F:43:79:E1:83:D3:BC:31"))throw Error("Firma CI4 inesperada");'
+          cp android/lab/lab.js android/lab/index.html patch/site/
+          cmp android/lab/server.mjs patch/site/server.mjs
+          cmp android/lab/Dockerfile patch/site/Dockerfile
+          cmp android/lab/lab.css patch/site/lab.css
+          unzip -p original-ci4/lab-site.zip assetlinks.json | cmp - patch/site/assetlinks.json
+          (cd patch/site && zip -q ../output/lab-site.zip index.html lab.js lab.css server.mjs Dockerfile assetlinks.json)
+          (cd patch/output && sha256sum lab-site.zip > SHA256SUMS.txt)
+      - name: Verify patched site HTTP
+        run: |
+          node "$(pwd)/patch/site/server.mjs" > /tmp/alento-patch.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat /tmp/alento-patch.log' EXIT
+          curl --retry 5 --retry-connrefused --retry-delay 1 --fail -sS -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:8080/ | grep -F 'Revisión web 2A.1'
+          curl --fail -sS -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:8080/.well-known/assetlinks.json > /tmp/alento-patch-dal.json
+          node -e 'const f=require("fs");require("assert").deepStrictEqual(JSON.parse(f.readFileSync("/tmp/alento-patch-dal.json")),JSON.parse(f.readFileSync("patch/site/assetlinks.json")))'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:8080/api/orders)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: alentopizza.com' http://127.0.0.1:8080/)" = 421
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab-site-ci4-patch
+          path: patch/output/
+          if-no-files-found: error
