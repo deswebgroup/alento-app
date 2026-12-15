@@ -1,5 +1,9 @@
 # Roadmap de implementación
 
+## Alentó Mobile — línea de desarrollo paralela
+
+Objetivo aprobado: dos apps Android (clientes y colaboradores) mediante TWA + Kotlin, un solo sistema comercial y sin detener el desarrollo web. Seguir [checklist maestro y estado móvil](https://github.com/deswebgroup/alento-app/blob/feat/alento-mobile-foundation/docs/MOBILE_CHECKLIST.md) en la rama experimental. Etapas: base Android y APK aislados → integración segura y sesiones → cumplimiento Google Play → notificaciones nativas y Wallet → publicación controlada → GPS operativo, QR, impresión y otras extensiones. Cada etapa requiere propuesta, aprobación, pruebas y evidencia; no implica permiso de fusión ni despliegue. El CI móvil es independiente y las mejoras web continúan por main.
+
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 ### Continuidad operativa — 2026-11-29
