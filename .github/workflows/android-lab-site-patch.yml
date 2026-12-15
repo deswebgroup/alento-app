@@ -16,13 +16,24 @@ jobs:
         with:
           node-version: "22"
       - run: node --test android/lab/server.test.mjs android/lab/bridge.test.mjs
+      - name: Detect legacy CI4-compatible website
+        id: legacy
+        run: |
+          if grep -Fq 'versionCode = 2' android/customer/build.gradle.kts && grep -Fq 'versionCode = 2' android/staff/build.gradle.kts && grep -Fq 'Revisión web 2A.1' android/lab/index.html; then
+            echo "compatible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "compatible=false" >> "$GITHUB_OUTPUT"
+            echo "Site tests only: use the complete matching Android Lab CI artifact for this revision."
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.legacy.outputs.compatible == 'true'
         with:
           name: alento-lab-connected
           run-id: 49448990094
           github-token: ${{ github.token }}
           path: original-ci4
       - name: Preserve exact CI4 certificates and build static patch
+        if: steps.legacy.outputs.compatible == 'true'
         run: |
           (cd original-ci4 && sha256sum -c SHA256SUMS.txt)
           mkdir -p patch/site patch/output
@@ -36,6 +47,7 @@ jobs:
           (cd patch/site && zip -q ../output/lab-site.zip index.html lab.js lab.css server.mjs Dockerfile assetlinks.json)
           (cd patch/output && sha256sum lab-site.zip > SHA256SUMS.txt)
       - name: Verify patched site HTTP
+        if: steps.legacy.outputs.compatible == 'true'
         run: |
           node "$(pwd)/patch/site/server.mjs" > /tmp/alento-patch.log 2>&1 &
           pid=$!
@@ -46,6 +58,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: mobile-lab.alentopizza.com' http://127.0.0.1:8080/api/orders)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: alentopizza.com' http://127.0.0.1:8080/)" = 421
       - uses: actions/upload-artifact@v4
+        if: steps.legacy.outputs.compatible == 'true'
         with:
           name: lab-site-ci4-patch
           path: patch/output/

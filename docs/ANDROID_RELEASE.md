@@ -15,3 +15,7 @@ Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, s
 ## Resiliencia del CI (2026-12-15)
 
 setup-gradle v6 usa caché básica con escritura en la rama experimental; Gradle sigue en 8.13. Los dos builds se ejecutan mediante android/ci/gradle-retry.sh, con hasta tres intentos solo ante HTTP 429 y sin suprimir fallos. Cambios exclusivos en JS/HTML/test del puente se validan con Android Lab Site Patch y conservan certificados CI #4. El CI integral sigue siendo obligatorio para cambios nativos. No utilizar APK nuevos con DAL anterior. Ver MOBILE_CHECKLIST para estado real y pruebas.
+
+## Revisión de reconexión 2A.2
+
+Los APK conectados de esta revisión son 0.3.0-lab-connected (versionCode 3); ambos IDs LAB permanecen. Sitio 2A.2 y APK deben proceder del mismo CI integral. El workflow de parche legado empaqueta únicamente 2A.1/versionCode 2; para 2A.2 ejecuta pruebas web sin publicar ZIP incompatible. Futuros parches web necesitan definir y aprobar una base de artefacto coherente antes de publicar. Ver MOBILE_LAB_DEPLOYMENT y checklist para estado vigente.

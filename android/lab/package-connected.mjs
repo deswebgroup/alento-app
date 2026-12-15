@@ -13,7 +13,7 @@ for(const module of ["customer","staff"]){
   const apk=join(module,"build","outputs","apk","debug",module+"-debug.apk");
   const packageName="com.alentopizza.mobile."+module+".lab";
   const badging=execFileSync(join(tools,"aapt"),["dump","badging",apk],{encoding:"utf8"});
-  if(!badging.includes("package: name='"+packageName+"'") || !badging.includes("versionName='0.2.0-lab-connected'"))throw new Error("APK no corresponde a variante conectada");
+  if(!badging.includes("package: name='"+packageName+"'") || !badging.includes("versionName='0.3.0-lab-connected'"))throw new Error("APK no corresponde a variante conectada");
   const permissions=execFileSync(join(tools,"aapt"),["dump","permissions",apk],{encoding:"utf8"});
   const allowed=new Set(["android.permission.INTERNET","android.permission.ACCESS_NETWORK_STATE",packageName+".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"]);
   for(const line of permissions.split("\n").filter(l=>l.includes("uses-permission"))){

@@ -11,3 +11,7 @@
 ## Fase 2A aprobada
 
 Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, sitio estático aislado y DAL con certificados del mismo artefacto. El CI debe aprobar antes de instalar o desplegar el sitio. El responsable configura DNS/HTTPS y servicio independiente siguiendo [MOBILE_LAB_DEPLOYMENT](MOBILE_LAB_DEPLOYMENT.md). No hay autenticación ni operaciones reales; el ping/pong no otorga identidad. Estado vigente en MOBILE_CHECKLIST.
+
+## Reconexión 2A.2
+
+El fallo temporal de navegación suspende el canal; no otorga permisos ni invalida necesariamente la sesión del navegador. Canal nuevo solo con sesión activa verificada, origen/target LAB exactos y estado de solicitud; relación DAL negativa y pérdida real de sesión bloquean. Web exige nonce nuevo para cada pong v2 y rechaza puertos ajenos, respuestas antiguas y audiencia discordante. Un ping/pong local nunca acredita red, usuario ni autorización; la pérdida de Internet no permite operaciones offline. Pruebas reales de recuperación y negativas siguen pendientes.

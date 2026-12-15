@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -28,15 +29,40 @@ abstract class LabActivity : Activity() {
     private var useOrigin = false
     private var handleUrls = false
     private var launched = false
-    private var channelReady = false
-    private var channelRequested = false
+    private val channel = LabChannelState()
+    private var pausedSinceLaunch = false
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var status: TextView
     private lateinit var open: Button
     private val timeout = Runnable { if (!launched) fail("No se verificó el dominio a tiempo. Prueba bloqueada.") }
     private val channelTimeout = Runnable {
-        if (!channelReady && launched) {
+        if (launched && channel.timeout()) {
+            Log.d("AlentoLab", "Channel timeout")
             status.text = "No se confirmó el canal. Regresa y vuelve a intentar."
+        }
+    }
+    private val retryChannel = Runnable { requestChannel() }
+
+    private fun cancelChannelTimers() {
+        handler.removeCallbacks(channelTimeout)
+        handler.removeCallbacks(retryChannel)
+    }
+
+    private fun requestChannel() {
+        if (!launched || !useOrigin || !handleUrls || !channel.beginRequest()) return
+        val accepted = session?.requestPostMessageChannel(origin, origin, Bundle()) == true
+        Log.d("AlentoLab", "Channel requested: $accepted")
+        if (accepted) handler.postDelayed(channelTimeout, 12000)
+        else channelFailure("El navegador rechazó el canal.")
+    }
+
+    private fun channelFailure(message: String) {
+        cancelChannelTimers()
+        if (channel.requestFailed()) {
+            status.text = "Reconectando canal verificado…"
+            handler.postDelayed(retryChannel, 500)
+        } else {
+            status.text = "$message Regresa y vuelve a intentar."
         }
     }
 
@@ -108,10 +134,11 @@ abstract class LabActivity : Activity() {
 
     private fun callback(id: Long) = object : CustomTabsCallback() {
         override fun onRelationshipValidationResult(relation: Int, requestedOrigin: Uri, result: Boolean, extras: Bundle?) {
-            if (!current(id) || session == null || requestedOrigin != origin || launched) return
+            if (!current(id) || session == null || requestedOrigin != origin) return
             if (relation != CustomTabsService.RELATION_USE_AS_ORIGIN &&
                 relation != CustomTabsService.RELATION_HANDLE_ALL_URLS) return
             if (!result) { fail("Vínculo digital no válido. Prueba bloqueada."); return }
+            if (launched) return
             if (relation == CustomTabsService.RELATION_USE_AS_ORIGIN) useOrigin = true
             if (relation == CustomTabsService.RELATION_HANDLE_ALL_URLS) handleUrls = true
             if (useOrigin && handleUrls) {
@@ -128,41 +155,39 @@ abstract class LabActivity : Activity() {
         }
         override fun onNavigationEvent(navigationEvent: Int, extras: Bundle?) {
             if (!current(id) || !launched || !useOrigin || !handleUrls) return
+            Log.d("AlentoLab", "Navigation event: $navigationEvent; phase: ${channel.phase}")
             when (navigationEvent) {
                 NAVIGATION_STARTED -> {
-                    channelReady = false
-                    channelRequested = false
-                    handler.removeCallbacks(channelTimeout)
+                    cancelChannelTimers()
+                    channel.navigationStarted()
+                    status.text = "Esperando documento para verificar el canal…"
                 }
-                NAVIGATION_FAILED, NAVIGATION_ABORTED -> fail("Navegación interrumpida. Regresa e intenta de nuevo.")
-                NAVIGATION_FINISHED -> if (!channelRequested) {
-                    channelRequested = session?.requestPostMessageChannel(origin, origin, Bundle()) == true
-                    if (channelRequested) handler.postDelayed(channelTimeout, 12000)
-                    else status.text = "El navegador rechazó el canal. Regresa e intenta de nuevo."
+                NAVIGATION_FAILED, NAVIGATION_ABORTED -> {
+                    cancelChannelTimers()
+                    channel.navigationFailed()
+                    status.text = "Navegación interrumpida. Esperando recuperación de la página."
                 }
+                NAVIGATION_FINISHED -> if (channel.navigationFinished()) requestChannel()
                 TAB_HIDDEN -> {
-                    val wasReady = channelReady
-                    disconnect()
-                    status.text = if (wasReady) "Sesión cerrada. Puedes repetir la prueba." else "Sesión cerrada sin confirmar el canal. Intenta de nuevo."
-                    open.isEnabled = labEnabled
+                    // A hidden tab is not necessarily closed (network settings/background).
+                    // Actual return to our launcher is handled by the Activity lifecycle.
                 }
             }
         }
         override fun onMessageChannelReady(extras: Bundle?) {
-            if (!current(id) || !launched || !useOrigin || !handleUrls || !channelRequested) return
-            handler.removeCallbacks(channelTimeout)
-            channelReady = true
+            if (!current(id) || !launched || !useOrigin || !handleUrls || !channel.channelReady()) return
+            cancelChannelTimers()
+            Log.d("AlentoLab", "Channel ready")
             if (session?.postMessage(LabProtocol.HELLO, null) != CustomTabsService.RESULT_SUCCESS) {
-                channelReady = false
-                status.text = "No se pudo enviar el saludo. Regresa e intenta de nuevo."
+                channelFailure("No se pudo enviar el saludo.")
             }
         }
         override fun onPostMessage(message: String, extras: Bundle?) {
-            if (!current(id) || !channelReady || !launched || !useOrigin || !handleUrls) return
+            if (!current(id) || !channel.canReply() || !launched || !useOrigin || !handleUrls) return
             LabProtocol.reply(message, audience)?.let { reply ->
                 if (session?.postMessage(reply, null) == CustomTabsService.RESULT_SUCCESS) {
                     status.text = "Respuesta Kotlin enviada. Comprueba el resultado en la web."
-                }
+                } else channelFailure("No se pudo enviar la respuesta.")
             }
         }
     }
@@ -175,18 +200,32 @@ abstract class LabActivity : Activity() {
     private fun disconnect() {
         attempt++
         handler.removeCallbacks(timeout)
-        handler.removeCallbacks(channelTimeout)
+        cancelChannelTimers()
         session = null
         useOrigin = false
         handleUrls = false
         launched = false
-        channelReady = false
-        channelRequested = false
+        channel.reset()
+        pausedSinceLaunch = false
         val previous = connection
         connection = null
         if (bound && previous != null) unbindService(previous)
         bound = false
     }
+    override fun onPause() {
+        if (launched) pausedSinceLaunch = true
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (launched && pausedSinceLaunch) {
+            disconnect()
+            status.text = "Sesión cerrada. Puedes abrir una nueva prueba."
+            open.isEnabled = labEnabled
+        }
+    }
+
     override fun onDestroy() {
         disconnect()
         super.onDestroy()
