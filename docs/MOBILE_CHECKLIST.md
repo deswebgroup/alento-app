@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-15 — Laboratorio HTTPS desplegado por el responsable; DAL visible
+
+Cierre documental de la configuración aprobada. El responsable creó el servicio temporal mobile-lab dentro de app_alento (sin proyecto adicional), cargó lab-site.zip del [artefacto conectado CI #4](https://github.com/deswebgroup/alento-app/actions/runs/49448990094/artifacts/16836912848), configuró DNS A mobile-lab, HTTPS con letsencrypt, ruta / y destino HTTP 8080. Capturas aportadas: logs de arranque del servidor, dominio correcto, página de diagnóstico abierta desde navegador y JSON de /.well-known/assetlinks.json accesible sin parámetros. La captura del JSON muestra ambos IDs LAB y huella 3F:85:12:04:82:31:9A:EE:33:AA:8D:CC:15:17:8F:1D:50:13:AA:F2:5C:53:DD:A1:9F:43:79:E1:83:D3:BC:31, coincidente con logs del CI #4. En otro perfil de navegador desapareció el aviso No seguro, según reporte/capturas; no se verificaron independientemente cadena TLS, cabeceras HTTP ni firma del APK instalado. Los 404 iniciales correspondían a anfitrión mal escrito y luego a parámetros utm_source añadidos a URL; el servidor usa rutas exactas. Acceder copiando URL sin parámetros. No se requiere modificar servidor para esta prueba. No se cambia código, CI, main ni infraestructura desde el asistente; SHA productivo exacto sin confirmar. Main vigente `2203efd7cee4c1c27e3639d41fd1f7e0518b1d51` [Quality CI aprobado](https://github.com/deswebgroup/alento-app/actions/runs/49583100969); PR #22/#21/#5 intactos. CI Android funcional `d61f078` aprobado. Siguiente: abrir los APK conectados del mismo artefacto (no los bloqueados), probar TWA/ping-pong de ambos, repetición, retorno/reapertura y fallos controlados, registrar capturas y versión Android/Chrome. Sin canal Android en navegador normal es esperado. No dar por aprobado DAL en dispositivo ni comunicación Kotlin hasta evidencia. No conectar a producción. Reversión de registro: revert documental en rama móvil; infraestructura temporal solo retirar con autorización.
+
 ## 2026-12-14 — CI #4 aprobado; artefacto conectado disponible
 
 Cierre documental del ajuste aprobado. [Android Lab CI #4](https://github.com/deswebgroup/alento-app/actions/runs/49448990094) del SHA `d61f0785dc50be6fc612d519a24a9db06bece9ae` finalizó success. El log reproduce curl 56 en el intento 1; HTTP 200 en intento 2, coherente con carrera de arranque. Se superaron pruebas web, compilaciones bloqueada/conectada, Kotlin tests/lint, verificación de paquetes/firmas/permisos, DAL exacto, API 404, Host productivo 421 y contenedor Docker. [Artefacto conectado](https://github.com/deswebgroup/alento-app/actions/runs/49448990094/artifacts/16836912848): 6 archivos subidos, 5.001.757 bytes, digest ZIP sha256:e1f288c84590c1e46bb132fd27d102436805ee8c74e234533c9d71bc188764c3; no expirado al verificar. Ambos APK del CI firmados con huella debug 3F:85:12:04:82:31:9A:EE:33:AA:8D:CC:15:17:8F:1D:50:13:AA:F2:5C:53:DD:A1:9F:43:79:E1:83:D3:BC:31 (logs apksigner; no se descargaron binarios aquí). [Artefacto bloqueado](https://github.com/deswebgroup/alento-app/actions/runs/49448990094/artifacts/16835638776) también publicado. Usar APK y lab-site.zip del mismo artefacto conectado; no reutilizar certificados de otros CI.
@@ -64,8 +68,9 @@ Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI And
 - [x] Compilar variantes conectadas y verificar firmas/permisos (CI #3; artefacto conectado no publicado).
 - [x] Corregir comprobación de arranque Docker y conservar diagnósticos (CI #4 aprobado).
 - [x] Verificar CI completo y artefacto conectado del SHA correctivo (CI #4; logs y metadatos).
-- [ ] Acordar alojamiento HTTPS aislado (sin segundo proyecto EasyPanel obligatorio) y configurarlo con aprobación específica.
-- [ ] Verificar Digital Asset Links y certificados exactos de los APK de prueba.
+- [x] Acordar alojamiento HTTPS aislado y configurarlo (servicio temporal mobile-lab dentro de app_alento; confirmado por responsable).
+- [x] Comprobar JSON DAL visible en navegador y coincidencia de huella con CI #4 (captura del responsable).
+- [ ] Verificar cadena TLS y Digital Asset Links en dispositivo, con APK exactos de prueba.
 - [ ] Validar postMessage para ambos paquetes, origen inválido, navegación externa, reconexión y fallback.
 - [ ] Diseñar y validar aislamiento de sesiones/roles, revocación y permisos por audiencia; no confiar en package o mensaje como credencial.
 - [ ] Validar compatibilidad por versión y modo web sin puente; verificar flujos de menú, carrito, checkout, cocina, caja y reparto en entorno aislado.
@@ -97,4 +102,4 @@ Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI And
 
 ## Siguiente acción
 
-Acordar alojamiento HTTPS aislado con el responsable (propuesta: servicio temporal dentro de app_alento, sin proyecto nuevo), descargar artefacto conectado CI #4, verificar integridad y seguir MOBILE_LAB_DEPLOYMENT.md según alojamiento aprobado. No conectar a producción. Registrar evidencias en este checklist y HANDOFF/CURRENT_STATE.
+Probar ambos APK conectados del CI #4 en dispositivo, comprobar DAL y respuesta Kotlin de cada audiencia, repetir prueba, volver/reabrir, registrar versión Android/Chrome y resultados. Ver MOBILE_LAB_DEPLOYMENT.md. No desplegar nuevamente el servicio si no cambia el artefacto. No conectar a producción. Registrar evidencias en este checklist y HANDOFF/CURRENT_STATE.
