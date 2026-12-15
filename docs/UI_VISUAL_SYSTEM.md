@@ -429,3 +429,8 @@ La integración de 2026-12-14 sustituye la pantalla independiente: usar `Persona
 
 
 Personalización pública (2026-12-15): conservar cuadrícula de dos tarjetas y modales existentes. Miniatura optimizada, vista original ADMIN, metadatos formato/resolución/peso y aviso de proporción. La web sirve derivados proporcionales según viewport y conserva comportamiento visual público anterior. Ver CONFIGURATION.md.
+
+
+### Avisos flotantes operativos (2026-12-15)
+
+`ToastProvider` + `useToast`, estilos `.alento-ui-toast*`: avisos no bloqueantes de resultado, arriba a la derecha y ancho adaptable en móvil; éxito 4 s, advertencia 5 s, error 8 s, cierre manual, pausa cursor/foco, aria-alert/status y reducción de movimiento. En modal nativo, el toast usa portal dentro del diálogo y popover manual; no se deben duplicar banners persistentes. Mantener estados de carga fallida, borradores, datos desactualizados y confirmaciones sensibles como contexto; no convertir confirmaciones en avisos temporales. Cerrar editor únicamente después de confirmar guardado, nunca ante fallo. Adoptado inicialmente en Configuración y Personalización; extensión a otros módulos requiere alcance aprobado. Ver CONFIGURATION.md.

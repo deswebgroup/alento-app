@@ -1,6 +1,7 @@
 "use client";
 
 import PersonalizationPanel from "@/components/PersonalizationPanel";
+import ToastProvider, { useToast } from "@/components/ToastProvider";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bike,
@@ -123,11 +124,15 @@ function monthStartBogotaText() {
 }
 
 export default function SettingsPage() {
+  return <ToastProvider><SettingsContent /></ToastProvider>;
+}
+
+function SettingsContent() {
+  const { notify } = useToast();
   const [settings, setSettings] = useState<PosSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [storePinAdjusted, setStorePinAdjusted] = useState(false);
   const [activeSection, setActiveSection] = useState<SettingsSection>("STORE");
   const [personalizationVisited, setPersonalizationVisited] = useState(false);
@@ -139,7 +144,7 @@ export default function SettingsPage() {
     () => todayBogotaText(),
   );
   const [paymentStatsLoading, setPaymentStatsLoading] = useState(false);
-  const [paymentStatsError, setPaymentStatsError] = useState("");
+  const [paymentStatsError, setPaymentStatsError] = useState(false);
   const [paymentSummary, setPaymentSummary] = useState<PaymentSummary>({
     startDate: monthStartBogotaText(),
     endDate: todayBogotaText(),
@@ -170,8 +175,6 @@ export default function SettingsPage() {
     if (section === "PERSONALIZATION") url.searchParams.set("section", "personalizacion");
     else if (url.searchParams.get("section") === "personalizacion") url.searchParams.delete("section");
     if (url.href !== window.location.href) window.history.replaceState(null, "", url);
-    setMessage("");
-    setError("");
   }
 
   useEffect(() => {
@@ -214,37 +217,31 @@ export default function SettingsPage() {
             },
           );
         } else {
-          setPaymentStatsError(
-            statsData.error ||
-              "No fue posible cargar las estadísticas de pagos.",
-          );
+          setPaymentStatsError(true);
+          notify({ tone: "error", title: "Estadísticas no disponibles", message: statsData.error || "No fue posible cargar las estadísticas de pagos." });
         }
       } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No fue posible cargar la configuración.",
-        );
+        const message = err instanceof Error ? err.message : "No fue posible cargar la configuración.";
+        setLoadError(message);
+        notify({ tone: "error", title: "No fue posible cargar", message });
       } finally {
         setLoading(false);
       }
     }
     void load();
-  }, []);
+  }, [notify]);
 
   async function refreshPaymentStats(
     startDate: string,
     endDate: string,
   ) {
     if (!startDate || !endDate || startDate > endDate) {
-      setPaymentStatsError(
-        "Selecciona un rango válido: la fecha inicial no puede ser posterior a la final.",
-      );
+      notify({ tone: "warning", title: "Rango de fechas inválido", message: "La fecha inicial no puede ser posterior a la final." });
       return;
     }
 
     setPaymentStatsLoading(true);
-    setPaymentStatsError("");
+    setPaymentStatsError(false);
 
     try {
       const response = await fetch(
@@ -273,11 +270,8 @@ export default function SettingsPage() {
         },
       );
     } catch (err) {
-      setPaymentStatsError(
-        err instanceof Error
-          ? err.message
-          : "No fue posible cargar las estadísticas de pagos.",
-      );
+      setPaymentStatsError(true);
+      notify({ tone: "error", title: "Estadísticas no disponibles", message: err instanceof Error ? err.message : "No fue posible cargar las estadísticas de pagos." });
     } finally {
       setPaymentStatsLoading(false);
     }
@@ -414,12 +408,9 @@ export default function SettingsPage() {
           : current,
       );
       setStorePinAdjusted(true);
-      setMessage(
-        "Origen ajustado manualmente en el mapa. Guarda la configuración para conservarlo.",
-      );
-      setError("");
+      notify({ tone: "warning", title: "Cambios pendientes", message: "Origen ajustado manualmente. Guarda la configuración para conservarlo." });
     },
-    [],
+    [notify],
   );
 
   const handleStoreAddressSelect = useCallback(
@@ -440,19 +431,14 @@ export default function SettingsPage() {
           : current,
       );
       setStorePinAdjusted(false);
-      setMessage(
-        "Ubicación seleccionada con Google. Guarda la configuración para conservarla.",
-      );
-      setError("");
+      notify({ tone: "warning", title: "Cambios pendientes", message: "Ubicación seleccionada con Google. Guarda la configuración para conservarla." });
     },
-    [],
+    [notify],
   );
 
   async function save() {
-    if (!settings) return;
+    if (!settings || saving) return;
     setSaving(true);
-    setMessage("");
-    setError("");
     try {
       const response = await fetch("/api/settings", {
         method: "PUT",
@@ -461,18 +447,19 @@ export default function SettingsPage() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No fue posible guardar la configuración.");
+      if (!data.settings || typeof data.settings !== "object") throw new Error("El servidor no confirmó el guardado.");
       setSettings(data.settings);
       setStorePinAdjusted(false);
-      setMessage("Configuración guardada correctamente.");
+      notify({ tone: "success", title: "Cambios guardados", message: "Configuración guardada correctamente." });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No fue posible guardar la configuración.");
+      notify({ tone: "error", title: "No fue posible guardar", message: err instanceof Error ? err.message : "No fue posible guardar la configuración." });
     } finally {
       setSaving(false);
     }
   }
 
   if (loading) return <main className="p-5 lg:p-8"><div className="alento-card mx-auto max-w-6xl rounded-[28px] p-8">Cargando configuración...</div></main>;
-  if (!settings) return <main className="p-5 lg:p-8"><div className="mx-auto max-w-6xl rounded-[28px] border border-red-200 bg-red-50 p-6 text-red-700">{error || "No fue posible cargar la configuración."}</div></main>;
+  if (!settings) return <main className="p-5 lg:p-8"><div className="mx-auto max-w-6xl rounded-[28px] border border-red-200 bg-red-50 p-6 text-red-700">{loadError || "No fue posible cargar la configuración."}</div></main>;
 
   const activeDeliveryBands = settings.deliveryBands.filter((band) => band.active).length;
   const activePayments = settings.paymentMethods.filter((method) => method.active).length;
@@ -600,14 +587,6 @@ export default function SettingsPage() {
             </div>
           </div>
         </section>
-
-        {activeSection !== "PERSONALIZATION" && (message || error) && (
-          <div
-            className={`rounded-2xl border px-4 py-3 ${error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}
-          >
-            <p className="alento-ui-control">{error || message}</p>
-          </div>
-        )}
 
         <section className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {sectionCards.map((section) => {
@@ -1704,11 +1683,7 @@ export default function SettingsPage() {
               )}
 
               {paymentStatsError && (
-                <div className="mb-3 rounded-[14px] border border-red-200 bg-red-50 px-3 py-2.5">
-                  <p className="alento-ui-micro text-red-700">
-                    {paymentStatsError}
-                  </p>
-                </div>
+                <p className="mb-3 alento-ui-body text-neutral-600">No se actualizaron las estadísticas. Las cifras pueden corresponder a la última consulta correcta. Aplica el filtro para reintentar.</p>
               )}
 
               <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">

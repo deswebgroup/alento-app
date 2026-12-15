@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useToast } from "@/components/ToastProvider";
+import { afterConfirmedSave } from "@/lib/toastFeedback";
 import { PUBLIC_VISUAL_ADMIN, PUBLIC_VISUAL_MAX_BYTES, publicVisualChanges, publicVisualId, publicVisualPreview, normalizePublicHomeSettings, type PublicVisualMetadata, type PublicHomeSettings } from "@/lib/publicHome";
 import KitchenDisplaySettings, { type KitchenDisplaySummary } from "@/components/KitchenDisplaySettings";
 import {
@@ -49,6 +51,7 @@ type ResetTarget =
 
 
 export default function PersonalizationPanel() {
+  const { notify } = useToast();
   const [settings, setSettings] =
     useState<PublicHomeSettings | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState("");
@@ -59,8 +62,7 @@ export default function PersonalizationPanel() {
     useState<ProcessingKey | null>(null);
   const [resetTarget, setResetTarget] =
     useState<ResetTarget>(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [displaySummary, setDisplaySummary] = useState<KitchenDisplaySummary | null>(null);
   const [selected, setSelected] = useState<ProcessingKey | "display" | null>(null);
 
@@ -87,18 +89,16 @@ export default function PersonalizationPanel() {
         setSettings(normalized);
         setSavedSnapshot(JSON.stringify(normalized));
       } catch (loadError) {
-        setError(
-          loadError instanceof Error
-            ? loadError.message
-            : "No fue posible cargar la personalización.",
-        );
+        const message = loadError instanceof Error ? loadError.message : "No fue posible cargar la personalización.";
+        setLoadError(message);
+        notify({ tone: "error", title: "No fue posible cargar", message });
       } finally {
         setLoading(false);
       }
     }
 
     void load();
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -134,8 +134,6 @@ export default function PersonalizationPanel() {
     if (!file) return;
 
     setProcessing("menuHero");
-    setError("");
-    setMessage("");
 
     try {
       const imageUrl = await uploadOriginal(file);
@@ -150,12 +148,9 @@ export default function PersonalizationPanel() {
             }
           : current,
       );
+      notify({ tone: "warning", title: "Imagen preparada", message: "Guarda Home y menú para publicar el cambio." });
     } catch (uploadError) {
-      setError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "No fue posible preparar la portada del menú.",
-      );
+      notify({ tone: "error", title: "No fue posible cargar la imagen", message: uploadError instanceof Error ? uploadError.message : "No fue posible preparar la portada del menú." });
     } finally {
       setProcessing(null);
     }
@@ -173,8 +168,6 @@ export default function PersonalizationPanel() {
     setProcessing(
       isMobile ? "landingMobile" : "landingDesktop",
     );
-    setError("");
-    setMessage("");
 
     try {
       const imageUrl = await uploadOriginal(file);
@@ -190,12 +183,9 @@ export default function PersonalizationPanel() {
             }
           : current,
       );
+      notify({ tone: "warning", title: "Imagen preparada", message: "Guarda Home y menú para publicar el cambio." });
     } catch (uploadError) {
-      setError(
-        uploadError instanceof Error
-          ? uploadError.message
-          : "No fue posible preparar la imagen del Home.",
-      );
+      notify({ tone: "error", title: "No fue posible cargar la imagen", message: uploadError instanceof Error ? uploadError.message : "No fue posible preparar la imagen del Home." });
     } finally {
       setProcessing(null);
     }
@@ -235,45 +225,40 @@ export default function PersonalizationPanel() {
     }
 
     setResetTarget(null);
-    setMessage(
-      "Cambio preparado. Guarda la personalización para aplicarlo.",
-    );
-    setError("");
+    notify({ tone: "warning", title: "Cambios pendientes", message: "Guarda Home y menú para aplicar la imagen predeterminada." });
   }
 
   async function save() {
-    if (!settings) return;
+    if (!settings || !dirty || saving || processing !== null || resetTarget !== null) return;
 
     setSaving(true);
-    setError("");
-    setMessage("");
 
     try {
-      const response = await fetch(
-        "/api/public-home-admin",
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
+      await afterConfirmedSave(async () => {
+        const response = await fetch(
+          "/api/public-home-admin",
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ changes: publicVisualChanges(JSON.parse(savedSnapshot), settings) }),
           },
-          body: JSON.stringify({ changes: publicVisualChanges(JSON.parse(savedSnapshot), settings) }),
-        },
-      );
-      const data = await readResponse(response);
-      if (!data.settings) throw new Error("El servidor no confirmó el guardado. Tus cambios se conservan.");
-      const normalized = normalizePublicHomeSettings(data.settings);
-      setImages(current => ({ ...current, ...data.images }));
-      setSettings(normalized);
-      setSavedSnapshot(JSON.stringify(normalized));
-      setMessage(
-        "Personalización guardada. Los cambios ya están disponibles en la experiencia pública.",
-      );
+        );
+        const data = await readResponse(response);
+        if (!data.settings || typeof data.settings !== "object") throw new Error("El servidor no confirmó el guardado.");
+        return data;
+      }, data => {
+        const normalized = normalizePublicHomeSettings(data.settings);
+        setImages(current => ({ ...current, ...data.images }));
+        setSettings(normalized);
+        setSavedSnapshot(JSON.stringify(normalized));
+        setResetTarget(null);
+        setSelected(current => current === "display" ? current : null);
+        notify({ tone: "success", title: "Cambios guardados", message: "Home y menú actualizados correctamente." });
+      });
     } catch (saveError) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "No fue posible guardar la personalización.",
-      );
+      notify({ tone: "error", title: "No fue posible guardar", message: (saveError instanceof Error ? saveError.message : "No fue posible guardar la personalización.") + " Tus cambios se conservan." });
     } finally {
       setSaving(false);
     }
@@ -293,7 +278,7 @@ export default function PersonalizationPanel() {
     return (
       <div>
         <div className="rounded-[24px] border border-red-200 bg-red-50 p-6 alento-ui-control text-red-700">
-          {error ||
+          {loadError ||
             "No fue posible cargar la personalización."}
         </div>
       </div>
@@ -338,30 +323,6 @@ export default function PersonalizationPanel() {
             <Save size={17} aria-hidden="true" />{saving ? "Guardando..." : "Guardar Home y menú"}
           </button>
         </div>
-
-        {(message || error || dirty) && (
-          <div
-            className={`flex items-center justify-between gap-3 rounded-[15px] border px-3.5 py-2.5 ${
-              error
-                ? "border-red-200 bg-red-50 text-red-700"
-                : dirty
-                  ? "border-amber-200 bg-amber-50 text-amber-800"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
-            }`}
-          >
-            <p role={error ? "alert" : "status"} className="alento-ui-body">
-              {error ||
-                (dirty
-                  ? "Hay cambios pendientes. Revisa las piezas y guarda cuando estés listo."
-                  : message)}
-            </p>
-            {dirty && (
-              <span className="alento-ui-label shrink-0 rounded-full bg-amber-100 px-2 py-1 text-amber-700">
-                Sin guardar
-              </span>
-            )}
-          </div>
-        )}
 
         <section aria-label="Piezas de personalización" className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
           {assets.map(asset => (
@@ -425,7 +386,6 @@ export default function PersonalizationPanel() {
               <button type="button" onClick={confirmReset} className="alento-ui-personalization-button alento-ui-personalization-button-primary">Sí, restablecer</button>
             </div>
           </div>}
-          {(error || message) && <p role={error ? "alert" : "status"} className={"mx-4 mb-4 rounded-xl p-3 alento-ui-body sm:mx-5 " + (error ? "bg-red-50 text-red-700" : "bg-neutral-100 text-neutral-700")}>{error || message}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 bg-white p-4 sm:px-5">
             <p className="alento-ui-body text-neutral-600">{dirty ? "El guardado aplica todos los cambios pendientes de Home y menú." : "No hay cambios pendientes en Home y menú."}</p>
             <div className="flex flex-wrap gap-2">
@@ -437,7 +397,7 @@ export default function PersonalizationPanel() {
       </PersonalizationDialog>
 
       <PersonalizationDialog open={selected === "display"} title="Pantalla del local" icon={Tv} busy={Boolean(displaySummary?.busy)} onClose={closeEditor} wide>
-        <KitchenDisplaySettings onSummaryChange={setDisplaySummary} inDialog onRequestClose={closeEditor} />
+        <KitchenDisplaySettings onSummaryChange={setDisplaySummary} inDialog onRequestClose={closeEditor} onSaved={() => setSelected(current => current === "display" ? null : current)} />
       </PersonalizationDialog>
     </div>
   );
@@ -479,6 +439,7 @@ function PersonalizationDialog({ open, title, icon: Icon, busy, onClose, wide = 
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const { setHost } = useToast();
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -487,13 +448,15 @@ function PersonalizationDialog({ open, title, icon: Icon, busy, onClose, wide = 
       return;
     }
     if (!dialog.open) dialog.showModal();
+    setHost(dialog);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previousOverflow;
       if (dialog.open) dialog.close();
+      setHost(null);
     };
-  }, [open]);
+  }, [open, setHost]);
   return (
     <dialog ref={ref} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }} className={"alento-ui-personalization-dialog " + (wide ? "max-w-[980px]" : "max-w-[860px]")}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-4 py-3 sm:px-5">
