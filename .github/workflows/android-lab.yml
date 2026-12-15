@@ -2,7 +2,12 @@ name: Android Lab CI
 on:
   push:
     branches: [feat/alento-mobile-foundation]
-    paths: ["android/**", ".github/workflows/android-lab.yml"]
+    paths:
+      - "android/**"
+      - "!android/lab/lab.js"
+      - "!android/lab/bridge.test.mjs"
+      - "!android/lab/index.html"
+      - ".github/workflows/android-lab.yml"
 permissions:
   contents: read
 concurrency:
@@ -27,10 +32,12 @@ jobs:
       - run: node --test lab/server.test.mjs lab/bridge.test.mjs
       - uses: android-actions/setup-android@v4.0.4
       - run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.13"
-      - run: gradle --no-daemon :core:testDebugUnitTest :customer:lintDebug :staff:lintDebug :customer:assembleDebug :staff:assembleDebug
+          cache-provider: basic
+          cache-read-only: false
+      - run: bash ci/gradle-retry.sh --no-daemon :core:testDebugUnitTest :customer:lintDebug :staff:lintDebug :customer:assembleDebug :staff:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: alento-lab-apks
@@ -39,7 +46,7 @@ jobs:
             android/staff/build/outputs/apk/debug/*.apk
           if-no-files-found: error
       - name: Build explicitly connected laboratory APKs
-        run: gradle --no-daemon -PenableMobileLab=true :core:testDebugUnitTest :customer:lintDebug :staff:lintDebug :customer:assembleDebug :staff:assembleDebug
+        run: bash ci/gradle-retry.sh --no-daemon -PenableMobileLab=true :core:testDebugUnitTest :customer:lintDebug :staff:lintDebug :customer:assembleDebug :staff:assembleDebug
       - name: Verify signatures and package exact DAL site
         run: node lab/package-connected.mjs
       - name: Build and smoke-test isolated lab container

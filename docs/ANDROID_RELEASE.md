@@ -11,3 +11,7 @@ Continuidad y resultados vigentes: [MOBILE_CHECKLIST](MOBILE_CHECKLIST.md). El C
 ## Fase 2A aprobada
 
 Se mantiene variante bloqueada y se prepara variante conectada de laboratorio, sitio estático aislado y DAL con certificados del mismo artefacto. El CI debe aprobar antes de instalar o desplegar el sitio. El responsable configura DNS/HTTPS y servicio independiente siguiendo [MOBILE_LAB_DEPLOYMENT](MOBILE_LAB_DEPLOYMENT.md). No hay autenticación ni operaciones reales; el ping/pong no otorga identidad. Estado vigente en MOBILE_CHECKLIST.
+
+## Resiliencia del CI (2026-12-15)
+
+setup-gradle v6 usa caché básica con escritura en la rama experimental; Gradle sigue en 8.13. Los dos builds se ejecutan mediante android/ci/gradle-retry.sh, con hasta tres intentos solo ante HTTP 429 y sin suprimir fallos. Cambios exclusivos en JS/HTML/test del puente se validan con Android Lab Site Patch y conservan certificados CI #4. El CI integral sigue siendo obligatorio para cambios nativos. No utilizar APK nuevos con DAL anterior. Ver MOBILE_CHECKLIST para estado real y pruebas.
