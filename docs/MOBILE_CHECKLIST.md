@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-15 — CI piloto 2B aprobado; Android Studio instalado por responsable
+
+[Android Customer Pilot CI](https://github.com/deswebgroup/alento-app/actions/runs/49613925345) del SHA `be0ef40674a12866f914be7350e6911fc795af12` success, [artefacto unsigned](https://github.com/deswebgroup/alento-app/actions/runs/49613925345/artifacts/16916061129) disponible. CI LAB paralelo 49613925115 también success; no instalar sus APK porque el sitio LAB sigue en 2A.3 con CI #7. Responsable muestra Android Studio instalado en Windows y pide evitar pasos definitivos de firma hasta publicación. Se aclara que Android exige firma incluso para APK de prueba; conservar plan de clave local exclusiva de piloto, no clave de Play ni certificado debug público. Firma definitiva, ID de producción y Play Console se reservan para publicación. En Android Studio no crear proyecto; SDK Manager > SDK Tools > Show Package Details > Android SDK Build-Tools 35.0.0; descargar artefacto y usar sign-pilot.ps1 de ese mismo paquete una sola vez para crear clave de prueba, después reutilizarla. Compartir solo huella pública. Sin DAL productivo, se puede probar fallback Custom Tab, pero no acreditar TWA a pantalla completa. Asociación oficial requiere propuesta y aprobación separadas. No se ha firmado ni instalado piloto, ni modificado main, infraestructura, datos o código funcional. Registro documental de CI del alcance previamente aprobado.
+
 ## 2026-12-15 — Fase 2B aprobada: piloto público Android, preparación sin asociación productiva
 
 Responsable aprobó propuesta 2B (piloto clientes, catálogo real, sin depender del puente y sin operaciones reales). Base móvil 7f7b684bcfddddfa74ca42aadbd7a7e6ee0e92c5, main 2203efd7cee4c1c27e3639d41fd1f7e0518b1d51 [Quality CI aprobado](https://github.com/deswebgroup/alento-app/actions/runs/49583100969), CI LAB #7 y parche 2A.3 aprobados, fallo de recarga de puente pendiente, PR #22/#21/#5 intactos. Se añade módulo :pilot independiente de :core LAB, con mismo stack AndroidX/Gradle, ID temporal com.alentopizza.mobile.customer.pilot (no ID Play definitivo), versión 0.1.0-pilot release sin firma de CI, debug deshabilitado. Launcher técnico reutiliza patrón visual LAB, no rediseña web. Entrada fija https://alentopizza.com/menu; exige relación handle_all_urls para TWA, fallback explícito Custom Tab con barra de navegador, sin use_as_origin, postMessage, filtros VIEW, permisos sensibles ni URLs de entrada arbitrarias. No concede identidad/roles. Navegación web normal no es técnicamente solo lectura; prueba supervisada sin login, confirmar pedidos, activar Push ni permisos. Usar navegador sin sesiones previas; /menu usa caché local/cart/analítica y muestra prompt Push existente; no afirmar cero efectos secundarios técnicos. Alentó Pro interno pendiente de revisión específica de cookies/roles. No cambia código web ni el LAB desplegado.
@@ -158,8 +162,9 @@ Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI And
 - [x] Desplegar sitio 2A.3 y confirmar inicio, repetición y restauración de red en escenario reportado (capturas).
 - [ ] Investigar recarga completa por gesto: puerto recibido, 3/3 sin pong; registrar Android/Chrome, logs y verificar ambos paquetes.
 - [ ] Validar desconexión prolongada y degradación segura; mitigación del gesto pendiente de aprobación.
-- [x] Aprobar propuesta 2B y preparar módulo piloto público separado (CI pendiente).
-- [ ] Validar CI piloto y firmar APK localmente con clave estable de prueba.
+- [x] Aprobar propuesta 2B y preparar módulo piloto público separado (CI aprobado).
+- [x] Validar CI piloto y artefacto unsigned; Android Studio instalado.
+- [ ] Instalar Build Tools 35.0.0 y firmar APK localmente con clave estable de prueba.
 - [ ] Aprobar/publicar asociación DAL exacta y validar TWA pública supervisada (sin iniciar sesión ni confirmar pedidos).
 - [ ] Evaluar y aprobar piloto offline aislado con datos ficticios después de integración base, sin escrituras productivas.
 - [ ] Validar origen inválido, navegación externa y fallback.
@@ -195,4 +200,4 @@ Actualización: 2026-12-14 (America/Bogota). Responsable aprobó corregir CI And
 
 ## Siguiente acción
 
-Verificar Android Customer Pilot CI, descargar alento-customer-pilot-unsigned y firmar localmente con clave exclusiva estable de piloto; compartir solo huella pública. Preparar propuesta de asociación DAL mínima en main vigente, obtener autorización específica, CI y despliegue manual antes de validar TWA. Mantener LAB 2A.3 + CI #7 y fallo de recarga registrado. No conectar Alentó Pro ni activar operaciones reales.
+Instalar Build Tools 35.0.0, descargar alento-customer-pilot-unsigned del CI aprobado 49613925345 (artefacto 16916061129) y firmar localmente con clave exclusiva estable de piloto; compartir solo huella pública. Reservar firma definitiva para Play. Preparar propuesta de asociación DAL mínima en main vigente, obtener autorización específica, CI y despliegue manual antes de validar TWA. Mantener LAB 2A.3 + CI #7 y fallo de recarga registrado. No conectar Alentó Pro ni activar operaciones reales.
