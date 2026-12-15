@@ -1,0 +1,9 @@
+# Seguridad de Alentó Mobile (fase laboratorio)
+
+- Identificadores de laboratorio separados de los futuros identificadores definitivos. Sin release, claves privadas, datos personales ni permisos de ubicación/notificaciones/cámara.
+- Origen HTTPS de laboratorio fijo, por defecto bloqueado. Exigir DAL para handle_all_urls y use_as_origin antes de abrir TWA; limitar postMessage a origen explícito y comando de prueba exacto. Si falla, no abrir el sitio. No usar bypass de certificados, WebView ni URL arbitraria.
+- El ping/pong de laboratorio no verifica identidad ni otorga permisos. La versión, audiencia o paquete nunca sustituyen sesión, roles y controles del servidor.
+- Antes de funciones reales: revisar cookies y posibles sesiones compartidas entre TWA; proteger contra navegación/orígenes inesperados y revocación; diseñar tokens de alcance limitado para nativo si son necesarios. Nunca transportar cookies, OTP, secretos, datos financieros o coordenadas por el puente de demostración.
+- Mantener rate limiting, idempotencia, auditoría, datos históricos y observabilidad existentes. Reutilizar integraciones y no enviar notificaciones a producción. No usar backups reales para laboratorio sin sanitización y autorización.
+- Cualquier GPS operativo requiere revisión de AGENTS.md y API oficial, consentimiento y permisos Android correspondientes. No solicitar ubicación de fondo para publicidad. Wallet y Firebase se estudian aparte.
+- Pruebas pendientes: DAL ausente/incorrecto, navegador incompatible, navegación externa, canal perdido, versión desconocida, revocación y aislamiento. Validación de sesión y operaciones privilegiadas queda fuera de la fase de laboratorio.

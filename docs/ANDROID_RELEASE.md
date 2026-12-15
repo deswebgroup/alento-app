@@ -1,0 +1,7 @@
+# Android — compilación y publicación
+
+Estado 2026-12-14: laboratorio, sin publicación. Java 17, Gradle 8.13, AGP 8.13.2, Kotlin 2.2.21, AndroidX Browser 1.9.0, compile/target SDK 36 y min SDK 26 son elecciones iniciales para el prototipo; revalidar normativa y compatibilidad antes de publicar. CI de Android separado del Quality CI web, sin acceso a producción. APK debug deshabilitado por defecto, no AAB de lanzamiento. No registrar nombres de paquete definitivos todavía.
+
+Ver android/README.md para comandos y prueba DAL. Los artefactos debug se descargan del workflow Android Lab CI si concluye exitosamente. No compartirlos con clientes. Para prueba conectada se requiere una compilación deliberada y un origen de laboratorio aprobado. Las huellas de firma debug pueden variar por máquina; obtenerlas del APK exacto con apksigner verify --print-certs. No reutilizar claves debug para producción.
+
+Previo a publicación: confirmar cuenta Play, elegir distribución pública de clientes y restringida/interna según elegibilidad de personal, identificadores permanentes, Play App Signing, firma de carga protegida, AAB, políticas/SDK vigentes, privacidad/seguridad de datos, permisos, eliminación de cuenta y acceso de revisión; verificar certificados DAL de Play y pruebas reales. Publicación manual autorizada. La web seguirá actualizándose desde EasyPanel; cualquier cambio web deberá conservar compatibilidad y políticas Play. Una versión nativa exige CI Android y nuevo AAB. No se altera la rutina de despliegue web.
