@@ -23,3 +23,7 @@ Los APK conectados de esta revisión son 0.3.0-lab-connected (versionCode 3); am
 ## Parche web 2A.3
 
 Base aprobada CI #7 (24da599), no CI #4. Workflow Site Patch exige compatibilidad byte a byte de árbol Android salvo JS/HTML/test puente, y copia DAL original. No genera APK; usar únicamente con APK 0.3.0-lab-connected CI #7. Para otro cambio nativo, definir nueva pareja APK/sitio y firma; no reutilizar este ZIP indiscriminadamente.
+
+## Piloto público 2B
+
+APK unsigned de Android Customer Pilot CI, ID temporal com.alentopizza.mobile.customer.pilot. Firmar fuera del CI con clave de prueba exclusiva; no reutilizar debug ni clave Play. Instrucciones en android/pilot/README.md. Solo huella pública para propuesta DAL, no publicar JSON automáticamente. No usar para clientes reales ni distribuir por Play.

@@ -6,3 +6,7 @@ local.properties
 *.jks
 *.keystore
 lab-release/
+
+*.p12
+*.pfx
+pilot-output/
