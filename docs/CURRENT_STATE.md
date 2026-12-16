@@ -1,8 +1,12 @@
 # Estado actual del proyecto
 
+## Requisitos funcionales aprobados — separación y GPS Pro
+
+Responsable aportó capturas de 0.1.3: franjas, logo, botón único y carga visibles; complementan 9/9 pruebas. Texto técnico de carga queda como mejora futura no implementada. Alentó Pizza abre tienda y solo ofrece OTP cliente; Alentó Pro abre login laboral obligatorio si no hay sesión válida, nunca tienda, y con sesión válida dirige según rol; web general conserva comportamiento actual. GPS nativo es esencial para seguimiento de pedidos con pantalla apagada o app minimizada, limitado a actividad laboral autorizada, con indicador, permisos, parada y gestión de desconexión. Main 279f987: POST /api/repartidor/location exige DRIVER/DISPATCH activo y disponible, escribe última posición y source WEB; extensión nativa debe revisar contrato, autenticación, vigencia de datos y regla AGENTS vigente, sin duplicar persistencia ni seguimiento. No se ha aprobado cambio de infraestructura ni implementación GPS. Subdominios clientes/pro son arquitectura candidata; validar aislamiento de cookies, rutas y API, host confiable, CSRF, carrito y DAL antes de implementar. Siguiente: propuesta técnica acotada de separación y pruebas en rama aislada. Sin cambios productivos.
+
 ## Validación piloto 0.1.3 — 2026-12-16
 
-Commit 70026f5: Android Customer Pilot CI 49690574606 aprobado tras reintento por HTTP 429 de Maven Central; Android Lab CI 49690572896 aprobado. Responsable reporta 9/9 pruebas reales: actualización sin desinstalar, apertura automática online, fondo decorativo, botón redondeado, ausencia de fallback navegador, arranque offline, reconexión automática, carrito y sesión conservados, atrás sin bucles. Evidencia declarada por responsable; captura visual 0.1.3 pendiente. Sin pruebas de pedidos/pagos, Push ni aislamiento staff. Siguiente etapa: analizar separación de accesos cliente/Pro/web, aprobar arquitectura antes de modificar auth o infraestructura. Main y EasyPanel sin cambios.
+Commit 70026f5: Android Customer Pilot CI 49690574606 aprobado tras reintento por HTTP 429 de Maven Central; Android Lab CI 49690572896 aprobado. Responsable reporta 9/9 pruebas reales: actualización sin desinstalar, apertura automática online, fondo decorativo, botón redondeado, ausencia de fallback navegador, arranque offline, reconexión automática, carrito y sesión conservados, atrás sin bucles. Evidencia declarada por responsable; capturas visuales 0.1.3 revisadas posteriormente. Sin pruebas de pedidos/pagos, Push ni aislamiento staff. Siguiente etapa: analizar separación de accesos cliente/Pro/web, aprobar arquitectura antes de modificar auth o infraestructura. Main y EasyPanel sin cambios.
 
 ## 2026-12-16 — Piloto 0.1.3 y separación de accesos
 
