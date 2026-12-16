@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## Validación piloto 0.1.3 — 2026-12-16
+
+Commit 70026f5: Android Customer Pilot CI 49690574606 aprobado tras reintento por HTTP 429 de Maven Central; Android Lab CI 49690572896 aprobado. Responsable reporta 9/9 pruebas reales: actualización sin desinstalar, apertura automática online, fondo decorativo, botón redondeado, ausencia de fallback navegador, arranque offline, reconexión automática, carrito y sesión conservados, atrás sin bucles. Evidencia declarada por responsable; captura visual 0.1.3 pendiente. Sin pruebas de pedidos/pagos, Push ni aislamiento staff. Siguiente etapa: analizar separación de accesos cliente/Pro/web, aprobar arquitectura antes de modificar auth o infraestructura. Main y EasyPanel sin cambios.
+
 ## 2026-12-16 — Piloto 0.1.3 y separación de accesos
 
 Responsable confirmó icono y pantalla de reconexión de 0.1.2 mediante capturas; CI piloto 49687836504 y LAB 49687836418 success. Aprobó retirar fallback navegador y decoración roja/negra. 0.1.3 code 4 conserva PNG, DAL, firma y recuperación; fondo diagonal nativo, botón redondeado, tipografía sans-serif. Decoración simplificada a diagonales, sin ilustraciones adicionales para preservar legibilidad y PNG original. CI y prueba real pendientes. Reversión mediante versión anterior con código superior.
