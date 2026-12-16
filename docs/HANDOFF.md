@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## Icono oficial Pro
+
+Responsable aprobó y subió PNG blanco/rojo sobre negro en c7b36a4. Pro CI #2 (49702734267) falló en mergeReleaseResources por nombre con mayúsculas y espacios; Lab #14 (49702734285) aprobado. Se renombra por blob sin alterar imagen a alento_pro_icon.png y se referencia en manifest Pro. Sin cambios cliente, permisos ni infraestructura. Nuevo CI pendiente; no instalar hasta verde.
+
 ## Piloto Pro 0.1.0 — implementación inicial
 
 Aprobado. Módulo proPilot, ID com.alentopizza.mobile.pro.pilot, code 1, entrada fija https://pro.alentopizza.com/, DAL obligatorio, sin fallback, GPS ni bridge. PNG oficiales compartidos provisionalmente con texto PRO. LAB y cliente intactos. CI Android Pro Pilot CI compila y verifica APK unsigned; firma local clave piloto Pro separada, no Play. Dominio/DAL no habilitados, login real pendiente. PR web #26 CI #512 aprobado, sin fusionar. CI Android pendiente; APK no confirmada. Pendientes identidad definitiva, pruebas reales, dominios y seguridad restante.
