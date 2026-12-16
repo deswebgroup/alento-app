@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Corrección DAL www
+
+CI #513 falló en regresión HTTP 308 vs 200; demás controles aprobados. Corrección autorizada publicada en feat/mobile-access-isolation SHA 69f62347606041168008aacd7dc36d177717bd16: excepción exacta DAL en redirect www, seis pruebas adicionales de redirects, sin retirar pruebas. Nuevo CI pendiente. TLS, revisión final, fusión y despliegue pendientes; no modificar producción.
+
 ## DAL por dominio implementado
 
 Rama feat/mobile-access-isolation, commit 3080615f308ad05e200d6b566fb4738e98402398, PR #26. Middleware entrega DAL específico por host; raíz/www/clientes conservan cliente, Pro usa huella recibida, desconocidos vacío. Cinco regresiones HTTP adicionales (19 casos en total). CI pendiente, TLS pendiente de validación, sin fusión ni despliegue. Próximo: comprobar CI, revisar consumidores/seguridad y TLS, solicitar autorización específica de fusión y despliegue. Cliente APK aún apunta a raíz; migración posterior.
