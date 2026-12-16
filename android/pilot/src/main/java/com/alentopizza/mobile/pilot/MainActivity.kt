@@ -8,6 +8,13 @@ import android.net.NetworkCapabilities
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import android.widget.FrameLayout
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -21,7 +28,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.browser.customtabs.CustomTabsCallback
 import androidx.browser.customtabs.CustomTabsClient
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.browser.customtabs.CustomTabsService
 import androidx.browser.customtabs.CustomTabsServiceConnection
 import androidx.browser.trusted.TrustedWebActivityIntentBuilder
@@ -38,7 +44,6 @@ class MainActivity : Activity() {
     private var paused = false
     private lateinit var status: TextView
     private lateinit var open: Button
-    private lateinit var fallback: Button
     private var waiting = false
     private var foreground = false
     private lateinit var progress: ProgressBar
@@ -60,7 +65,6 @@ class MainActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.BLACK)
             val p = (24 * resources.displayMetrics.density).toInt()
             setPadding(p, p, p, p)
             setOnApplyWindowInsetsListener { view, insets ->
@@ -79,6 +83,8 @@ class MainActivity : Activity() {
         status = TextView(this).apply {
             text = "Conectando…"
             textSize = 16f
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setPadding(0, 16, 0, 20)
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
@@ -91,30 +97,48 @@ class MainActivity : Activity() {
         open = Button(this).apply {
             text = "Reintentar"
             setTextColor(Color.WHITE)
-            backgroundTintList = ColorStateList.valueOf(Color.parseColor("#b8140c"))
+            isAllCaps = false
+            textSize = 16f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            minHeight = (52 * resources.displayMetrics.density).toInt()
+            background = RippleDrawable(ColorStateList.valueOf(0x33ffffff), GradientDrawable().apply {
+                setColor(Color.parseColor("#b8140c"))
+                cornerRadius = 14 * resources.displayMetrics.density
+            }, null)
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
             visibility = View.GONE
             setOnClickListener { connect() }
         }
         column.addView(open)
-        fallback = Button(this).apply {
-            text = "Abrir en navegador"
-            isEnabled = false
-            visibility = View.GONE
-            setTextColor(Color.WHITE)
-            setOnClickListener {
-                // Explicit fallback with browser chrome; never bypass TLS or DAL.
-                val browser = CustomTabsClient.getPackageName(this@MainActivity, null)
-                if (browser == null) { fail("No hay navegador compatible."); return@setOnClickListener }
-                try {
-                    CustomTabsIntent.Builder().build().apply {
-                        intent.setPackage(browser)
-                    }.launchUrl(this@MainActivity, home)
-                } catch (_: RuntimeException) { fail("No se pudo abrir el navegador.") }
-            }
-        }
-        column.addView(fallback)
-        setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(Color.BLACK); addView(column) })
+        setContentView(FrameLayout(this).apply {
+            setBackgroundColor(Color.BLACK)
+            addView(BrandBackdrop(this@MainActivity), FrameLayout.LayoutParams(-1, -1))
+            addView(ScrollView(this@MainActivity).apply { isFillViewport = true; addView(column) }, FrameLayout.LayoutParams(-1, -1))
+        })
         if (savedInstanceState == null) handler.post { if (foreground) connect() } else showRetry("Abre Alentó nuevamente.")
+    }
+
+    private class BrandBackdrop(context: Context) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            fun stripe(color: Int, points: FloatArray) {
+                paint.color = color
+                paint.style = Paint.Style.FILL
+                val path = Path().apply {
+                    moveTo(points[0], points[1])
+                    for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
+                    close()
+                }
+                canvas.drawPath(path, paint)
+            }
+            stripe(0xff450807.toInt(), floatArrayOf(0f, 0f, w, 0f, 0f, h * .17f))
+            stripe(0xffb8140c.toInt(), floatArrayOf(0f, 0f, w * .55f, 0f, 0f, h * .09f))
+            stripe(0xff450807.toInt(), floatArrayOf(w, h, 0f, h, w, h * .83f))
+            stripe(0xffb8140c.toInt(), floatArrayOf(w, h, w * .45f, h, w, h * .91f))
+        }
     }
 
     private fun current(id: Long) = id == attempt && connection != null && !isFinishing && !isDestroyed
@@ -123,7 +147,7 @@ class MainActivity : Activity() {
         if (connection != null || !foreground) return
         handler.removeCallbacks(retryNetwork)
         if (!online()) {
-            showRetry("Sin conexión. Esperando Internet…")
+            showRetry("Sin conexión\nEsperando Internet para continuar…")
             waiting = true
             handler.postDelayed(retryNetwork, 1500)
             return
@@ -131,12 +155,10 @@ class MainActivity : Activity() {
         waiting = false
         progress.visibility = View.VISIBLE
         open.visibility = View.GONE
-        fallback.visibility = View.GONE
         val browser = CustomTabsClient.getPackageName(this, null)
         if (browser == null) { fail("Instala o actualiza un navegador compatible."); return }
         val id = ++attempt
         open.isEnabled = false
-        fallback.isEnabled = false
         status.text = "Verificando el dominio oficial…"
         val service = object : CustomTabsServiceConnection() {
             override fun onCustomTabsServiceConnected(name: ComponentName, client: CustomTabsClient) {
@@ -195,9 +217,7 @@ class MainActivity : Activity() {
         status.text = message
         progress.visibility = View.GONE
         open.visibility = View.VISIBLE
-        fallback.visibility = View.VISIBLE
         open.isEnabled = true
-        fallback.isEnabled = true
     }
     override fun onPause() {
         foreground = false
