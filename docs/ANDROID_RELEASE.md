@@ -1,5 +1,9 @@
 # Android — compilación y publicación
 
+## TLS validado y candidato web — 2026-12-15 (Bogotá)
+
+Responsable confirmó curl HTTPS sin omitir validación: HTTP 200 en raíz, clientes y pro (03:32 UTC del 16 dic). Fallo inicial ACME NXDOMAIN anterior a resolución DNS; ambos hosts resuelven desde servidor. No se confirma mecanismo exacto de reemisión. Quality CI #515 success para 8459595f045d9e90152cba5e8b2fec12c89a58ab, run 49708464843. Main 279f987 intacta. PR #26 abierto; revisión consumidores POS/Push pendiente: búsqueda de código no devolvió resultados, no equivale a ausencia de consumidores. Pendientes autorización específica de fusión, CI main, backup/reversión, despliegue manual y pruebas reales. No cambios funcionales ni infraestructura en este registro.
+
 ## Quality CI #514 aprobado — 2026-12-15
 
 Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.
