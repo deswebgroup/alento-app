@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## Quality CI #512 aprobado — regresión HTTP
+
+PR #26, SHA e5056b3f6117c09c15141bbe20c7f8c56d6539bd, run https://github.com/deswebgroup/alento-app/actions/runs/49701094030 confirmado success, incluido paso HTTP con 14 casos nuevos. CI #511 también aprobado. Pendientes emisión OTP real, renovación, inventario/consumidores restantes, proxy TLS/DAL y piloto Pro. Sin fusión ni despliegue. Próximo: preparar piloto Pro en rama móvil y validar ambos orígenes con autorización de infraestructura.
+
 ## Quality CI #510 aprobado
 
 PR #26, SHA web 0a82a23afa9c25aef03cd9504b9775e69877ed02, run https://github.com/deswebgroup/alento-app/actions/runs/49698795570 confirmado success. Protección de handlers excluidos cocina y public-home-admin publicada y CI aprobado. Pendientes APIs mixtas, pruebas HTTP aislamiento, proxy y APK Pro. Sin fusión ni despliegue.
