@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## PR de separación web
+
+PR borrador #26 https://github.com/deswebgroup/alento-app/pull/26, head 42af086020412f4a7a99da2a180af0443c73a033, base main 279f987. Abierto para CI y revisión; no fusionar ni desplegar. CI al consultar: [{"id":49695940517,"status":"queued","conclusion":null}]. Pendientes de aislamiento API, integración y piloto Pro permanecen. No se ejecutaron pruebas locales.
+
 ## Separación web — política inicial de páginas publicada
 
 Rama feat/mobile-access-isolation, commit 42af086020412f4a7a99da2a180af0443c73a033. Bloqueo de páginas comerciales en Pro y operativas en cliente; cuenta cliente ignora sesión staff. Pruebas unitarias añadidas, CI sin ejecución registrada al consultar. No desplegar: falta aislamiento exhaustivo de APIs, proxy/CSRF, integración, carrito, DAL y piloto Pro. Main intacto. Siguiente: completar revisión de handlers y habilitar CI de rama antes de pruebas reales.
