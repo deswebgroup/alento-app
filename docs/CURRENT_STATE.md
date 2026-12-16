@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Seguridad de handlers excluidos
+
+Quality CI #509 aprobado para 8ed9801 (run 49697886539). Se añade control de entorno y origen en handlers exactos cocina/pantalla/configuracion y public-home-admin, antes de leer body, preservando exclusión del matcher y requireStaffSession. Web sin cambio de política. CI del nuevo cambio pendiente; no desplegar. Falta revisión API mixta, proxy y pruebas HTTP.
+
 ## Separación móvil — audiencia de sesiones y protección API inicial
 
 Tokens nuevos firmados con audience web/customer/pro; legacy sin audiencia únicamente web. Lectura y emisión de sesiones rechazan tipo/entorno incompatible, middleware conserva audiencia al renovar. APIs staff protegidas por middleware bloqueadas en cliente salvo excepciones públicas existentes. Mutaciones móviles con Origin incompatible o Fetch-Site cruzado rechazadas en middleware. No cambia esquema ni duración de cookies. No es aislamiento exhaustivo: handlers excluidos del matcher conservan requireStaffSession pero requieren revisión CSRF propia; solicitudes sin Origin/Fetch-Site permitidas por compatibilidad, proxy Host pendiente de verificar; inventario de APIs públicas/mixtas, pruebas HTTP de replay y APK pendientes. No desplegar ni fusionar. Pruebas unitarias añadidas, CI pendiente.
