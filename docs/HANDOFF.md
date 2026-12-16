@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## Corrección DAL www — 2026-12-15
+
+Quality CI #513 (49706803527) aprobó Prisma, lint, TypeScript, tests y build; regresión HTTP falló 308 vs 200 en DAL. Aprobado excluir exclusivamente assetlinks.json de redirect www en next.config.ts; POS intacto. Se conservan cinco pruebas DAL y agregan seis comprobaciones de redirecciones comerciales. Nuevo CI pendiente. Reversión: revertir este commit en rama experimental. Sin fusión ni despliegue.
+
 ## DAL por dominio — piloto móvil
 
 Aprobado continuar mientras TLS pendiente. Middleware sirve JSON DAL por Host exacto, sin redirección ni caché; raíz/www/clientes conservan certificado cliente, pro exclusivamente certificado Pro, desconocidos lista vacía. Archivo público original intacto como fuente cliente. Cinco casos HTTP verifican paquete, huella, relación y cabeceras. CI pendiente. DNS/EasyPanel configurados por responsable, TLS aún no validado. No fusionar/desplegar hasta revisión de seguridad y autorización específica. APK cliente actual permanece en raíz.

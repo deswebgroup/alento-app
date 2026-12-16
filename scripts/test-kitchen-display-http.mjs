@@ -92,7 +92,7 @@ try {
       });
       req.on("error", reject); req.on("timeout", () => req.destroy(new Error("DAL timeout"))); req.end();
     });
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, "DAL " + host);
     assert.match(response.headers["content-type"], /^application\/json/);
     assert.equal(response.headers["cache-control"], "no-store");
     const links = JSON.parse(response.body);
@@ -102,7 +102,12 @@ try {
       assert.deepEqual(links[0].target.sha256_cert_fingerprints, [host === proHost ? "EF:00:A8:B3:E2:66:58:CF:58:CF:55:52:38:60:80:D7:FC:AF:BD:67:78:14:B5:FC:A6:7D:45:1A:58:74:43:1D" : "B9:BD:72:9B:0F:EE:7C:E8:6D:C5:04:21:67:46:47:9D:37:EE:B3:7D:97:E5:E4:06:B3:EF:64:E1:6F:C7:B3:3C"]);
     }
   }
-  console.log("Mobile access isolation HTTP regression passed (14 cases + 5 DAL hosts).");
+  for (const host of ["www.alentopizza.com", "pos.alentopizza.com"]) {
+    for (const path of ["/", "/menu", "/.well-known/assetlinks.json/other"]) {
+      await isolation(path, host, 308);
+    }
+  }
+  console.log("Mobile access isolation HTTP regression passed (14 cases + 5 DAL hosts + 6 redirects).");
 
   // El enlace histórico abre la sección integrada, sin alterar permisos.
   const legacyPage = await fetch(origin + "/personalizacion", { headers: { cookie: adminCookie }, redirect: "manual", signal: AbortSignal.timeout(25000) });
