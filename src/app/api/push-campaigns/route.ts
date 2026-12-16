@@ -157,7 +157,7 @@ async function targetData(request: NextRequest) {
   return NextResponse.json({ devices });
 }
 
-async function testIndividual(body: Record<string, unknown>, session: Parameters<typeof staffAuditActor>[0], requestId: string) {
+async function testIndividual(body: Record<string, unknown>, session: Parameters<typeof staffAuditActor>[0], requestId: string | null) {
   const ids = parseTargetDeviceIds([body.subscriptionId]);
   const customers = parseTargetCustomerIds([body.customerId]);
   const title = text(body.title, 20);
