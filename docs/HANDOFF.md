@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## DAL por dominio — piloto móvil
+
+Aprobado continuar mientras TLS pendiente. Middleware sirve JSON DAL por Host exacto, sin redirección ni caché; raíz/www/clientes conservan certificado cliente, pro exclusivamente certificado Pro, desconocidos lista vacía. Archivo público original intacto como fuente cliente. Cinco casos HTTP verifican paquete, huella, relación y cabeceras. CI pendiente. DNS/EasyPanel configurados por responsable, TLS aún no validado. No fusionar/desplegar hasta revisión de seguridad y autorización específica. APK cliente actual permanece en raíz.
+
 ## Regresión HTTP de aislamiento móvil
 
 CI #511 aprobado (49699758215). Workflow real .github/workflows/quality-ci.yml ya ejecuta scripts/test-kitchen-display-http.mjs; se añaden 14 casos HTTP con Host explícito y cookies firmadas de prueba, únicamente DB efímera CI. Sin OTP, notificaciones ni pedidos reales. Verifica rechazo login cruzado, replay staff, compatibilidad legacy web, CSRF en handler excluido, catálogo y APIs mixtas. CI pendiente; no cubre todavía emisión OTP real, renovación ni proxy TLS. No fusionar ni desplegar.

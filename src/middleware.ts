@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mobileAssetLinks } from "@/lib/mobileAssetLinks";
 import { accessEnvironment, blocksAuthentication, blockedPage, blocksMixedApi, sessionAllowed, crossOriginMutation, type AccessEnvironment } from "@/lib/accessEnvironment";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/observability";
@@ -287,6 +288,12 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  if (pathname === "/.well-known/assetlinks.json" && ["GET", "HEAD"].includes(request.method)) {
+    const links = mobileAssetLinks(request.headers.get("host"));
+    return withRequestId(new NextResponse(request.method === "HEAD" ? null : JSON.stringify(links), {
+      status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Host" },
+    }), requestId);
+  }
   const environment = accessEnvironment(request.headers.get("host"));
   if (crossOriginMutation(environment, request.method, request.headers.get("host"), request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
     return withRequestId(NextResponse.json({ error: "Origen no autorizado." }, { status: 403 }), requestId);
