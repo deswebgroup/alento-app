@@ -1,8 +1,12 @@
 # Alentó Pizza — piloto 2B
 
-Inicio oficial https://alentopizza.com/ mediante TWA, sin puente ni nuevos permisos. No es sandbox de solo lectura. No usar cuentas, confirmar pedidos ni habilitar Push. Usar navegador de prueba sin sesión previa. LAB independiente.
+Inicio oficial https://clientes.alentopizza.com/ mediante TWA, sin puente ni nuevos permisos. No es sandbox de solo lectura. No usar cuentas, confirmar pedidos ni habilitar Push. Usar navegador de prueba sin sesión previa. LAB independiente.
 
-## Actualización 0.1.1-pilot
+## Actualización 0.1.4-pilot
+
+Origen exclusivo Clientes; usar misma clave existente. Reautenticación WhatsApp y carrito nuevo por separación de origen. Pruebas supervisadas de login autorizadas; no confirmar pedidos ni activar Push sin autorización.
+
+## Actualización histórica 0.1.1-pilot
 
 Descargar nuevo artefacto en carpeta nueva, ejecutar el mismo script con la clave piloto existente y comprobar que la huella coincide antes de instalar sobre la versión anterior. No desinstalar ni borrar datos. Si falta la clave, detenerse antes de firmar. No requiere despliegue web. Mantener prueba sin login, pedidos ni Push.
 
