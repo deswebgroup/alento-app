@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Piloto Pro 0.1.0 — implementación inicial
+
+Aprobado. Módulo proPilot, ID com.alentopizza.mobile.pro.pilot, code 1, entrada fija https://pro.alentopizza.com/, DAL obligatorio, sin fallback, GPS ni bridge. PNG oficiales compartidos provisionalmente con texto PRO. LAB y cliente intactos. CI Android Pro Pilot CI compila y verifica APK unsigned; firma local clave piloto Pro separada, no Play. Dominio/DAL no habilitados, login real pendiente. PR web #26 CI #512 aprobado, sin fusionar. CI Android pendiente; APK no confirmada. Pendientes identidad definitiva, pruebas reales, dominios y seguridad restante.
+
 ## Quality CI #512 aprobado — regresión HTTP
 
 PR #26, SHA e5056b3f6117c09c15141bbe20c7f8c56d6539bd, run https://github.com/deswebgroup/alento-app/actions/runs/49701094030 confirmado success, incluido paso HTTP con 14 casos nuevos. CI #511 también aprobado. Pendientes emisión OTP real, renovación, inventario/consumidores restantes, proxy TLS/DAL y piloto Pro. Sin fusión ni despliegue. Próximo: preparar piloto Pro en rama móvil y validar ambos orígenes con autorización de infraestructura.
