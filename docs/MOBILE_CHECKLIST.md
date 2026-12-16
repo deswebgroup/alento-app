@@ -1,5 +1,10 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-15 (Bogotá) — Corrección CI #517 de Push individual
+
+PR #27, CI #517 (https://github.com/deswebgroup/alento-app/actions/runs/49718058006) falló TS2345 por requestId nullable en testIndividual. Dependencias, Prisma, migraciones efímeras, consistencia y lint aprobados; tests, build y regresión HTTP omitidos. Responsable autorizó corregir exclusivamente tipo string | null. Commit web 5868aea4c06bc40ca52edb6976fee00832888fb8 publicado y verificado en feat/push-targeted-delivery; Nuevo Quality CI run 49718507838 (in_progress, sin conclusión) al consultar. Sin pruebas locales, envío real, fusión ni despliegue. Main conserva 7852a966. Sin cambios Android, DB ni infraestructura. Próximo: verificar CI exacto y revisión de integración, solicitar autorización específica de fusión y validar en producción únicamente dispositivo propio. Revert de corrección en rama candidata si necesario.
+
+
 ## 2026-12-15 (Bogotá) — Push Clientes: candidato de selección individual
 
 Responsable reportó activación de Push en APK Clientes 0.1.4, permiso Android concedido y suscripción visible en centro administrativo (Android/Chrome estimado, no identifica instalación TWA). Recepción aún no verificada. Aprobó clientes específicos y prueba individual. Candidato web publicado en feat/push-targeted-delivery, SHA 390adfb74f7301a73161f838f3b14f00278b7936, PR #27 https://github.com/deswebgroup/alento-app/pull/27. Quality CI https://github.com/deswebgroup/alento-app/actions/runs/49718058006 en curso al consultar; no fusionado, no desplegado. Reutiliza Web Push; confirmación exacta de IDs, consentimiento comercial, ADMIN, prueba individual de cuenta verificada y auditoría separada; sin migraciones ni nueva APK. Límites selección 50 clientes/500 suscripciones. Sin envío real. Siguiente: verificar CI y revisión de integración/visual, autorización específica de fusión y despliegue manual; seleccionar solo dispositivo propio y confirmar recepción abierta/minimizada/cerrada con autorización. Luego pedidos/pagos, validación Pro y GPS conforme a AGENTS. Main conserva 7852a966; no fusionar rama móvil.
