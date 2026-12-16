@@ -1,5 +1,9 @@
 # Android — compilación y publicación
 
+## Pro 0.1.0 — APK unsigned disponible
+
+SHA 6bdb6978f978ef518a50a97a96d78709310c0302: Android Pro Pilot CI #3 (49703288282) y Lab #15 (49703288253) success verificados. Artefacto alento-pro-pilot-unsigned ID 16956840713 no expirado. Icono oficial integrado. Siguiente: descargar ZIP, firmar localmente con sign-pilot.ps1 y clave Pro separada, compartir únicamente PILOT-FINGERPRINT.txt, instalar y verificar icono. Login bloqueado hasta configurar origen y DAL con autorización; sin despliegue ni fusión. Firma e instalación pendientes.
+
 ## Icono oficial Pro
 
 Responsable aprobó y subió PNG blanco/rojo sobre negro en c7b36a4. Pro CI #2 (49702734267) falló en mergeReleaseResources por nombre con mayúsculas y espacios; Lab #14 (49702734285) aprobado. Se renombra por blob sin alterar imagen a alento_pro_icon.png y se referencia en manifest Pro. Sin cambios cliente, permisos ni infraestructura. Nuevo CI pendiente; no instalar hasta verde.
