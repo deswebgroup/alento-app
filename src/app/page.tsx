@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { accessEnvironment } from "@/lib/accessEnvironment";
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/lib/auth";
 import PublicLandingPageClient from "@/components/PublicLandingPageClient";
@@ -61,7 +63,13 @@ export default async function PublicLandingPage({
   const params = await searchParams;
   const preview = params.preview === "1";
 
-  if (!preview) {
+  const environment = accessEnvironment((await headers()).get("host"));
+  if (environment === "pro") {
+    const staff = await getStaffSession();
+    redirect(staff ? staffHome(staff.roles) : "/login");
+  }
+
+  if (!preview && environment !== "customer") {
     const staff = await getStaffSession();
 
     if (staff) {

@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { accessEnvironment } from "@/lib/accessEnvironment";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCustomerSession, getStaffSession } from "@/lib/auth";
@@ -22,7 +24,9 @@ function staffHome(roles: string[]) {
 }
 
 export default async function CustomerAccountPage() {
-  const staffSession = await getStaffSession();
+  const environment = accessEnvironment((await headers()).get("host"));
+  if (environment === "pro") redirect("/");
+  const staffSession = environment === "customer" ? null : await getStaffSession();
   if (staffSession) redirect(staffHome(staffSession.roles));
 
   const session = await getCustomerSession();

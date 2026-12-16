@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mobileAssetLinks } from "@/lib/mobileAssetLinks";
+import { accessEnvironment, blocksAuthentication, blockedPage, blocksMixedApi, sessionAllowed, crossOriginMutation, type AccessEnvironment } from "@/lib/accessEnvironment";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/observability";
 
@@ -200,6 +202,7 @@ async function readStaffSession(request: NextRequest) {
     if (!valid) return null;
 
     const payload = JSON.parse(new TextDecoder().decode(base64urlToBytes(encoded))) as {
+      audience?: AccessEnvironment;
       kind?: string;
       userId?: number;
       email?: string;
@@ -210,6 +213,7 @@ async function readStaffSession(request: NextRequest) {
     };
 
     if (payload.kind !== "staff" || !payload.exp || payload.exp <= Date.now()) return null;
+    if (!sessionAllowed(accessEnvironment(request.headers.get("host")), "staff", payload.audience)) return null;
     return payload;
   } catch {
     return null;
@@ -217,6 +221,7 @@ async function readStaffSession(request: NextRequest) {
 }
 
 async function refreshStaffSessionToken(session: {
+  audience?: AccessEnvironment;
   kind?: string;
   userId?: number;
   email?: string;
@@ -229,6 +234,7 @@ async function refreshStaffSessionToken(session: {
   if (!secret || session.kind !== "staff") return null;
 
   const payload = {
+    audience: session.audience,
     kind: "staff",
     userId: session.userId,
     email: session.email,
@@ -282,8 +288,30 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  if (pathname === "/.well-known/assetlinks.json" && ["GET", "HEAD"].includes(request.method)) {
+    const links = mobileAssetLinks(request.headers.get("host"));
+    return withRequestId(new NextResponse(request.method === "HEAD" ? null : JSON.stringify(links), {
+      status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Vary": "Host" },
+    }), requestId);
+  }
+  const environment = accessEnvironment(request.headers.get("host"));
+  if (crossOriginMutation(environment, request.method, request.headers.get("host"), request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return withRequestId(NextResponse.json({ error: "Origen no autorizado." }, { status: 403 }), requestId);
+  }
+  if (blockedPage(environment, pathname)) {
+    const response = NextResponse.redirect(new URL("/", request.url));
+    response.headers.set("Cache-Control", "no-store");
+    return withRequestId(response, requestId);
+  }
+  if (blocksAuthentication(environment, pathname) || blocksMixedApi(environment, pathname, request.method, request.nextUrl.searchParams.get("scope"))) {
+    return withRequestId(NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403 }), requestId);
+  }
+
   const protectedPage = isProtectedPage(pathname);
   const protectedApi = isProtectedApi(pathname);
+  if (environment === "customer" && protectedApi && !isPublicStaffApiException(pathname, request.method)) {
+    return withRequestId(NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403 }), requestId);
+  }
 
   // El middleware ahora cubre también la web pública para poder filtrar
   // Next-Action, pero no debe exigir sesión en rutas públicas.

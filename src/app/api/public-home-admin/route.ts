@@ -1,3 +1,4 @@
+import { accessEnvironment, crossOriginMutation } from "@/lib/accessEnvironment";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -31,7 +32,13 @@ function summarize(settings: PublicHomeSettings) {
   return { ...value, landingMobile: value.landingMobile.startsWith("data:") ? "[imagen histórica]" : value.landingMobile, landingDesktop: value.landingDesktop.startsWith("data:") ? "[imagen histórica]" : value.landingDesktop, menuHero: value.menuHero.startsWith("data:") ? "[imagen histórica]" : value.menuHero };
 }
 function actionBlocked(request: NextRequest, headers: Record<string, string>) {
-  return request.headers.has("next-action") ? new NextResponse(null, { status: 404, headers }) : null;
+  if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
+  return null;
 }
 
 export async function GET(request: NextRequest) {

@@ -1,3 +1,4 @@
+import { accessEnvironment, crossOriginMutation } from "@/lib/accessEnvironment";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -57,6 +58,11 @@ class LibraryFull extends Error {}
 export async function POST(request: NextRequest) {
   const { requestId, headers } = responseContext();
   if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
   try { await requireStaffSession(["ADMIN"]); }
   catch (error) { return denied(error, headers); }
   let bytes: Buffer;
@@ -95,6 +101,11 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const { requestId, headers } = responseContext();
   if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
   let session;
   try { session = await requireStaffSession(["ADMIN", "KITCHEN"]); }
   catch (error) { return denied(error, headers); }
@@ -134,6 +145,11 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const { requestId, headers } = responseContext();
   if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
   let session;
   try { session = await requireStaffSession(["ADMIN"]); }
   catch (error) { return denied(error, headers); }

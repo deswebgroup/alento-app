@@ -1,5 +1,41 @@
 # Estado actual del proyecto
 
+## Quality CI #514 aprobado — 2026-12-15
+
+Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.
+
+## Corrección DAL www — 2026-12-15
+
+Quality CI #513 (49706803527) aprobó Prisma, lint, TypeScript, tests y build; regresión HTTP falló 308 vs 200 en DAL. Aprobado excluir exclusivamente assetlinks.json de redirect www en next.config.ts; POS intacto. Se conservan cinco pruebas DAL y agregan seis comprobaciones de redirecciones comerciales. Nuevo CI pendiente. Reversión: revertir este commit en rama experimental. Sin fusión ni despliegue.
+
+## DAL por dominio — piloto móvil
+
+Aprobado continuar mientras TLS pendiente. Middleware sirve JSON DAL por Host exacto, sin redirección ni caché; raíz/www/clientes conservan certificado cliente, pro exclusivamente certificado Pro, desconocidos lista vacía. Archivo público original intacto como fuente cliente. Cinco casos HTTP verifican paquete, huella, relación y cabeceras. CI pendiente. DNS/EasyPanel configurados por responsable, TLS aún no validado. No fusionar/desplegar hasta revisión de seguridad y autorización específica. APK cliente actual permanece en raíz.
+
+## Regresión HTTP de aislamiento móvil
+
+CI #511 aprobado (49699758215). Workflow real .github/workflows/quality-ci.yml ya ejecuta scripts/test-kitchen-display-http.mjs; se añaden 14 casos HTTP con Host explícito y cookies firmadas de prueba, únicamente DB efímera CI. Sin OTP, notificaciones ni pedidos reales. Verifica rechazo login cruzado, replay staff, compatibilidad legacy web, CSRF en handler excluido, catálogo y APIs mixtas. CI pendiente; no cubre todavía emisión OTP real, renovación ni proxy TLS. No fusionar ni desplegar.
+
+## APIs mixtas — primera matriz
+
+CI #510 aprobado (49698795570). Revisados handlers catalog, club-settings, public-checkout/eligibility y push. Se conserva catálogo compartido y lectura Club; cliente no modifica Club ni usa scope staff Push; Pro no usa scope cliente Push ni elegibilidad checkout público. Web intacta. Permisos existentes permanecen. Pruebas unitarias de matriz añadidas; CI pendiente. No es inventario exhaustivo ni prueba HTTP. Revisar consumidores de checkout y push Pro antes de fusión; proxy y APK pendientes.
+
+## Seguridad de handlers excluidos
+
+Quality CI #509 aprobado para 8ed9801 (run 49697886539). Se añade control de entorno y origen en handlers exactos cocina/pantalla/configuracion y public-home-admin, antes de leer body, preservando exclusión del matcher y requireStaffSession. Web sin cambio de política. CI del nuevo cambio pendiente; no desplegar. Falta revisión API mixta, proxy y pruebas HTTP.
+
+## Separación móvil — audiencia de sesiones y protección API inicial
+
+Tokens nuevos firmados con audience web/customer/pro; legacy sin audiencia únicamente web. Lectura y emisión de sesiones rechazan tipo/entorno incompatible, middleware conserva audiencia al renovar. APIs staff protegidas por middleware bloqueadas en cliente salvo excepciones públicas existentes. Mutaciones móviles con Origin incompatible o Fetch-Site cruzado rechazadas en middleware. No cambia esquema ni duración de cookies. No es aislamiento exhaustivo: handlers excluidos del matcher conservan requireStaffSession pero requieren revisión CSRF propia; solicitudes sin Origin/Fetch-Site permitidas por compatibilidad, proxy Host pendiente de verificar; inventario de APIs públicas/mixtas, pruebas HTTP de replay y APK pendientes. No desplegar ni fusionar. Pruebas unitarias añadidas, CI pendiente.
+
+## Separación móvil — política inicial de rutas
+
+En rama experimental, se bloquean páginas operativas inventariadas en host cliente y páginas comerciales en Pro mediante redirección a raíz sin caché; cuenta cliente ignora sesión staff. Se conservan rutas firmadas de seguimiento en cliente y reparto en Pro, y web general sin restricciones nuevas. Pruebas unitarias añadidas. Política de páginas por prefijos conocidos, no aislamiento exhaustivo de API ni prueba de identidad APK. Pendientes: inventario completo de handlers y consumidores, enlaces externos, CSRF/proxy, CI e integración, APK Pro, carrito y DAL. No desplegar. Sin migraciones ni cambios de infraestructura.
+
+## Separación móvil — primera entrega parcial
+
+Alcance aprobado por responsable. Rama feat/mobile-access-isolation desde 279f987 (Quality CI 49679352822 success). Primera entrega: identificación por Host exacto, login compartido con modo fijo, raíz Pro redirige a login o módulo por rol, raíz cliente no prioriza staff, middleware bloquea autenticación cruzada. Sin cambios de cookies, schema, DNS ni EasyPanel. No constituye aislamiento completo: faltan inventario y control de rutas/API, excepciones middleware, CSRF/proxy, carrito, DAL, SEO, pruebas de integración y APK Pro. Host no prueba identidad de APK. No desplegar ni fusionar. Pruebas unitarias añadidas; ejecución CI pendiente. Reversión: descartar rama. Siguiente: completar políticas y pruebas antes de habilitar orígenes. 
+
 ## 2026-12-15 — Asociación Android piloto 2B (aprobada)
 
 Responsable confirmó firma local del piloto y ausencia de autodespliegue; autorizó asociación en main con CI obligatorio antes de despliegue manual. Base 2203efd7cee4c1c27e3639d41fd1f7e0518b1d51. Consulta HTTPS productiva de /.well-known/assetlinks.json devolvió 404. Se añade exclusivamente public/.well-known/assetlinks.json para com.alentopizza.mobile.customer.pilot y certificado público de prueba, relación handle_all_urls, sin use_as_origin. Sin cambios de lógica, dependencias, permisos, migraciones ni infraestructura. Checklist canónico en rama móvil. Validar JSON, Quality CI exacto, versión desplegada, HTTP 200 application/json sin redirección y TWA supervisada sin pedidos/login/push. Reversión: revert del cambio estático y despliegue manual tras CI; no restaurar DB. CI y producción pendientes; no garantizar cero interrupciones. No fusionar rama móvil.
