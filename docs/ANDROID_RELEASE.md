@@ -1,5 +1,9 @@
 # Android — compilación y publicación
 
+## 2026-12-15 — firma Pro y dominios
+
+Responsable completó firma local Pro y entregó huella pública SHA-256 EF:00:A8:B3:E2:66:58:CF:58:CF:55:52:38:60:80:D7:FC:AF:BD:67:78:14:B5:FC:A6:7D:45:1A:58:74:43:1D. Instalación aún no confirmada. Capturas del responsable muestran clientes.alentopizza.com y pro.alentopizza.com registrados en EasyPanel alento-app puerto 3000, DNS creados en Hostinger y ambos cargando tienda actual; Chrome indica conexión no segura. Let's Encrypt solicitado por responsable, TLS válido pendiente. No introducir credenciales. Pendiente DAL por host, revisión de aislamiento y autorización de fusión/despliegue; main y producción no modificados por asistente. Cliente actual conserva origen raíz hasta migración aprobada.
+
 ## Pro 0.1.0 — APK unsigned disponible
 
 SHA 6bdb6978f978ef518a50a97a96d78709310c0302: Android Pro Pilot CI #3 (49703288282) y Lab #15 (49703288253) success verificados. Artefacto alento-pro-pilot-unsigned ID 16956840713 no expirado. Icono oficial integrado. Siguiente: descargar ZIP, firmar localmente con sign-pilot.ps1 y clave Pro separada, compartir únicamente PILOT-FINGERPRINT.txt, instalar y verificar icono. Login bloqueado hasta configurar origen y DAL con autorización; sin despliegue ni fusión. Firma e instalación pendientes.
