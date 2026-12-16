@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Quality CI #514 aprobado — 2026-12-15
+
+Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.
+
 ## Corrección DAL www — 2026-12-15
 
 Quality CI #513 (49706803527) aprobó Prisma, lint, TypeScript, tests y build; regresión HTTP falló 308 vs 200 en DAL. Aprobado excluir exclusivamente assetlinks.json de redirect www en next.config.ts; POS intacto. Se conservan cinco pruebas DAL y agregan seis comprobaciones de redirecciones comerciales. Nuevo CI pendiente. Reversión: revertir este commit en rama experimental. Sin fusión ni despliegue.
