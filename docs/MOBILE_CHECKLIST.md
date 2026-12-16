@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## Integración web autorizada — 2026-12-15 (Bogotá)
+
+PR #26 fusionado con merge commit 7852a9663e7312727579afea98794dae603e0c93, main verificada. Candidato 8459595 con Quality CI #515 verde, sin conflictos ni migraciones nuevas. Reversión prevista: versión anterior 279f987. CI del merge pendiente de aparición; no desplegar hasta verde. Revisión directa POS y Push favorable, búsqueda global sin resultados, consumidores indirectos no exhaustivamente comprobados. Pendiente backup, despliegue manual EasyPanel, smoke tests web/roles y ambos pilotos. No se modificó infraestructura ni datos.
+
 ## TLS validado y candidato web — 2026-12-15 (Bogotá)
 
 Responsable confirmó curl HTTPS sin omitir validación: HTTP 200 en raíz, clientes y pro (03:32 UTC del 16 dic). Fallo inicial ACME NXDOMAIN anterior a resolución DNS; ambos hosts resuelven desde servidor. No se confirma mecanismo exacto de reemisión. Quality CI #515 success para 8459595f045d9e90152cba5e8b2fec12c89a58ab, run 49708464843. Main 279f987 intacta. PR #26 abierto; revisión consumidores POS/Push pendiente: búsqueda de código no devolvió resultados, no equivale a ausencia de consumidores. Pendientes autorización específica de fusión, CI main, backup/reversión, despliegue manual y pruebas reales. No cambios funcionales ni infraestructura en este registro.
