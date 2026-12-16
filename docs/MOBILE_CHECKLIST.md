@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## Separación de accesos — implementación parcial publicada
+
+Rama web feat/mobile-access-isolation, commit 0a51cdc7490977661fa5b69a983f04a632323d70 desde main 279f987. Contexto por host exacto, login compartido fijo, raíz Pro con login obligatorio o módulo por rol, raíz cliente sin prioridad staff, bloqueo de APIs de autenticación cruzada. Pruebas unitarias añadidas; CI no confirmado. No es aislamiento completo: inventario y política rutas/API, proxy/CSRF, carrito, DAL, SEO y pruebas integración pendientes. No desplegar. Siguiente: completar aislamiento y preparar piloto Pro. Main y EasyPanel intactos.
+
 ## Secuencia aprobada — piloto Pro antes de validar aislamiento
 
 El responsable confirma que aún no existe una aplicación Pro operativa para pruebas. La etapa de separación no se considerará validada hasta disponer de ambos pilotos Android instalables y probar accesos, roles, sesiones, cierre de sesión y navegación en dispositivo real. Orden actualizado: implementar separación web en rama aislada; preparar piloto Pro con identidad y acceso laboral obligatorio (propuesta visual y aprobación específica antes de código Android); habilitar orígenes de prueba con autorización de infraestructura; validar ambos pilotos y web; Push cliente; pedidos/pagos; completar Pro y GPS nativo; Push operativo; Play. GPS y permisos nativos quedan fuera del piloto inicial. Reutilizar laboratorio existente cuando sea compatible. No exigir firma definitiva Play para pruebas. No se ha creado todavía rama de separación ni APK Pro. Main permanece intacto. Esta secuencia sustituye órdenes anteriores incompatibles.
