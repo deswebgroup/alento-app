@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { staffAuditActor, writeAuditLog } from "@/lib/auditLog";
+import { exactPushTargets, individualTestWhere, MAX_TARGET_DEVICES, parseTargetCustomerIds, parseTargetDeviceIds, specificCustomerWhere } from "@/lib/pushTargetSelection";
 import { requireStaffSession } from "@/lib/auth";
 import {
   findPushCampaignRecipients,
@@ -55,6 +57,7 @@ export async function GET(request: NextRequest) {
     return authError(error);
   }
 
+  if (request.nextUrl.searchParams.get("view") === "targets") return targetData(request);
   if (request.nextUrl.searchParams.get("view") === "center") return centerData(request);
 
   const [campaignRows, subscriptions, customerSubscriptions, staffCount, commercialCount, totalCount] = await Promise.all([
@@ -136,6 +139,52 @@ export async function GET(request: NextRequest) {
   });
 }
 
+async function targetData(request: NextRequest) {
+  const q = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 100);
+  const mode = request.nextUrl.searchParams.get("mode");
+  if (mode !== "test" && mode !== "campaign") return NextResponse.json({ error: "Selección inválida." }, { status: 400 });
+  if (q.length < 2) return NextResponse.json({ devices: [] });
+  const devices = await prisma.driverPushSubscription.findMany({
+    where: { AND: [
+      mode === "test" ? individualTestWhere() : pushAudienceWhere("CUSTOMERS_LINKED"),
+      { customer: { OR: [{ name: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }] } },
+    ] },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: MAX_TARGET_DEVICES + 1,
+    select: { id: true, userAgent: true, createdAt: true, lastSuccessAt: true, customer: { select: { id: true, name: true, phone: true } } },
+  });
+  if (devices.length > MAX_TARGET_DEVICES) return NextResponse.json({ error: "Hay demasiados resultados. Especifica mejor el nombre o teléfono." }, { status: 409 });
+  return NextResponse.json({ devices });
+}
+
+async function testIndividual(body: Record<string, unknown>, session: Parameters<typeof staffAuditActor>[0], requestId: string | null) {
+  const ids = parseTargetDeviceIds([body.subscriptionId]);
+  const customers = parseTargetCustomerIds([body.customerId]);
+  const title = text(body.title, 20);
+  const message = text(body.body, 240);
+  if (!ids || !customers || body.confirmedTargetCount !== 1 || !title || !message) {
+    return NextResponse.json({ error: "Selecciona y confirma exactamente un dispositivo, título y mensaje." }, { status: 400 });
+  }
+  if (!staffPushPublicKey()) return NextResponse.json({ error: "Web Push no está configurado." }, { status: 503 });
+  const recipients = await findPushCampaignRecipients("CUSTOMERS_LINKED", {
+    AND: [individualTestWhere(), { id: ids[0], customerId: customers[0] }],
+  });
+  if (!exactPushTargets(ids, recipients.map((row) => row.id))) return NextResponse.json({ error: "La suscripción cambió o dejó de estar autorizada. Selecciónala nuevamente." }, { status: 409 });
+  await writeAuditLog(prisma, {
+    actor: staffAuditActor(session), action: "PUSH_INDIVIDUAL_TEST_REQUESTED", entityType: "PUSH_SUBSCRIPTION", entityId: ids[0],
+    summary: "Prueba individual solicitada", metadata: { customerId: customers[0] }, source: "api/push-campaigns",
+  });
+  const result = await sendPushCampaignRecipients(recipients, { title, body: message, url: "/", kind: "INDIVIDUAL_TEST", tag: "alento-individual-test" });
+  await writeAuditLog(prisma, {
+    actor: staffAuditActor(session), action: "PUSH_INDIVIDUAL_TEST_RESULT", entityType: "PUSH_SUBSCRIPTION", entityId: ids[0],
+    summary: "Resultado de prueba individual", metadata: { targeted: result.targeted, accepted: result.sent, failed: result.failed }, source: "api/push-campaigns",
+  });
+  if (result.sent !== 1 || result.failed > 0) {
+    await reportOperationalIncident({ level: "WARNING", category: "PUSH", code: "PUSH_INDIVIDUAL_TEST_FAILED", message: "No se confirmó una entrega individual sin fallos.", requestId, source: "api/push-campaigns", entityType: "PUSH_SUBSCRIPTION", entityId: ids[0], fingerprintKey: ids[0] });
+  }
+  return NextResponse.json({ delivery: { targeted: result.targeted, delivered: result.sent, failed: result.failed } });
+}
+
 function pageNumber(raw: string | null) {
   const n = Number(raw);
   return Number.isSafeInteger(n) && n > 0 ? Math.min(n, 100000) : 1;
@@ -206,6 +255,8 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
+  if (body?.action === "test-individual") return testIndividual(body, session, requestId);
+  if (body?.action !== undefined) return NextResponse.json({ error: "Acción inválida." }, { status: 400 });
   const title = text(body?.title, 20);
   const subtitle = text(body?.subtitle, 30) || null;
   const message = text(body?.body, 240);
@@ -261,13 +312,29 @@ export async function POST(request: NextRequest) {
   }
 
   if (!staffPushPublicKey()) return NextResponse.json({ error: "Web Push no está configurado." }, { status: 503 });
-  if (isCustomerPushAudience(audience)) await migrateLegacyCustomerPushSubscriptions();
-  const recipients = await findPushCampaignRecipients(audience);
+  const specific = audience === "CUSTOMERS_SPECIFIC";
+  const customerIds = specific ? parseTargetCustomerIds(body?.customerIds) : null;
+  const confirmedIds = specific ? parseTargetDeviceIds(body?.confirmedDeviceIds) : null;
+  if (specific && (!customerIds || !confirmedIds || body?.confirmedTargetCount !== confirmedIds.length)) {
+    return NextResponse.json({ error: "Confirma los clientes y las suscripciones específicas." }, { status: 400 });
+  }
+  if (!specific && (body?.customerIds !== undefined || body?.confirmedDeviceIds !== undefined)) {
+    return NextResponse.json({ error: "La selección explícita no corresponde a esta audiencia." }, { status: 400 });
+  }
+  if (!specific && isCustomerPushAudience(audience)) await migrateLegacyCustomerPushSubscriptions();
+  const recipients = specific && customerIds
+    ? await findPushCampaignRecipients("CUSTOMERS_LINKED", specificCustomerWhere(customerIds))
+    : await findPushCampaignRecipients(audience);
+  if (specific && (!confirmedIds || !exactPushTargets(confirmedIds, recipients.map((row) => row.id)) ||
+      !customerIds?.every((id) => recipients.some((row) => row.customerId === id)))) {
+    return NextResponse.json({ error: "Cambió la selección de suscripciones. Vuelve a seleccionar y confirmar.", targeted: recipients.length }, { status: 409 });
+  }
   if (!recipients.length) return NextResponse.json({ error: "No hay suscripciones para esta audiencia." }, { status: 409 });
   if (body?.confirmedTargetCount !== undefined && body.confirmedTargetCount !== recipients.length) {
     return NextResponse.json({ error: "La audiencia cambió. Actualiza y confirma nuevamente antes de enviar.", targeted: recipients.length }, { status: 409 });
   }
-  const campaign = await prisma.pushCampaign.create({
+  const campaign = await prisma.$transaction(async (tx) => {
+    const created = await tx.pushCampaign.create({
     data: {
       title,
       subtitle,
@@ -281,6 +348,9 @@ export async function POST(request: NextRequest) {
       createdById: session.userId,
       createdByName: session.name,
     },
+    });
+    if (specific) await writeAuditLog(tx, { actor: staffAuditActor(session), action: "PUSH_SPECIFIC_CAMPAIGN_CREATED", entityType: "PUSH_CAMPAIGN", entityId: created.id, summary: "Campaña con destinatarios específicos", metadata: { customerIds, subscriptionIds: confirmedIds }, source: "api/push-campaigns" });
+    return created;
   });
 
   const absoluteImage = absoluteImageUrl(request, imageUrl);
