@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## Quality CI #514 aprobado — 2026-12-15
+
+Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.
+
 ## Corrección DAL www
 
 CI #513 falló en regresión HTTP 308 vs 200; demás controles aprobados. Corrección autorizada publicada en feat/mobile-access-isolation SHA 69f62347606041168008aacd7dc36d177717bd16: excepción exacta DAL en redirect www, seis pruebas adicionales de redirects, sin retirar pruebas. Nuevo CI pendiente. TLS, revisión final, fusión y despliegue pendientes; no modificar producción.
