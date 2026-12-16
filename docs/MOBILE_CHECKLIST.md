@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## Quality CI #510 aprobado
+
+PR #26, SHA web 0a82a23afa9c25aef03cd9504b9775e69877ed02, run https://github.com/deswebgroup/alento-app/actions/runs/49698795570 confirmado success. Protección de handlers excluidos cocina y public-home-admin publicada y CI aprobado. Pendientes APIs mixtas, pruebas HTTP aislamiento, proxy y APK Pro. Sin fusión ni despliegue.
+
 ## Sesiones por audiencia y API inicial
 
 PR #26, commit web 8ed98017f185602dc3bdae4298d606c03bb820e0. Audiencia firmada por entorno, legacy solo web, validación en auth y middleware, renovación conserva audiencia. Bloqueo APIs staff protegidas en cliente con excepciones públicas; protección inicial de mutaciones cross-origin. Pendientes: handlers excluidos, APIs mixtas/públicas, proxy Host, pruebas HTTP y APK. No se afirma aislamiento completo. CI al consultar: []. Sin despliegue ni fusión.
