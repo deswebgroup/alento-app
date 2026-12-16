@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## DAL por dominio implementado
+
+Rama feat/mobile-access-isolation, commit 3080615f308ad05e200d6b566fb4738e98402398, PR #26. Middleware entrega DAL específico por host; raíz/www/clientes conservan cliente, Pro usa huella recibida, desconocidos vacío. Cinco regresiones HTTP adicionales (19 casos en total). CI pendiente, TLS pendiente de validación, sin fusión ni despliegue. Próximo: comprobar CI, revisar consumidores/seguridad y TLS, solicitar autorización específica de fusión y despliegue. Cliente APK aún apunta a raíz; migración posterior.
+
 ## 2026-12-15 — firma Pro y dominios
 
 Responsable completó firma local Pro y entregó huella pública SHA-256 EF:00:A8:B3:E2:66:58:CF:58:CF:55:52:38:60:80:D7:FC:AF:BD:67:78:14:B5:FC:A6:7D:45:1A:58:74:43:1D. Instalación aún no confirmada. Capturas del responsable muestran clientes.alentopizza.com y pro.alentopizza.com registrados en EasyPanel alento-app puerto 3000, DNS creados en Hostinger y ambos cargando tienda actual; Chrome indica conexión no segura. Let's Encrypt solicitado por responsable, TLS válido pendiente. No introducir credenciales. Pendiente DAL por host, revisión de aislamiento y autorización de fusión/despliegue; main y producción no modificados por asistente. Cliente actual conserva origen raíz hasta migración aprobada.
