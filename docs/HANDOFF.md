@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## Separación móvil — audiencia de sesiones y protección API inicial
+
+Tokens nuevos firmados con audience web/customer/pro; legacy sin audiencia únicamente web. Lectura y emisión de sesiones rechazan tipo/entorno incompatible, middleware conserva audiencia al renovar. APIs staff protegidas por middleware bloqueadas en cliente salvo excepciones públicas existentes. Mutaciones móviles con Origin incompatible o Fetch-Site cruzado rechazadas en middleware. No cambia esquema ni duración de cookies. No es aislamiento exhaustivo: handlers excluidos del matcher conservan requireStaffSession pero requieren revisión CSRF propia; solicitudes sin Origin/Fetch-Site permitidas por compatibilidad, proxy Host pendiente de verificar; inventario de APIs públicas/mixtas, pruebas HTTP de replay y APK pendientes. No desplegar ni fusionar. Pruebas unitarias añadidas, CI pendiente.
+
 ## Separación móvil — política inicial de rutas
 
 En rama experimental, se bloquean páginas operativas inventariadas en host cliente y páginas comerciales en Pro mediante redirección a raíz sin caché; cuenta cliente ignora sesión staff. Se conservan rutas firmadas de seguimiento en cliente y reparto en Pro, y web general sin restricciones nuevas. Pruebas unitarias añadidas. Política de páginas por prefijos conocidos, no aislamiento exhaustivo de API ni prueba de identidad APK. Pendientes: inventario completo de handlers y consumidores, enlaces externos, CSRF/proxy, CI e integración, APK Pro, carrito y DAL. No desplegar. Sin migraciones ni cambios de infraestructura.

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { accessEnvironment, blocksAuthentication, blockedPage } from "@/lib/accessEnvironment";
+import { accessEnvironment, blocksAuthentication, blockedPage, sessionAllowed, crossOriginMutation, type AccessEnvironment } from "@/lib/accessEnvironment";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/observability";
 
@@ -201,6 +201,7 @@ async function readStaffSession(request: NextRequest) {
     if (!valid) return null;
 
     const payload = JSON.parse(new TextDecoder().decode(base64urlToBytes(encoded))) as {
+      audience?: AccessEnvironment;
       kind?: string;
       userId?: number;
       email?: string;
@@ -211,6 +212,7 @@ async function readStaffSession(request: NextRequest) {
     };
 
     if (payload.kind !== "staff" || !payload.exp || payload.exp <= Date.now()) return null;
+    if (!sessionAllowed(accessEnvironment(request.headers.get("host")), "staff", payload.audience)) return null;
     return payload;
   } catch {
     return null;
@@ -218,6 +220,7 @@ async function readStaffSession(request: NextRequest) {
 }
 
 async function refreshStaffSessionToken(session: {
+  audience?: AccessEnvironment;
   kind?: string;
   userId?: number;
   email?: string;
@@ -230,6 +233,7 @@ async function refreshStaffSessionToken(session: {
   if (!secret || session.kind !== "staff") return null;
 
   const payload = {
+    audience: session.audience,
     kind: "staff",
     userId: session.userId,
     email: session.email,
@@ -284,6 +288,9 @@ export async function middleware(request: NextRequest) {
   }
 
   const environment = accessEnvironment(request.headers.get("host"));
+  if (crossOriginMutation(environment, request.method, request.headers.get("host"), request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return withRequestId(NextResponse.json({ error: "Origen no autorizado." }, { status: 403 }), requestId);
+  }
   if (blockedPage(environment, pathname)) {
     const response = NextResponse.redirect(new URL("/", request.url));
     response.headers.set("Cache-Control", "no-store");
@@ -295,6 +302,9 @@ export async function middleware(request: NextRequest) {
 
   const protectedPage = isProtectedPage(pathname);
   const protectedApi = isProtectedApi(pathname);
+  if (environment === "customer" && protectedApi && !isPublicStaffApiException(pathname, request.method)) {
+    return withRequestId(NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403 }), requestId);
+  }
 
   // El middleware ahora cubre también la web pública para poder filtrar
   // Next-Action, pero no debe exigir sesión en rutas públicas.

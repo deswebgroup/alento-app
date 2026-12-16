@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessEnvironment, blocksAuthentication, blockedPage } from "./accessEnvironment";
+import { accessEnvironment, blocksAuthentication, blockedPage, sessionAllowed, crossOriginMutation } from "./accessEnvironment";
 
 describe("access environment", () => {
   it("recognizes exact hosts only", () => {
@@ -29,5 +29,23 @@ describe("page isolation", () => {
     for (const path of ["/", "/login", "/repartidor", "/api/catalog", "/club-alento"]) expect(blockedPage("pro", path)).toBe(false);
     expect(blockedPage("web", "/cart")).toBe(false);
     expect(blockedPage("web", "/interno")).toBe(false);
+  });
+});
+
+describe("session audience", () => {
+  it("preserves legacy web sessions but rejects replay across mobile hosts", () => {
+    expect(sessionAllowed("web", "staff")).toBe(true);
+    expect(sessionAllowed("pro", "staff")).toBe(false);
+    expect(sessionAllowed("pro", "staff", "web")).toBe(false);
+    expect(sessionAllowed("pro", "staff", "pro")).toBe(true);
+    expect(sessionAllowed("web", "staff", "pro")).toBe(false);
+    expect(sessionAllowed("customer", "staff", "customer")).toBe(false);
+    expect(sessionAllowed("pro", "customer", "pro")).toBe(false);
+    expect(sessionAllowed("customer", "customer", "customer")).toBe(true);
+  });
+  it("rejects cross-origin mobile mutations", () => {
+    expect(crossOriginMutation("pro", "POST", "pro.alentopizza.com", "https://clientes.alentopizza.com", "same-site")).toBe(true);
+    expect(crossOriginMutation("pro", "POST", "pro.alentopizza.com", "https://pro.alentopizza.com", "same-origin")).toBe(false);
+    expect(crossOriginMutation("web", "POST", "alentopizza.com", null, null)).toBe(false);
   });
 });

@@ -21,3 +21,17 @@ export function blockedPage(environment: AccessEnvironment, pathname: string): b
   const prefixes = environment === "customer" ? STAFF_PAGES : environment === "pro" ? CUSTOMER_PAGES : [];
   return prefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + "/"));
 }
+
+export function sessionAllowed(environment: AccessEnvironment, kind: "staff" | "customer", audience?: string): boolean {
+  if (environment === "customer" && kind === "staff") return false;
+  if (environment === "pro" && kind === "customer") return false;
+  return audience === environment || (environment === "web" && audience === undefined);
+}
+
+export function crossOriginMutation(environment: AccessEnvironment, method: string, host: string | null, origin: string | null, fetchSite: string | null): boolean {
+  if (environment === "web" || ["GET", "HEAD", "OPTIONS"].includes(method)) return false;
+  if (fetchSite === "cross-site" || fetchSite === "same-site") return true;
+  if (!origin) return false;
+  try { const url = new URL(origin); return url.protocol !== "https:" || url.host.toLowerCase() !== host?.toLowerCase(); }
+  catch { return true; }
+}
