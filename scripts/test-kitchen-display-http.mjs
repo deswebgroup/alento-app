@@ -1,6 +1,7 @@
 // Regression through the real production-mode Next server; CI database only.
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import { request as httpRequest } from "node:http";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { PrismaClient } from "@prisma/client";
@@ -17,9 +18,9 @@ const url = origin + "/api/cocina/pantalla/configuracion";
 const legacyKey = "kitchen.customer_display";
 const key = "kitchen.customer_display.v2";
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3100"], { stdio: "inherit", env: process.env });
-function cookie(user, sessionVersion = user.sessionVersion) {
+function cookie(user, sessionVersion = user.sessionVersion, audience) {
   const payload = Buffer.from(JSON.stringify({
-    kind: "staff", userId: user.id, email: user.email, name: user.name,
+    kind: "staff", audience, userId: user.id, email: user.email, name: user.name,
     roles: user.roles, sessionVersion, exp: Date.now() + 3600000,
   })).toString("base64url");
   return "alento_staff_session=" + payload + "." + createHmac("sha256", secret).update(payload).digest("base64url");
@@ -51,6 +52,40 @@ try {
   const kitchen = await prisma.user.create({ data: { name: "CI Kitchen", email: "display-ci-kitchen@example.invalid", passwordHash: "not-a-login", roles: ["KITCHEN"] } });
   const adminCookie = cookie(admin);
   const kitchenCookie = cookie(kitchen);
+
+  // Explicit Host via node:http (fetch may rewrite Host). No real login, OTP or push.
+  async function isolation(path, host, expected, { method = "GET", auth, origin: requestOrigin } = {}) {
+    const status = await new Promise((resolve, reject) => {
+      const req = httpRequest(origin + path, {
+        method, headers: { host, ...(auth ? { cookie: auth } : {}), ...(requestOrigin ? { origin: requestOrigin } : {}) },
+        timeout: 25000,
+      }, res => { res.resume(); res.on("end", () => resolve(res.statusCode)); });
+      req.on("error", reject);
+      req.on("timeout", () => req.destroy(new Error("Isolation HTTP timeout")));
+      req.end();
+    });
+    assert.equal(status, expected, method + " " + host + path);
+  }
+  const customerHost = "clientes.alentopizza.com";
+  const proHost = "pro.alentopizza.com";
+  const webHost = "alentopizza.com";
+  const proCookie = cookie(admin, admin.sessionVersion, "pro");
+  await isolation("/api/auth/staff/login", customerHost, 403, { method: "POST" });
+  await isolation("/api/auth/customer/verify", proHost, 403, { method: "POST" });
+  await isolation("/api/cocina/pantalla/configuracion", customerHost, 403, { auth: adminCookie });
+  await isolation("/api/cocina/pantalla/configuracion", proHost, 401, { auth: adminCookie });
+  await isolation("/api/cocina/pantalla/configuracion", proHost, 200, { auth: proCookie });
+  await isolation("/api/cocina/pantalla/configuracion", webHost, 401, { auth: proCookie });
+  await isolation("/api/cocina/pantalla/configuracion", webHost, 200, { auth: adminCookie });
+  await isolation("/api/public-home-admin", proHost, 403, { method: "PUT", auth: proCookie, origin: "https://clientes.alentopizza.com" });
+  await isolation("/api/club-settings", customerHost, 200);
+  await isolation("/api/club-settings", customerHost, 403, { method: "PUT" });
+  await isolation("/api/catalog", proHost, 200);
+  await isolation("/api/push?scope=staff", customerHost, 403);
+  await isolation("/api/push", proHost, 403);
+  await isolation("/api/public-checkout/eligibility", proHost, 403, { method: "POST" });
+  console.log("Mobile access isolation HTTP regression passed (14 cases).");
+
   // El enlace histórico abre la sección integrada, sin alterar permisos.
   const legacyPage = await fetch(origin + "/personalizacion", { headers: { cookie: adminCookie }, redirect: "manual", signal: AbortSignal.timeout(25000) });
   assert.equal(legacyPage.status, 307);

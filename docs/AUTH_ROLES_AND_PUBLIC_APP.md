@@ -1,5 +1,9 @@
 # Autenticación, roles y acceso de clientes
 
+## Regresión HTTP de aislamiento móvil
+
+CI #511 aprobado (49699758215). Workflow real .github/workflows/quality-ci.yml ya ejecuta scripts/test-kitchen-display-http.mjs; se añaden 14 casos HTTP con Host explícito y cookies firmadas de prueba, únicamente DB efímera CI. Sin OTP, notificaciones ni pedidos reales. Verifica rechazo login cruzado, replay staff, compatibilidad legacy web, CSRF en handler excluido, catálogo y APIs mixtas. CI pendiente; no cubre todavía emisión OTP real, renovación ni proxy TLS. No fusionar ni desplegar.
+
 ## APIs mixtas — primera matriz
 
 CI #510 aprobado (49698795570). Revisados handlers catalog, club-settings, public-checkout/eligibility y push. Se conserva catálogo compartido y lectura Club; cliente no modifica Club ni usa scope staff Push; Pro no usa scope cliente Push ni elegibilidad checkout público. Web intacta. Permisos existentes permanecen. Pruebas unitarias de matriz añadidas; CI pendiente. No es inventario exhaustivo ni prueba HTTP. Revisar consumidores de checkout y push Pro antes de fusión; proxy y APK pendientes.
