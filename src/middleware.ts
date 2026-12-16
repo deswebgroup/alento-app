@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { accessEnvironment, blocksAuthentication, blockedPage, sessionAllowed, crossOriginMutation, type AccessEnvironment } from "@/lib/accessEnvironment";
+import { accessEnvironment, blocksAuthentication, blockedPage, blocksMixedApi, sessionAllowed, crossOriginMutation, type AccessEnvironment } from "@/lib/accessEnvironment";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/observability";
 
@@ -296,7 +296,7 @@ export async function middleware(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store");
     return withRequestId(response, requestId);
   }
-  if (blocksAuthentication(environment, pathname)) {
+  if (blocksAuthentication(environment, pathname) || blocksMixedApi(environment, pathname, request.method, request.nextUrl.searchParams.get("scope"))) {
     return withRequestId(NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403 }), requestId);
   }
 

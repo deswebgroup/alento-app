@@ -49,3 +49,20 @@ describe("session audience", () => {
     expect(crossOriginMutation("web", "POST", "alentopizza.com", null, null)).toBe(false);
   });
 });
+
+import { blocksMixedApi } from "./accessEnvironment";
+
+describe("mixed API policy", () => {
+  it("keeps public reads and separates push scopes and checkout", () => {
+    expect(blocksMixedApi("customer", "/api/club-settings", "GET")).toBe(false);
+    expect(blocksMixedApi("customer", "/api/club-settings", "PUT")).toBe(true);
+    expect(blocksMixedApi("pro", "/api/club-settings", "PUT")).toBe(false);
+    expect(blocksMixedApi("pro", "/api/push", "POST", null)).toBe(true);
+    expect(blocksMixedApi("pro", "/api/push", "POST", "staff")).toBe(false);
+    expect(blocksMixedApi("customer", "/api/push", "GET", "staff")).toBe(true);
+    expect(blocksMixedApi("customer", "/api/push", "POST", null)).toBe(false);
+    expect(blocksMixedApi("pro", "/api/public-checkout/eligibility", "POST")).toBe(true);
+    expect(blocksMixedApi("web", "/api/push", "POST", null)).toBe(false);
+    expect(blocksMixedApi("pro", "/api/catalog", "GET")).toBe(false);
+  });
+});

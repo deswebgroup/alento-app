@@ -1,5 +1,9 @@
 # Autenticación, roles y acceso de clientes
 
+## APIs mixtas — primera matriz
+
+CI #510 aprobado (49698795570). Revisados handlers catalog, club-settings, public-checkout/eligibility y push. Se conserva catálogo compartido y lectura Club; cliente no modifica Club ni usa scope staff Push; Pro no usa scope cliente Push ni elegibilidad checkout público. Web intacta. Permisos existentes permanecen. Pruebas unitarias de matriz añadidas; CI pendiente. No es inventario exhaustivo ni prueba HTTP. Revisar consumidores de checkout y push Pro antes de fusión; proxy y APK pendientes.
+
 ## Seguridad de handlers excluidos
 
 Quality CI #509 aprobado para 8ed9801 (run 49697886539). Se añade control de entorno y origen en handlers exactos cocina/pantalla/configuracion y public-home-admin, antes de leer body, preservando exclusión del matcher y requireStaffSession. Web sin cambio de política. CI del nuevo cambio pendiente; no desplegar. Falta revisión API mixta, proxy y pruebas HTTP.

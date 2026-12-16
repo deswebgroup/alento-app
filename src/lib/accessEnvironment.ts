@@ -35,3 +35,12 @@ export function crossOriginMutation(environment: AccessEnvironment, method: stri
   try { const url = new URL(origin); return url.protocol !== "https:" || url.host.toLowerCase() !== host?.toLowerCase(); }
   catch { return true; }
 }
+
+export function blocksMixedApi(environment: AccessEnvironment, pathname: string, method: string, scope?: string | null): boolean {
+  const path = pathname.replace(/\/+$/, "");
+  if (environment === "web") return false;
+  if (path === "/api/push") return environment === "pro" ? scope !== "staff" : scope === "staff";
+  if (path === "/api/club-settings") return environment === "customer" && !["GET", "HEAD", "OPTIONS"].includes(method);
+  if (path === "/api/public-checkout/eligibility") return environment === "pro";
+  return false;
+}
