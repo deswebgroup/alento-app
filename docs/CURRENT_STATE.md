@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Quality CI #508 aprobado
+
+PR borrador #26, commit web 42af086020412f4a7a99da2a180af0443c73a033. Run https://github.com/deswebgroup/alento-app/actions/runs/49695940517: dependencias, Prisma, migraciones efímeras, consistencia, lint, TypeScript, tests, build y regresión HTTP cocina aprobados. No equivale a aislamiento integral ni validación productiva. Pendientes API, proxy/CSRF, DAL, carrito, piloto Pro y pruebas reales. No fusionar ni desplegar.
+
 ## PR de separación web
 
 PR borrador #26 https://github.com/deswebgroup/alento-app/pull/26, head 42af086020412f4a7a99da2a180af0443c73a033, base main 279f987. Abierto para CI y revisión; no fusionar ni desplegar. CI al consultar: [{"id":49695940517,"status":"queued","conclusion":null}]. Pendientes de aislamiento API, integración y piloto Pro permanecen. No se ejecutaron pruebas locales.
