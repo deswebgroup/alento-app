@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Separación móvil — primera entrega parcial
+
+Alcance aprobado por responsable. Rama feat/mobile-access-isolation desde 279f987 (Quality CI 49679352822 success). Primera entrega: identificación por Host exacto, login compartido con modo fijo, raíz Pro redirige a login o módulo por rol, raíz cliente no prioriza staff, middleware bloquea autenticación cruzada. Sin cambios de cookies, schema, DNS ni EasyPanel. No constituye aislamiento completo: faltan inventario y control de rutas/API, excepciones middleware, CSRF/proxy, carrito, DAL, SEO, pruebas de integración y APK Pro. Host no prueba identidad de APK. No desplegar ni fusionar. Pruebas unitarias añadidas; ejecución CI pendiente. Reversión: descartar rama. Siguiente: completar políticas y pruebas antes de habilitar orígenes. 
+
 ## 2026-12-15 — Asociación Android piloto 2B (aprobada)
 
 Responsable confirmó firma local del piloto y ausencia de autodespliegue; autorizó asociación en main con CI obligatorio antes de despliegue manual. Base 2203efd7cee4c1c27e3639d41fd1f7e0518b1d51. Consulta HTTPS productiva de /.well-known/assetlinks.json devolvió 404. Se añade exclusivamente public/.well-known/assetlinks.json para com.alentopizza.mobile.customer.pilot y certificado público de prueba, relación handle_all_urls, sin use_as_origin. Sin cambios de lógica, dependencias, permisos, migraciones ni infraestructura. Checklist canónico en rama móvil. Validar JSON, Quality CI exacto, versión desplegada, HTTP 200 application/json sin redirección y TWA supervisada sin pedidos/login/push. Reversión: revert del cambio estático y despliegue manual tras CI; no restaurar DB. CI y producción pendientes; no garantizar cero interrupciones. No fusionar rama móvil.

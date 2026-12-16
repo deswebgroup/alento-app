@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { accessEnvironment, blocksAuthentication } from "@/lib/accessEnvironment";
 import { prisma } from "@/lib/prisma";
 import { logError } from "@/lib/observability";
 
@@ -280,6 +281,11 @@ export async function middleware(request: NextRequest) {
       }),
       requestId,
     );
+  }
+
+  const environment = accessEnvironment(request.headers.get("host"));
+  if (blocksAuthentication(environment, pathname)) {
+    return withRequestId(NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403 }), requestId);
   }
 
   const protectedPage = isProtectedPage(pathname);
