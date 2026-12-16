@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## Sesiones por audiencia y API inicial
+
+PR #26, commit web 8ed98017f185602dc3bdae4298d606c03bb820e0. Audiencia firmada por entorno, legacy solo web, validación en auth y middleware, renovación conserva audiencia. Bloqueo APIs staff protegidas en cliente con excepciones públicas; protección inicial de mutaciones cross-origin. Pendientes: handlers excluidos, APIs mixtas/públicas, proxy Host, pruebas HTTP y APK. No se afirma aislamiento completo. CI al consultar: []. Sin despliegue ni fusión.
+
 ## Quality CI #508 aprobado
 
 PR borrador #26, commit web 42af086020412f4a7a99da2a180af0443c73a033. Run https://github.com/deswebgroup/alento-app/actions/runs/49695940517: dependencias, Prisma, migraciones efímeras, consistencia, lint, TypeScript, tests, build y regresión HTTP cocina aprobados. No equivale a aislamiento integral ni validación productiva. Pendientes API, proxy/CSRF, DAL, carrito, piloto Pro y pruebas reales. No fusionar ni desplegar.
