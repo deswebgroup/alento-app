@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-15 (Bogotá) — Push Clientes: candidato de selección individual
+
+Responsable reportó activación de Push en APK Clientes 0.1.4, permiso Android concedido y suscripción visible en centro administrativo (Android/Chrome estimado, no identifica instalación TWA). Recepción aún no verificada. Aprobó clientes específicos y prueba individual. Candidato web publicado en feat/push-targeted-delivery, SHA 390adfb74f7301a73161f838f3b14f00278b7936, PR #27 https://github.com/deswebgroup/alento-app/pull/27. Quality CI https://github.com/deswebgroup/alento-app/actions/runs/49718058006 en curso al consultar; no fusionado, no desplegado. Reutiliza Web Push; confirmación exacta de IDs, consentimiento comercial, ADMIN, prueba individual de cuenta verificada y auditoría separada; sin migraciones ni nueva APK. Límites selección 50 clientes/500 suscripciones. Sin envío real. Siguiente: verificar CI y revisión de integración/visual, autorización específica de fusión y despliegue manual; seleccionar solo dispositivo propio y confirmar recepción abierta/minimizada/cerrada con autorización. Luego pedidos/pagos, validación Pro y GPS conforme a AGENTS. Main conserva 7852a966; no fusionar rama móvil.
+
+
 ## Validación real Clientes 0.1.4 — 2026-12-15 (Bogotá)
 
 Responsable reporta 9/9 correctas: actualización sin desinstalar, apertura automática, sin barra navegador, inicio, login exclusivamente WhatsApp, OTP, menú/carrito, persistencia sesión y recuperación conexión. Build 5, commit be0a1e9aab0c5af4ffc79d69c0389f7a3c8758b5; Android Customer Pilot CI #7 (49714528786) y Lab #16 (49714528785) success verificados. Artefacto 16960899188. Dominio clientes.alentopizza.com validado funcionalmente por responsable; Pro Google Maps previamente confirmado. Etapa migración Clientes cerrada para alcance probado; no se probaron pedidos reales, pagos ni Push. Siguiente: analizar Push Clientes por nuevo origen y reutilizar infraestructura existente, propuesta y aprobación antes de cambios funcionales. GPS nativo Pro pendiente. Sin cambios de producción en este registro.
