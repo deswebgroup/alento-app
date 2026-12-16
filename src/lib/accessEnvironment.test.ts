@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accessEnvironment, blocksAuthentication } from "./accessEnvironment";
+import { accessEnvironment, blocksAuthentication, blockedPage } from "./accessEnvironment";
 
 describe("access environment", () => {
   it("recognizes exact hosts only", () => {
@@ -16,5 +16,18 @@ describe("access environment", () => {
     expect(blocksAuthentication("web", "/api/auth/staff/login")).toBe(false);
     expect(blocksAuthentication("pro", "/api/auth/staff/login")).toBe(false);
     expect(blocksAuthentication("customer", "/api/auth/customer/verify-code")).toBe(false);
+  });
+});
+
+describe("page isolation", () => {
+  it("blocks operational pages on customer host", () => {
+    for (const path of ["/interno/menu", "/repartidor/pedido/token", "/caja/nomina/1/imprimir", "/setup/admin"]) expect(blockedPage("customer", path)).toBe(true);
+    expect(blockedPage("customer", "/seguimiento/token")).toBe(false);
+  });
+  it("blocks storefront on Pro without affecting web or staff routes", () => {
+    for (const path of ["/menu/pizza", "/cart", "/cuenta", "/home2/menu"]) expect(blockedPage("pro", path)).toBe(true);
+    for (const path of ["/", "/login", "/repartidor", "/api/catalog", "/club-alento"]) expect(blockedPage("pro", path)).toBe(false);
+    expect(blockedPage("web", "/cart")).toBe(false);
+    expect(blockedPage("web", "/interno")).toBe(false);
   });
 });

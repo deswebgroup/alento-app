@@ -1,5 +1,9 @@
 # Autenticación, roles y acceso de clientes
 
+## Separación móvil — política inicial de rutas
+
+En rama experimental, se bloquean páginas operativas inventariadas en host cliente y páginas comerciales en Pro mediante redirección a raíz sin caché; cuenta cliente ignora sesión staff. Se conservan rutas firmadas de seguimiento en cliente y reparto en Pro, y web general sin restricciones nuevas. Pruebas unitarias añadidas. Política de páginas por prefijos conocidos, no aislamiento exhaustivo de API ni prueba de identidad APK. Pendientes: inventario completo de handlers y consumidores, enlaces externos, CSRF/proxy, CI e integración, APK Pro, carrito y DAL. No desplegar. Sin migraciones ni cambios de infraestructura.
+
 Estado: **PRIMERA VERSIÓN IMPLEMENTADA**
 
 Última actualización: 2026-11-29.

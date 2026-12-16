@@ -13,3 +13,11 @@ export function blocksAuthentication(environment: AccessEnvironment, pathname: s
   return (environment === "customer" && (under("/api/auth/staff") || under("/setup"))) ||
     (environment === "pro" && under("/api/auth/customer"));
 }
+
+const STAFF_PAGES = ["/interno", "/pedidos", "/cocina", "/clientes", "/cupones", "/caja", "/inventario", "/turnos", "/club-alento", "/notificaciones", "/metricas", "/auditoria", "/salud-sistema", "/configuracion", "/personalizacion", "/usuarios", "/masa", "/repartidor", "/setup", "/integraciones"];
+const CUSTOMER_PAGES = ["/menu", "/cart", "/club", "/cuenta", "/seguimiento", "/ubicacion", "/domicilios", "/home2"];
+
+export function blockedPage(environment: AccessEnvironment, pathname: string): boolean {
+  const prefixes = environment === "customer" ? STAFF_PAGES : environment === "pro" ? CUSTOMER_PAGES : [];
+  return prefixes.some(prefix => pathname === prefix || pathname.startsWith(prefix + "/"));
+}
