@@ -19,7 +19,7 @@ import androidx.browser.trusted.TrustedWebActivityIntentBuilder
 /** Supervised public browsing only. The website retains all its normal permissions and actions. */
 class MainActivity : Activity() {
     private val origin = Uri.parse(PilotTarget.ORIGIN)
-    private val menu = Uri.parse(PilotTarget.MENU)
+    private val home = Uri.parse(PilotTarget.HOME)
     private val handler = Handler(Looper.getMainLooper())
     private var connection: CustomTabsServiceConnection? = null
     private var bound = false
@@ -47,12 +47,12 @@ class MainActivity : Activity() {
         column.addView(TextView(this).apply { text = "Alentó Pizza · Piloto"; textSize = 24f })
         column.addView(TextView(this).apply { text = "PRUEBA SUPERVISADA · CATÁLOGO REAL"; textSize = 13f })
         status = TextView(this).apply {
-            text = "Consulta el menú sin iniciar sesión ni confirmar pedidos. No autorices notificaciones durante la prueba."
+            text = "Consulta Alentó Pizza sin iniciar sesión ni confirmar pedidos. No autorices notificaciones durante la prueba."
             textSize = 16f
             accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         column.addView(status)
-        open = Button(this).apply { text = "Abrir menú"; setOnClickListener { connect() } }
+        open = Button(this).apply { text = "Abrir Alentó Pizza"; setOnClickListener { connect() } }
         column.addView(open)
         fallback = Button(this).apply {
             text = "Abrir en navegador"
@@ -64,7 +64,7 @@ class MainActivity : Activity() {
                 try {
                     CustomTabsIntent.Builder().build().apply {
                         intent.setPackage(browser)
-                    }.launchUrl(this@MainActivity, menu)
+                    }.launchUrl(this@MainActivity, home)
                 } catch (_: RuntimeException) { fail("No se pudo abrir el navegador.") }
             }
         }
@@ -96,9 +96,9 @@ class MainActivity : Activity() {
                         val verified = pilotSession ?: return
                         handler.removeCallbacks(timeout)
                         launched = true
-                        status.text = "Dominio verificado. Menú abierto."
+                        status.text = "Dominio verificado. Inicio abierto."
                         try {
-                            TrustedWebActivityIntentBuilder(menu).build(verified).launchTrustedWebActivity(this@MainActivity)
+                            TrustedWebActivityIntentBuilder(home).build(verified).launchTrustedWebActivity(this@MainActivity)
                         } catch (_: RuntimeException) { fail("No se pudo abrir la aplicación web.") }
                     }
                 }
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
         super.onResume()
         if (launched && paused) {
             disconnect()
-            status.text = "Puedes volver a abrir el menú."
+            status.text = "Puedes volver a abrir Alentó Pizza."
             open.isEnabled = true
         }
     }

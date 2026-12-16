@@ -7,7 +7,7 @@ if(!sdk)throw Error("SDK no disponible");
 const tools=join(sdk,"build-tools","35.0.0"),apk="pilot/build/outputs/apk/release/pilot-release-unsigned.apk";
 const aapt=(...args)=>execFileSync(join(tools,"aapt"),args,{encoding:"utf8"});
 const pkg="com.alentopizza.mobile.customer.pilot",badging=aapt("dump","badging",apk);
-if(!badging.includes("package: name='"+pkg+"'")||!badging.includes("versionName='0.1.0-pilot'")||badging.includes("application-debuggable"))throw Error("APK piloto no corresponde");
+if(!badging.includes("package: name='"+pkg+"'")||!badging.includes("versionName='0.1.1-pilot'")||!badging.includes("versionCode='2'")||badging.includes("application-debuggable"))throw Error("APK piloto no corresponde");
 const allowed=new Set(["android.permission.INTERNET","android.permission.ACCESS_NETWORK_STATE",pkg+".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"]);
 for(const line of aapt("dump","permissions",apk).split("\n").filter(l=>l.includes("uses-permission"))){
  const match=line.match(/uses-permission[^:]*:\s*name='([^']+)'/);

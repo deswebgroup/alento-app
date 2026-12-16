@@ -9,8 +9,8 @@ android {
         applicationId = "com.alentopizza.mobile.customer.pilot"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-pilot"
+        versionCode = 2
+        versionName = "0.1.1-pilot"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
