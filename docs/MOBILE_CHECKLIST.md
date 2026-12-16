@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## Separación web — política inicial de páginas publicada
+
+Rama feat/mobile-access-isolation, commit 42af086020412f4a7a99da2a180af0443c73a033. Bloqueo de páginas comerciales en Pro y operativas en cliente; cuenta cliente ignora sesión staff. Pruebas unitarias añadidas, CI sin ejecución registrada al consultar. No desplegar: falta aislamiento exhaustivo de APIs, proxy/CSRF, integración, carrito, DAL y piloto Pro. Main intacto. Siguiente: completar revisión de handlers y habilitar CI de rama antes de pruebas reales.
+
 ## Separación de accesos — implementación parcial publicada
 
 Rama web feat/mobile-access-isolation, commit 0a51cdc7490977661fa5b69a983f04a632323d70 desde main 279f987. Contexto por host exacto, login compartido fijo, raíz Pro con login obligatorio o módulo por rol, raíz cliente sin prioridad staff, bloqueo de APIs de autenticación cruzada. Pruebas unitarias añadidas; CI no confirmado. No es aislamiento completo: inventario y política rutas/API, proxy/CSRF, carrito, DAL, SEO y pruebas integración pendientes. No desplegar. Siguiente: completar aislamiento y preparar piloto Pro. Main y EasyPanel intactos.
