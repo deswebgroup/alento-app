@@ -2,6 +2,7 @@ import type { Prisma, UserRole } from "@prisma/client";
 
 export type PushAudience =
   | "CUSTOMERS"
+  | "CUSTOMERS_SPECIFIC"
   | "CUSTOMERS_LINKED"
   | "CUSTOMERS_UNLINKED"
   | "ALL_STAFF"
@@ -90,6 +91,7 @@ export function isPushAudience(
   return [
     "CUSTOMERS",
     "CUSTOMERS_LINKED",
+    "CUSTOMERS_SPECIFIC",
     "CUSTOMERS_UNLINKED",
     "ALL_STAFF",
     "DRIVERS",
@@ -112,12 +114,12 @@ export function isPushActionType(
 }
 
 export const PUSH_AUDIENCES: PushAudience[] = [
-  "CUSTOMERS", "CUSTOMERS_LINKED", "CUSTOMERS_UNLINKED", "DRIVERS", "KITCHEN", "POS", "ADMIN", "ALL_STAFF",
+  "CUSTOMERS", "CUSTOMERS_LINKED", "CUSTOMERS_UNLINKED", "CUSTOMERS_SPECIFIC", "DRIVERS", "KITCHEN", "POS", "ADMIN", "ALL_STAFF",
 ];
 
 // Las audiencias históricas y operativas siguen siendo válidas para lectura y diagnóstico.
 export const PUSH_CAMPAIGN_AUDIENCES = [
-  "CUSTOMERS", "CUSTOMERS_LINKED", "CUSTOMERS_UNLINKED", "DRIVERS",
+  "CUSTOMERS", "CUSTOMERS_LINKED", "CUSTOMERS_UNLINKED", "DRIVERS", "CUSTOMERS_SPECIFIC",
 ] as const satisfies readonly PushAudience[];
 
 export type PushCampaignAudience = (typeof PUSH_CAMPAIGN_AUDIENCES)[number];
@@ -127,11 +129,12 @@ export function isPushCampaignAudience(value: unknown): value is PushCampaignAud
 }
 
 export function isCustomerPushAudience(audience: PushAudience) {
-  return audience === "CUSTOMERS" || audience === "CUSTOMERS_LINKED" || audience === "CUSTOMERS_UNLINKED";
+  return audience === "CUSTOMERS_SPECIFIC" || audience === "CUSTOMERS" || audience === "CUSTOMERS_LINKED" || audience === "CUSTOMERS_UNLINKED";
 }
 
 // Única selección para el conteo y para el envío manual.
 export function pushAudienceWhere(audience: PushAudience): Prisma.DriverPushSubscriptionWhereInput {
+  if (audience === "CUSTOMERS_SPECIFIC") return { id: { in: [] } }; // Nunca ampliar una selección explícita.
   if (isCustomerPushAudience(audience)) {
     return {
       customerOptIn: true,

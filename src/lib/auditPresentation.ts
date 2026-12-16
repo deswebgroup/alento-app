@@ -13,6 +13,9 @@ const ACTION_LABELS: Record<string, string> = {
   INVENTORY_MOVEMENT_CREATED: "Movimiento de inventario registrado",
   INVENTORY_PURCHASE_CREATED: "Compra de inventario registrada",
   INVENTORY_PURCHASE_PAID: "Compra de inventario pagada",
+  PUSH_INDIVIDUAL_TEST_REQUESTED: "Prueba Push individual solicitada",
+  PUSH_INDIVIDUAL_TEST_RESULT: "Resultado de prueba Push individual",
+  PUSH_SPECIFIC_CAMPAIGN_CREATED: "Campaña Push con clientes específicos",
   PUSH_CAMPAIGN_ARCHIVED: "Campaña retirada de métricas",
   PUSH_CAMPAIGN_RESTORED: "Campaña restaurada",
   USER_CREATED: "Usuario creado",
@@ -57,6 +60,7 @@ const ENTITY_LABELS: Record<string, string> = {
   INVENTORY_MOVEMENT: "Movimiento de inventario",
   INVENTORY_PURCHASE: "Compra de inventario",
   PUSH_CAMPAIGN: "Campaña Push",
+  PUSH_SUBSCRIPTION: "Suscripción Push",
   USER: "Usuario",
   ORDER: "Pedido",
   PAYMENT: "Pago",
@@ -212,6 +216,7 @@ const DETAIL_KEY_LABELS: Record<string, string> = {
 };
 
 const SOURCE_LABELS: Record<string, string> = {
+  "api/push-campaigns": "Centro de notificaciones Push",
   "api/dough-preparations": "Preparación de masa",
   "api/inventario": "Inventario",
   "api/orders": "Pedidos · creación POS",

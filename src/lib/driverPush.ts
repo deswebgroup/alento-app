@@ -1,4 +1,4 @@
-import type { UserRole } from "@prisma/client";
+import type { Prisma, UserRole } from "@prisma/client";
 import webPush from "web-push";
 import { prisma } from "@/lib/prisma";
 import { pushAudienceWhere, type PushAudience } from "@/lib/pushCampaigns";
@@ -479,9 +479,9 @@ export async function sendCustomerPushToCustomer(
 
 // Las campañas manuales usan los mismos filtros que sus contadores.
 // No modifica el envío transaccional ni las alertas de operación.
-export async function findPushCampaignRecipients(audience: PushAudience) {
+export async function findPushCampaignRecipients(audience: PushAudience, restriction?: Prisma.DriverPushSubscriptionWhereInput) {
   return prisma.driverPushSubscription.findMany({
-    where: pushAudienceWhere(audience),
+    where: { AND: [pushAudienceWhere(audience), ...(restriction ? [restriction] : [])] },
     select: { id: true, userId: true, customerId: true, staffOptIn: true, customerOptIn: true, endpoint: true, p256dh: true, auth: true },
   });
 }

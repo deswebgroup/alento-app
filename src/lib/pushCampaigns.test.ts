@@ -15,7 +15,7 @@ describe("audiencias Push", () => {
     expect(isPushAudience("UNKNOWN")).toBe(false);
   });
   it("limita nuevas campañas a clientes y domiciliarios sin perder lectura histórica", () => {
-    expect(PUSH_CAMPAIGN_AUDIENCES).toEqual(["CUSTOMERS", "CUSTOMERS_LINKED", "CUSTOMERS_UNLINKED", "DRIVERS"]);
+    expect(PUSH_CAMPAIGN_AUDIENCES).toEqual(["CUSTOMERS", "CUSTOMERS_LINKED", "CUSTOMERS_UNLINKED", "DRIVERS", "CUSTOMERS_SPECIFIC"]);
     for (const audience of PUSH_CAMPAIGN_AUDIENCES) expect(isPushCampaignAudience(audience)).toBe(true);
     for (const audience of ["KITCHEN", "POS", "ADMIN", "ALL_STAFF"]) {
       expect(isPushAudience(audience)).toBe(true);

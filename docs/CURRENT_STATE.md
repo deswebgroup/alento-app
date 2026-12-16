@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-15 — Selección Push individual y clientes específicos (aprobado)
+
+Candidato web en feat/push-targeted-delivery, base main 7852a9663e7312727579afea98794dae603e0c93. Se reutilizan /api/push-campaigns y motor driverPush; selección comercial por clientes (máx. 50/500 suscripciones) con comparación exacta de IDs y permisos vigentes; audiencia específica falla cerrada sin selección. Diagnóstico individual ADMIN de una suscripción de cuenta verificada con permiso comercial, sin campaña ni aperturas comerciales, con auditoría de solicitud y resultado. Etiqueta Android/Chrome sigue siendo estimación; no identifica TWA. No hay migraciones, APK, cambios de infraestructura ni envíos reales. Pruebas unitarias de selección añadidas; ejecución local no disponible en esta sesión; CI y revisión de integración/visual pendientes. No desplegar ni fusionar sin revisión CI y autorización específica. Reversión: revert del candidato web; conservar VAPID y suscripciones. Siguiente: verificar CI exacto, revisar integración y probar solo dispositivo propio con autorización después de despliegue manual.
+
+
 ## Quality CI #514 aprobado — 2026-12-15
 
 Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.
