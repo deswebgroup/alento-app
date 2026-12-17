@@ -730,11 +730,3 @@ La tarjeta pública es ahora compartida con POS (tema claro y acciones propias m
 
 
 Corte de calidad 2026-12-13: compra pública y carrito compartido integrados en main; CI #482 y #484–#490 aprobados. POS adopta densidad compacta independiente del cliente. Confirmar SHA y validación productiva en CURRENT_STATE.md; no alterar precios o reglas por ajustes visuales.
-
-## Precios públicos · 2026-12-16
-
-La carta, categoría y ficha usan publicStartingPrice.ts. publicSeoPrices.ts adapta los registros de Prisma. El menor precio activo de masa se determina por valor, sin depender del orden de visualización. Arma tu pizza conserva la referencia de la pizza completa más económica y el respaldo de $14.900 sin datos. Esa referencia no genera una oferta de precio fijo en JSON-LD. Los combos reutilizan comboPriceRangeFromRecord y muestran «Desde» si el máximo supera el mínimo. Configuración, importes por tamaño, cobro, carrito y POS permanecen sin cambios.
-
-## SEO de carta móvil · 2026-12-16
-
-El servidor entrega enlaces alfabéticos en /menu y PublicMenuClient mantiene la compra rápida desde foto y botón +. El título abre la URL histórica de la ficha. Los destacados participan en enlaces de pedido por ID. productCopy.ts adapta textos de catálogo para fichas, categorías, vista rápida, fotos y metadatos. Los textos editoriales de pizza solo se aplican si coincide la receta publicada. La Chicharrona indica mozzarella importada sin país ni marca. Sitemap incorpora imágenes y excluye categorías vacías, que también indican noindex. Validar tras el despliegue las URL en Search Console, imágenes y compra móvil. No se modifican precios ni configuradores.

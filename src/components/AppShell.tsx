@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import PublicMobileNav from "@/components/PublicMobileNav";
+import PublicStoreClosedNotice from "@/components/PublicStoreClosedNotice";
 import PublicTracking from "@/components/PublicTracking";
 import { isHome2Path } from "@/lib/home2Preview";
 import StaffStoreStatus from "@/components/StaffStoreStatus";
@@ -361,7 +362,9 @@ export default function AppShell({
     if (publicNavActive) {
       return (
         <>
-          {publicTrackingSurface ? <PublicTracking>{children}</PublicTracking> : children}
+          {children}
+          {publicTrackingSurface && <PublicTracking />}
+          <PublicStoreClosedNotice />
           <PublicMobileNav
             active={publicNavActive}
             cartCount={publicCartCount}

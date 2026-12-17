@@ -1175,25 +1175,6 @@ main:has(> div > header.alento-dark) aside.alento-card > div:last-child {
   color: #ff3439;
 }
 
-/* Mantener el importe completo incluso cuando "Desde" necesita otra línea. */
-.alento-public-menu .alento-product-card-footer {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-
-.alento-public-menu .alento-product-card-price {
-  flex: 1 0 min-content;
-  max-width: 100%;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  line-height: 1.2;
-}
-
-.alento-public-menu .alento-product-card-action {
-  margin-left: auto;
-}
-
 .alento-product-card-action {
   display: inline-flex;
   height: 34px;

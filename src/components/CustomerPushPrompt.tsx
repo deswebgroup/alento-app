@@ -8,5 +8,5 @@ import CustomerPushControl from "@/components/CustomerPushControl";
 export default function CustomerPushPrompt() {
   const pathname = usePathname();
   if (pathname !== "/menu") return null;
-  return <CustomerPushControl mode="marketing" />;
+  return <div className="fixed inset-x-3 bottom-20 z-[120] mx-auto max-w-[460px]"><CustomerPushControl mode="marketing" /></div>;
 }

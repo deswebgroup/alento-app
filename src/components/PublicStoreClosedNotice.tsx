@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 
 type PublicStoreStatus = {
   open: boolean;
-  minutesUntilClose: number | null;
   currentDay: string;
   currentDayLabel: string;
   closesAt: string | null;
@@ -60,29 +59,45 @@ export default function PublicStoreClosedNotice() {
     };
   }, []);
 
-  if (!status) return null;
-  const minutes = status.minutesUntilClose;
-  const closingSoon = status.open && minutes != null && minutes > 0 && minutes <= 30;
-  if (status.open && !closingSoon && !infoOpen) return null;
+  if (!status || status.open) return null;
 
   return (
     <>
-      {(!status.open || closingSoon) && (
-        <button
-          type="button"
-          onClick={() => setInfoOpen(true)}
-          className="mx-auto flex min-h-11 max-w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-black/80 px-3 py-2 text-xs font-semibold text-white"
-        >
-          <span className={status.open ? "text-amber-300" : "text-white"}>
-            {status.open
-              ? `Cerramos pronto · ${status.closesAt}`
-              : status.nextOpening
-                ? `Cerrado · Abrimos ${status.nextOpening.relativeLabel.toLowerCase()} a las ${status.nextOpening.timeLabel}`
-                : "Pedidos pausados"}
+      <div
+        className="pointer-events-none fixed inset-x-0 z-[120] px-3 sm:px-4"
+        style={{
+          bottom:
+            "calc(env(safe-area-inset-bottom, 0px) + 88px)",
+        }}
+      >
+        <section className="pointer-events-auto mx-auto flex w-full max-w-[720px] items-center gap-3 rounded-[18px] border border-red-200 bg-white px-3.5 py-3 text-neutral-950 shadow-[0_16px_44px_rgba(0,0,0,.26)]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-red-50 text-[18px] text-red-600">
+            ◷
           </span>
-          <span className="underline underline-offset-2">Horarios</span>
-        </button>
-      )}
+
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#e21a22]" />
+              <b className="truncate text-[11px] font-black uppercase tracking-[0.08em] text-[#d71920]">
+                Local cerrado
+              </b>
+            </div>
+            <p className="mt-0.5 truncate text-[10px] font-semibold text-neutral-500">
+              {status.nextOpening
+                ? `Abrimos ${status.nextOpening.relativeLabel.toLowerCase()} a las ${status.nextOpening.timeLabel}.`
+                : "Pedidos pausados por horario."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setInfoOpen(true)}
+            className="shrink-0 rounded-full bg-neutral-950 px-3.5 py-2 text-[9px] font-black text-white shadow-sm transition hover:bg-neutral-800"
+          >
+            Más información
+          </button>
+        </section>
+      </div>
 
       {infoOpen && (
         <div
@@ -127,8 +142,8 @@ export default function PublicStoreClosedNotice() {
                       Lunes a domingo
                     </h3>
                   </div>
-                  <span className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[9px] font-black uppercase text-neutral-800">
-                    {status.open ? "Abierto" : "Cerrado ahora"}
+                  <span className="rounded-full border border-red-100 bg-red-50 px-3 py-1.5 text-[9px] font-black uppercase text-red-700">
+                    Hoy cerrado
                   </span>
                 </div>
 

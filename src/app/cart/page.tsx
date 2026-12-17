@@ -1,6 +1,5 @@
 "use client";
 
-import PublicStoreClosedNotice from "@/components/PublicStoreClosedNotice";
 import Link from "next/link";
 import CustomerPushControl from "@/components/CustomerPushControl";
 import dynamic from "next/dynamic";
@@ -459,7 +458,6 @@ export default function CartPage() {
 
       {checkoutStep === "cart" && (
       <section className="mx-auto w-full min-w-0 max-w-[1040px] overflow-x-hidden px-4 pb-8 pt-5 sm:px-6 md:pb-14 md:pt-6">
-        <PublicStoreClosedNotice />
         <PublicActiveOrderBanner className="mb-4" />
 
         {!ready ? (

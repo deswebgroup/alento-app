@@ -1,9 +1,5 @@
 # Push y campañas de notificación
 
-## Experiencia pública · 2026-12-16
-
-En /menu la invitación comercial se integra al final de la carta en «App, notificaciones y privacidad», junto a instalación manual y consentimiento externo. Se conservan los controles de pedido y perfil.
-
 ## Objetivo
 
 Alentó usa un solo motor Web Push para clientes y equipo interno.

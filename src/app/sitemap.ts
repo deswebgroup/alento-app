@@ -10,7 +10,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       where: {
         active: true,
         visibleInPos: true,
-        products: { some: { active: true, visibleInPos: true, type: { notIn: ["MODIFIER", "INTERNAL"] } } },
         slug: { notIn: ["insumos", "ingredientes", "destacados"] },
       },
       select: {
@@ -25,8 +24,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         visibleInPos: true,
       },
       select: {
-        imageUrl: true,
-        imageUrl2: true,
         id: true,
         name: true,
         type: true,
@@ -79,11 +76,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     ...publicProducts.map((product) => ({
       url: `${SEO_SITE_URL}${productSeoPath(product.id, product.name)}`,
-      images: [...new Set([product.imageUrl, product.imageUrl2]
-        .filter((image): image is string => Boolean(image && /^(https?:\/\/|\/(?!\/))/i.test(image)))
-        .flatMap(image => {
-          try { return [new URL(image, SEO_SITE_URL).href]; } catch { return []; }
-        }))],
       lastModified: product.updatedAt,
       changeFrequency: "weekly" as const,
       priority: product.type === "PIZZA_SINGLE" || product.type === "COMBO" ? 0.9 : 0.75,

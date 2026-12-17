@@ -1,10 +1,10 @@
-import { productCopy } from "@/lib/productCopy";
-import { publicComboPricingInclude, publicSeoPrices } from "@/lib/publicSeoPrices";
+import { comboPriceRangeFromRecord } from "@/lib/comboConfiguration";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import {
+  productSeoDescription,
   productSeoPath,
   SEO_BUSINESS_NAME,
   SEO_PHONE_E164,
@@ -35,7 +35,8 @@ async function getProduct(slug: string) {
     },
     include: {
       category: true,
-      ...publicComboPricingInclude,
+      comboPizzaRules:{include:{sizes:{include:{size:true}},flavors:{include:{product:true}}}},
+      comboGroups:{include:{options:{include:{product:true}}}},
     },
   });
 
@@ -44,6 +45,30 @@ async function getProduct(slug: string) {
   }
 
   return product;
+}
+
+async function productPrice(product: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
+  const basePrice =
+    product.basePrice == null ? null : Number(product.basePrice);
+
+  if (product.type === "COMBO") return comboPriceRangeFromRecord(product)?.finalMin ?? null;
+
+  if (product.type === "PIZZA_CUSTOM") {
+    return null;
+  }
+
+  if (product.type !== "PIZZA_SINGLE") {
+    return basePrice;
+  }
+
+  const smallestSize = await prisma.pizzaSize.findFirst({
+    where: { active: true },
+    orderBy: [{ sortOrder: "asc" }, { diameterCm: "asc" }],
+  });
+
+  if (!smallestSize) return basePrice;
+
+  return Number(smallestSize.basePrice) + (basePrice ?? 0);
 }
 
 function money(value: number) {
@@ -69,12 +94,15 @@ export async function generateMetadata({
   }
 
   const canonical = productSeoPath(product.id, product.name);
-  const copy = productCopy(product);
-  const description = copy.description;
+  const description = productSeoDescription(
+    product.name,
+    product.description,
+    product.category?.name,
+  );
   const image = product.imageUrl || product.imageUrl2 || SEO_SHARE_IMAGE;
 
   return {
-    title: copy.title,
+    title: `${product.name} en Kennedy, Bogotá`,
     description,
     alternates: {
       canonical,
@@ -92,13 +120,13 @@ export async function generateMetadata({
       locale: "es_CO",
       url: canonical,
       siteName: SEO_BUSINESS_NAME,
-      title: `${copy.label} | Alentó Pizza`,
+      title: `${product.name} | Alentó Pizza`,
       description,
-      images: [{ url: image, alt: copy.alt }],
+      images: [{ url: image, alt: product.name }],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${copy.label} | Alentó Pizza`,
+      title: `${product.name} | Alentó Pizza`,
       description,
       images: [image],
     },
@@ -116,8 +144,12 @@ export default async function ProductSeoPage({ params }: PageProps) {
     permanentRedirect(canonicalPath);
   }
 
-  const [{ amount: price, from }] = await publicSeoPrices([product]);
-  const copy = productCopy(product);
+  const price = await productPrice(product);
+  const description = productSeoDescription(
+    product.name,
+    product.description,
+    product.category?.name,
+  );
   const image = product.imageUrl || product.imageUrl2 || SEO_SHARE_IMAGE;
   const canonicalUrl = `${SEO_SITE_URL}${canonicalPath}`;
   const menuAnchor = `/menu#producto-${product.id}`;
@@ -129,10 +161,9 @@ export default async function ProductSeoPage({ params }: PageProps) {
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${canonicalUrl}#product`,
-    name: copy.label,
-    description: copy.body,
-    image: [...new Set([image, product.imageUrl2].filter(Boolean))],
-    mainEntityOfPage: canonicalUrl,
+    name: product.name,
+    description,
+    image: [image, product.imageUrl2].filter(Boolean),
     sku: String(product.id),
     category: product.category?.name,
     brand: {
@@ -140,7 +171,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
       name: SEO_BUSINESS_NAME,
     },
     url: canonicalUrl,
-    ...(product.type !== "PIZZA_CUSTOM" && price != null && price > 0
+    ...(price != null && price > 0
       ? {
           offers: {
             "@type": "Offer",
@@ -192,7 +223,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
   };
 
   return (
-    <main className="bg-[#090909] px-4 pt-8 text-white sm:px-6 md:min-h-screen md:pb-24 max-md:h-[calc(100dvh_-_134px_-_max(12px,env(safe-area-inset-bottom,0px)))] max-md:overflow-y-auto max-md:pb-4">
+    <main className="min-h-screen bg-[#090909] px-4 pb-24 pt-8 text-white sm:px-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -230,30 +261,32 @@ export default async function ProductSeoPage({ params }: PageProps) {
 
         <article className="overflow-hidden rounded-[30px] border border-white/10 bg-[#121212] shadow-[0_28px_90px_rgba(0,0,0,.35)]">
           <div className="grid lg:grid-cols-[1.05fr_.95fr]">
-            <div className="aspect-square overflow-hidden bg-white max-md:mx-auto max-md:w-[min(100%,32dvh)] max-md:rounded-2xl">
+            <div className="aspect-square overflow-hidden bg-white">
               <img
                 src={image}
-                alt={copy.alt}
-                fetchPriority="high"
+                alt={product.name}
                 className="h-full w-full object-cover"
               />
             </div>
 
-            <div className="flex min-w-0 flex-col p-4 md:p-8 lg:p-10">
+            <div className="flex flex-col p-6 sm:p-8 lg:p-10">
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#ff454b]">
                 {product.category?.name || "Menú Alentó"}
               </p>
 
-              <h1 className="mt-2 text-[26px] font-black leading-[.98] tracking-[-0.045em] md:text-[48px]">
-                {copy.label}
+              <h1 className="mt-3 text-[36px] font-black leading-[.98] tracking-[-0.045em] sm:text-[48px]">
+                {product.name}
               </h1>
 
-              <p className="mt-3 text-sm leading-5 text-white/85 md:leading-6">{copy.body}</p>
+              <p className="mt-5 text-[13px] leading-6 text-white/58">
+                {product.description ||
+                  `Disfruta ${product.name} en Alentó Pizza, preparado para pedir en Kennedy, Bogotá.`}
+              </p>
 
               {price != null && price > 0 && (
-                <div className="mt-3 md:mt-7">
+                <div className="mt-7">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/38">
-                    {from ? "Desde" : "Precio"}
+                    {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" || (product.type === "COMBO" && (() => { const range = comboPriceRangeFromRecord(product); return range && range.finalMin !== range.finalMax; })()) ? "Desde" : "Precio"}
                   </span>
                   <strong className="mt-1 block text-[30px] font-black tracking-[-0.04em] text-[#ff3439]">
                     {money(price)}
@@ -261,10 +294,10 @@ export default async function ProductSeoPage({ params }: PageProps) {
                 </div>
               )}
 
-              <div className="mt-4 md:mt-7 grid gap-2 md:grid-cols-2">
+              <div className="mt-7 grid gap-2 sm:grid-cols-2">
                 <Link
                   href={menuAnchor}
-                  className="max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(76px_+_max(12px,env(safe-area-inset-bottom,0px)))] max-md:z-[74] flex h-12 items-center justify-center rounded-full bg-[#e21a22] px-5 text-[11px] font-black text-white transition hover:bg-[#f01f28]"
+                  className="flex h-12 items-center justify-center rounded-full bg-[#e21a22] px-5 text-[11px] font-black text-white transition hover:bg-[#f01f28]"
                 >
                   Configurar y pedir
                 </Link>
@@ -282,7 +315,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
                 <div className="rounded-[18px] border border-white/[0.08] bg-white/[0.035] p-4">
                   <b className="text-[12px]">Alentó Pizza · Kennedy, Bogotá</b>
                   <p className="mt-1 text-[10px] leading-5 text-white/42">
-                    Consulta los <Link href="/ubicacion" className="underline">horarios y ubicación</Link> o la <Link href="/domicilios" className="underline">cobertura de domicilios</Link>.
+                    Disponible para recogida y domicilio según cobertura y horario del local.
                   </p>
                 </div>
               </div>

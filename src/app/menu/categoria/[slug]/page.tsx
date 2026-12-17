@@ -1,5 +1,3 @@
-import { productCopy } from "@/lib/productCopy";
-import { publicComboPricingInclude, publicSeoPrices } from "@/lib/publicSeoPrices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,7 +23,6 @@ async function getCategory(slug: string) {
     },
     include: {
       products: {
-        include: publicComboPricingInclude,
         where: {
           active: true,
           visibleInPos: true,
@@ -45,6 +42,7 @@ async function getCategory(slug: string) {
   };
 }
 
+type SeoCategory = NonNullable<Awaited<ReturnType<typeof getCategory>>>;
 
 function money(value: number) {
   return new Intl.NumberFormat("es-CO", {
@@ -76,7 +74,6 @@ export async function generateMetadata({
     SEO_SHARE_IMAGE;
 
   return {
-    ...(category.products.length ? {} : { robots: { index: false, follow: true, googleBot: { index: false, follow: true } } }),
     title: `${category.name} en Kennedy, Bogotá`,
     description,
     alternates: {
@@ -116,7 +113,25 @@ export default async function CategorySeoPage({ params }: PageProps) {
 
   const canonicalUrl = `${SEO_SITE_URL}/menu/categoria/${category.slug}`;
   const description = categorySeoDescription(category.name);
-  const prices = await publicSeoPrices(category.products);
+  const smallestPizzaSize = await prisma.pizzaSize.findFirst({
+    where: { active: true },
+    orderBy: [{ sortOrder: "asc" }, { diameterCm: "asc" }],
+  });
+
+  function displayProductPrice(product: SeoCategory["products"][number]) {
+    if (product.basePrice == null) return null;
+    const base = Number(product.basePrice);
+
+    if (product.type === "PIZZA_SINGLE" && smallestPizzaSize) {
+      return Number(smallestPizzaSize.basePrice) + base;
+    }
+
+    if (product.type === "PIZZA_CUSTOM") {
+      return null;
+    }
+
+    return base;
+  }
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
@@ -125,7 +140,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
     itemListOrder: "https://schema.org/ItemListOrderAscending",
     numberOfItems: category.products.length,
     itemListElement: category.products.map((product, index) => {
-      const price = prices[index].amount;
+      const price = displayProductPrice(product);
       const url = `${SEO_SITE_URL}${productSeoPath(product.id, product.name)}`;
 
       return {
@@ -135,13 +150,13 @@ export default async function CategorySeoPage({ params }: PageProps) {
           "@type": "Product",
           name: product.name,
           url,
-          description: productCopy(product).body,
+          ...(product.description ? { description: product.description } : {}),
           ...(product.imageUrl ? { image: product.imageUrl } : {}),
           brand: {
             "@type": "Brand",
             name: SEO_BUSINESS_NAME,
           },
-          ...(product.type !== "PIZZA_CUSTOM" && price != null && price > 0
+          ...(price != null && price > 0
             ? {
                 offers: {
                   "@type": "Offer",
@@ -242,7 +257,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {category.products.map((product, index) => (
+            {category.products.map((product) => (
               <Link
                 key={product.id}
                 href={productSeoPath(product.id, product.name)}
@@ -252,8 +267,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
-                      alt={productCopy(product).alt}
-                      loading={index < 2 ? "eager" : "lazy"}
+                      alt={product.name}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.025]"
                     />
                   ) : (
@@ -266,16 +280,16 @@ export default async function CategorySeoPage({ params }: PageProps) {
                   <h3 className="text-[13px] font-black leading-tight">
                     {product.name}
                   </h3>
-                  {(
+                  {product.description && (
                     <p className="mt-1.5 line-clamp-2 text-[9px] leading-4 text-white/38">
-                      {productCopy(product).body}
+                      {product.description}
                     </p>
                   )}
-                  {prices[index].amount != null &&
-                    Number(prices[index].amount) > 0 && (
+                  {displayProductPrice(product) != null &&
+                    Number(displayProductPrice(product)) > 0 && (
                       <b className="mt-3 block text-[13px] text-[#ff3439]">
-                        {prices[index].from ? "Desde " : ""}
-                        {money(Number(prices[index].amount))}
+                        {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" ? "Desde " : ""}
+                        {money(Number(displayProductPrice(product)))}
                       </b>
                     )}
                   <span className="mt-3 inline-flex text-[9px] font-bold text-white/55">
