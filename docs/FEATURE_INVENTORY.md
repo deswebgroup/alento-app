@@ -364,3 +364,7 @@ Pantalla cliente: publicidad original PNG/JPG/WebP hasta 20 MiB, Full HD/4K, pre
 
 
 Personalización pública (2026-12-15): carga original hasta 20 MiB, derivados adaptativos, publicación de referencias, metadatos y compatibilidad histórica; Home/Menú/Home 2. Ver CONFIGURATION.md. CI y validación productiva pendientes.
+
+## SEO de carta móvil · 2026-12-16
+
+El servidor entrega enlaces alfabéticos en /menu y PublicMenuClient mantiene la compra rápida desde foto y botón +. El título abre la URL histórica de la ficha. Los destacados participan en enlaces de pedido por ID. productCopy.ts adapta textos de catálogo para fichas, categorías, vista rápida, fotos y metadatos. Los textos editoriales de pizza solo se aplican si coincide la receta publicada. La Chicharrona indica mozzarella importada sin país ni marca. Sitemap incorpora imágenes y excluye categorías vacías, que también indican noindex. Validar tras el despliegue las URL en Search Console, imágenes y compra móvil. No se modifican precios ni configuradores.
