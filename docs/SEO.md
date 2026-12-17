@@ -245,3 +245,7 @@ Nunca crear contenido masivo de baja calidad ni páginas de barrios donde Alent�
 - sitemap actualizado;
 - sin contenido duplicado;
 - precio y datos del negocio coinciden con producción.
+
+## Precios públicos · 2026-12-16
+
+La carta, categoría y ficha usan publicStartingPrice.ts. publicSeoPrices.ts adapta los registros de Prisma. El menor precio activo de masa se determina por valor, sin depender del orden de visualización. Arma tu pizza conserva la referencia de la pizza completa más económica y el respaldo de $14.900 sin datos. Esa referencia no genera una oferta de precio fijo en JSON-LD. Los combos reutilizan comboPriceRangeFromRecord y muestran «Desde» si el máximo supera el mínimo. Configuración, importes por tamaño, cobro, carrito y POS permanecen sin cambios.

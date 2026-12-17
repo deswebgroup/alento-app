@@ -4,6 +4,7 @@ import PublicStoreClosedNotice from "@/components/PublicStoreClosedNotice";
 import { InstallOption } from "@/components/PwaInstallPrompt";
 import { TrackingOption } from "@/components/PublicTracking";
 import CustomerPushPrompt from "@/components/CustomerPushPrompt";
+import { publicPizzaReference, publicStartingPrice } from "@/lib/publicStartingPrice";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import PublicProductConfigurator from "@/components/PublicProductConfigurator";
@@ -317,54 +318,17 @@ export default function PublicMenuPage() {
     return () => observer.disconnect();
   }, [loading, query, featuredProducts.length, catalogCategories.length]);
 
-  function customPizzaReferencePrice() {
-    if (!catalog?.sizes.length) return 14900;
-
-    const minSize = Math.min(
-      ...catalog.sizes.map((size) => size.basePrice),
-    );
-    const pizzaPrices = catalog.categories
-      .flatMap((category) => category.products)
-      .filter((product) => product.type === "PIZZA_SINGLE")
-      .map((product) => minSize + Number(product.basePrice ?? 0))
-      .filter((value) => Number.isFinite(value) && value > 0);
-
-    return pizzaPrices.length ? Math.min(...pizzaPrices) : 14900;
-  }
+  const reference = publicPizzaReference(catalog?.sizes ?? [], catalog?.pizzaFlavors ?? []);
 
   function productPriceValue(product: CatalogProduct): number | null {
-    const minSize = catalog?.sizes.length
-      ? Math.min(...catalog.sizes.map((size) => size.basePrice))
-      : 0;
-
-    if (isTwoFlavorPizza(product)) {
-      const flavorPrices =
-        catalog?.pizzaFlavors.map((flavor) => flavor.basePrice ?? 0) ?? [];
-      return minSize + (flavorPrices.length ? Math.min(...flavorPrices) : 0);
-    }
-
-    if (product.type === "PIZZA_SINGLE") {
-      return minSize + (product.basePrice ?? 0);
-    }
-
-    if (product.type === "PIZZA_CUSTOM") {
-      return null;
-    }
-
-    return product.basePrice;
+    // La referencia comercial de Arma tu pizza no es el valor de una compra.
+    return product.type === "PIZZA_CUSTOM" ? null : publicStartingPrice(product, reference).amount;
   }
 
   function displayPrice(product: CatalogProduct) {
-    if (product.type === "PIZZA_CUSTOM") {
-      return `Desde ${money(customPizzaReferencePrice())}`;
-    }
-
-    const value = productPriceValue(product);
-    if (value == null) {
-      return product.type === "COMBO" ? "Configurable" : "Consultar";
-    }
-    if (product.type === "COMBO" && product.comboFinalMax != null && product.comboFinalMax !== value) return `Desde ${money(value)}`;
-    return money(value);
+    const { amount, from } = publicStartingPrice(product, reference);
+    if (amount == null) return product.type === "COMBO" ? "Configurable" : "Consultar";
+    return from ? `Desde ${money(amount)}` : money(amount);
   }
 
   function openProduct(product: CatalogProduct) {
