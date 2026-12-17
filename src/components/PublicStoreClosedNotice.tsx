@@ -30,6 +30,9 @@ type PublicStoreStatus = {
 export default function PublicStoreClosedNotice() {
   const [status, setStatus] = useState<PublicStoreStatus | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => { try { setDismissed(sessionStorage.getItem("alento-store-notice-dismissed") === "1"); } catch {} }, []);
+  function dismiss() { setDismissed(true); try { sessionStorage.setItem("alento-store-notice-dismissed", "1"); } catch {} }
 
   useEffect(() => {
     let cancelled = false;
@@ -59,45 +62,21 @@ export default function PublicStoreClosedNotice() {
     };
   }, []);
 
-  if (!status || status.open) return null;
+  if (!status || status.open || dismissed) return null;
 
   return (
     <>
-      <div
-        className="pointer-events-none fixed inset-x-0 z-[120] px-3 sm:px-4"
-        style={{
-          bottom:
-            "calc(env(safe-area-inset-bottom, 0px) + 88px)",
-        }}
-      >
-        <section className="pointer-events-auto mx-auto flex w-full max-w-[720px] items-center gap-3 rounded-[18px] border border-red-200 bg-white px-3.5 py-3 text-neutral-950 shadow-[0_16px_44px_rgba(0,0,0,.26)]">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-red-50 text-[18px] text-red-600">
-            ◷
-          </span>
-
+      <section className="bg-[#641719] text-white" aria-label="Estado del local">
+        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2">
+          <span aria-hidden="true" className="text-xl">◷</span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#e21a22]" />
-              <b className="truncate text-[11px] font-black uppercase tracking-[0.08em] text-[#d71920]">
-                Local cerrado
-              </b>
-            </div>
-            <p className="mt-0.5 truncate text-[10px] font-semibold text-neutral-500">
-              {status.nextOpening
-                ? `Abrimos ${status.nextOpening.relativeLabel.toLowerCase()} a las ${status.nextOpening.timeLabel}.`
-                : "Pedidos pausados por horario."}
-            </p>
+            <b className="alento-ui-control">Local cerrado</b>
+            <p className="alento-ui-label text-white/85">{status.nextOpening ? `Abrimos ${status.nextOpening.relativeLabel.toLowerCase()} a las ${status.nextOpening.timeLabel}.` : "Pedidos pausados por horario."}</p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setInfoOpen(true)}
-            className="shrink-0 rounded-full bg-neutral-950 px-3.5 py-2 text-[9px] font-black text-white shadow-sm transition hover:bg-neutral-800"
-          >
-            Más información
-          </button>
-        </section>
-      </div>
+          <button type="button" onClick={() => setInfoOpen(true)} className="alento-ui-control min-h-11 rounded-xl bg-white/10 px-3">Horarios</button>
+          <button type="button" onClick={dismiss} aria-label="Ocultar aviso de local cerrado" className="min-h-11 min-w-11 text-xl">×</button>
+        </div>
+      </section>
 
       {infoOpen && (
         <div

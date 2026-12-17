@@ -70,6 +70,7 @@ export default async function CustomerAccountPage() {
           />
 
           <CustomerPushControl />
+          <div id="alento-privacy-preferences" />
 
           <section className="rounded-[24px] border border-white/10 bg-white p-5 text-neutral-950 shadow-[0_16px_40px_rgba(0,0,0,.20)]">
             <div className="flex items-center justify-between gap-3">

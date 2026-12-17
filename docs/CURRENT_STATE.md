@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-17 — Avisos públicos y privacidad
+
+Propuesta visual aprobada: retirar invitación comercial automática, mantener instalación PWA intacta, aviso de cierre superior descartable por sesión y consentimiento de métricas explícito en perfil (recarga al cambiar para detener scripts previos). Avisos transaccionales contextuales intactos. Sin cambios de horarios, carrito, DB, Android ni SEO. Base bb064db; pruebas locales no disponibles, CI y validación visual pendientes. Reversión mediante revert del commit. SEO individual se analiza por separado.
+
+
 ## Quality CI #514 aprobado — 2026-12-15
 
 Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.
