@@ -994,7 +994,7 @@ export default function PublicMenuPage() {
                 <p className="text-[12px] leading-5 text-white/45">{selectedProduct.description}</p>
               )}
 
-              <div className={`flex items-center justify-between gap-3 ${selectedProduct.description ? "mt-4 border-t border-white/10 pt-4" : ""}`}>
+              <div className={`flex flex-wrap items-center justify-between gap-3 ${selectedProduct.description ? "mt-4 border-t border-white/10 pt-4" : ""}`}>
                 <b className="text-[20px] text-[#ff3439]">{displayPrice(selectedProduct)}</b>
                 {selectedProduct.type === "PIZZA_SINGLE" || isTwoFlavorPizza(selectedProduct) || selectedProduct.type === "PIZZA_CUSTOM" || selectedProduct.type === "COMBO" ? (
                   <button

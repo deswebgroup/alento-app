@@ -434,3 +434,7 @@ Personalización pública (2026-12-15): conservar cuadrícula de dos tarjetas y 
 ### Avisos flotantes operativos (2026-12-15)
 
 `ToastProvider` + `useToast`, estilos `.alento-ui-toast*`: avisos no bloqueantes de resultado, arriba a la derecha y ancho adaptable en móvil; éxito 4 s, advertencia 5 s, error 8 s, cierre manual, pausa cursor/foco, aria-alert/status y reducción de movimiento. En modal nativo, el toast usa portal dentro del diálogo y popover manual; no se deben duplicar banners persistentes. Mantener estados de carga fallida, borradores, datos desactualizados y confirmaciones sensibles como contexto; no convertir confirmaciones en avisos temporales. Cerrar editor únicamente después de confirmar guardado, nunca ante fallo. Adoptado inicialmente en Configuración y Personalización; extensión a otros módulos requiere alcance aprobado. Ver CONFIGURATION.md.
+
+## Precio y acción de compra en móvil · 2026-12-16
+
+En /menu el importe en COP conserva el símbolo y puede ocupar otra línea sin puntos suspensivos. La acción de la tarjeta puede bajar de línea. En /menu/[slug], por debajo de 768 px, el contenido se desplaza en un espacio separado del botón Configurar y pedir (48 px) y la navegación (66 px), con 10 px de separación a cada lado del botón y margen inferior seguro. Verificar a 320, 360, 390 y 430 px y en horizontal. No cambia el cálculo comercial ni el POS.
