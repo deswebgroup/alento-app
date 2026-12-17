@@ -1,5 +1,9 @@
 # SEO local y orgánico de Alentó Pizza
 
+## 2026-12-17 — SEO individual: referencia comercial
+
+Aprobado por el responsable: reutilizar precio mínimo del menú para productos configurables, incluyendo Arma tu pizza, dos sabores y combos; título SEO con precio y descripción, imagen y canonical existentes. Categorías y sitemap excluyen insumos/ingredientes; no declarar stock sin evidencia. SEO global, carrito y DB intactos. Base 90c05ee. CI pendiente; validar precios reales (ejemplos solicitados $41.900 y $14.900), rastreo y Search Console tras despliegue manual. Reversión: revert del commit. No se garantiza indexación ni ranking.
+
 Última actualización: 2026-10-16.
 
 Este documento es la referencia operativa del SEO público de Alentó Pizza.

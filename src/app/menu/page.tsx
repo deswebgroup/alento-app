@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { publicReferencePrice } from "@/lib/publicReferencePrice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import PublicProductConfigurator from "@/components/PublicProductConfigurator";
 import CustomPizzaConfigurator from "@/components/CustomPizzaConfigurator";
@@ -314,40 +315,12 @@ export default function PublicMenuPage() {
   }, [loading, query, featuredProducts.length, catalogCategories.length]);
 
   function customPizzaReferencePrice() {
-    if (!catalog?.sizes.length) return 14900;
-
-    const minSize = Math.min(
-      ...catalog.sizes.map((size) => size.basePrice),
-    );
-    const pizzaPrices = catalog.categories
-      .flatMap((category) => category.products)
-      .filter((product) => product.type === "PIZZA_SINGLE")
-      .map((product) => minSize + Number(product.basePrice ?? 0))
-      .filter((value) => Number.isFinite(value) && value > 0);
-
-    return pizzaPrices.length ? Math.min(...pizzaPrices) : 14900;
+    return publicReferencePrice({ type: "PIZZA_CUSTOM", name: "", basePrice: null }, catalog?.sizes.map(size => size.basePrice) ?? [], catalog?.pizzaFlavors.map(flavor => flavor.basePrice ?? 0) ?? []) ?? 14900;
   }
 
   function productPriceValue(product: CatalogProduct): number | null {
-    const minSize = catalog?.sizes.length
-      ? Math.min(...catalog.sizes.map((size) => size.basePrice))
-      : 0;
-
-    if (isTwoFlavorPizza(product)) {
-      const flavorPrices =
-        catalog?.pizzaFlavors.map((flavor) => flavor.basePrice ?? 0) ?? [];
-      return minSize + (flavorPrices.length ? Math.min(...flavorPrices) : 0);
-    }
-
-    if (product.type === "PIZZA_SINGLE") {
-      return minSize + (product.basePrice ?? 0);
-    }
-
-    if (product.type === "PIZZA_CUSTOM") {
-      return null;
-    }
-
-    return product.basePrice;
+    if (product.type === "PIZZA_CUSTOM") return null;
+    return publicReferencePrice(product, catalog?.sizes.map(size => size.basePrice) ?? [], catalog?.pizzaFlavors.map(flavor => flavor.basePrice ?? 0) ?? []);
   }
 
   function displayPrice(product: CatalogProduct) {

@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-17 — SEO individual: referencia comercial
+
+Aprobado por el responsable: reutilizar precio mínimo del menú para productos configurables, incluyendo Arma tu pizza, dos sabores y combos; título SEO con precio y descripción, imagen y canonical existentes. Categorías y sitemap excluyen insumos/ingredientes; no declarar stock sin evidencia. SEO global, carrito y DB intactos. Base 90c05ee. CI pendiente; validar precios reales (ejemplos solicitados $41.900 y $14.900), rastreo y Search Console tras despliegue manual. Reversión: revert del commit. No se garantiza indexación ni ranking.
+
 ## 2026-12-17 — Avisos públicos y privacidad
 
 Propuesta visual aprobada: retirar invitación comercial automática, mantener instalación PWA intacta, aviso de cierre superior descartable por sesión y consentimiento de métricas explícito en perfil (recarga al cambiar para detener scripts previos). Avisos transaccionales contextuales intactos. Sin cambios de horarios, carrito, DB, Android ni SEO. Base bb064db; pruebas locales no disponibles, CI y validación visual pendientes. Reversión mediante revert del commit. SEO individual se analiza por separado.
