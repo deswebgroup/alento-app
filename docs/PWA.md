@@ -46,6 +46,8 @@ Para una versión PWA final conviene almacenar copias locales optimizadas de 192
 
 ## Instalación esperada
 
+El registro global captura el evento de instalación. La acción manual y las instrucciones de Safari se muestran en «App, notificaciones y privacidad» al final de /menu. No hay apertura por temporizador.
+
 Después del deploy y con HTTPS activo:
 
 - Chrome/Edge escritorio: menú del navegador > Instalar Alentó App (cuando el navegador la considere instalable).

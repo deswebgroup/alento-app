@@ -33,6 +33,7 @@ export async function GET() {
 
     const response = NextResponse.json({
       open: status.open,
+      minutesUntilClose: status.minutesUntilClose,
       currentDay: status.currentDay,
       currentDayLabel: status.currentDayLabel,
       closesAt: status.closesAt

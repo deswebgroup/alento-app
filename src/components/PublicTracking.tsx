@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { TrackingSettings } from "@/lib/trackingSettings";
 
 const CONSENT_KEY = "alento_tracking_consent_v1";
@@ -316,7 +316,13 @@ function forwardEvent(
   target.clarity?.("event", eventName);
 }
 
-export default function PublicTracking() {
+const TrackingContext = createContext<React.ReactNode>(null);
+
+export function TrackingOption() {
+  return useContext(TrackingContext) ?? <p className="text-xs text-white/70">Alentó usa métricas internas para mejorar el menú y la compra.</p>;
+}
+
+export default function PublicTracking({ children }: { children?: React.ReactNode }) {
   const [settings, setSettings] =
     useState<PublicTrackingSettings | null>(null);
   const [consent, setConsent] = useState<
@@ -343,7 +349,7 @@ export default function PublicTracking() {
 
   const allowed = useMemo(() => {
     if (!settings?.enabled || !settings.hasExternalTracking) return false;
-    return !settings.requireConsent || consent === "granted";
+    return consent === "granted" || (!settings.requireConsent && consent !== "denied");
   }, [consent, settings]);
 
   useEffect(() => {
@@ -388,51 +394,41 @@ export default function PublicTracking() {
   }, [allowed, settings]);
 
   function choose(next: "granted" | "denied") {
-    setConsent(next);
     try {
       window.localStorage.setItem(CONSENT_KEY, next);
-    } catch {}
+    } catch {
+      setSaveError(true);
+      return;
+    }
+    if (!allowed) (window as TrackingWindow).__alentoAnalyticsQueue = [];
+    setSaveError(false);
+    setConsent(next);
+    if (next === "denied" && allowed) window.location.reload();
   }
 
-  if (
-    !settings?.enabled ||
-    !settings.hasExternalTracking ||
-    !settings.requireConsent ||
-    consent
-  ) {
-    return null;
-  }
-
-  return (
-    <div
-      className="fixed left-1/2 z-[220] w-[min(92vw,440px)] -translate-x-1/2 rounded-[18px] border border-white/12 bg-[#101011]/97 p-3.5 text-white shadow-[0_20px_55px_rgba(0,0,0,.42)] backdrop-blur-xl md:bottom-5"
-      style={{
-        bottom:
-          "calc(env(safe-area-inset-bottom, 0px) + 96px)",
-      }}
-    >
-      <p className="alento-ui-control font-bold">
-        🍕 Ayúdanos a mejorar tu experiencia
+  const [saveError, setSaveError] = useState(false);
+  const option = settings?.enabled && settings.hasExternalTracking && settings.requireConsent ? (
+    <section className="text-sm">
+      <h3 className="font-bold">Medición externa y promociones</h3>
+      <p className="mt-1 text-xs text-white/75">
+        ¿Permites que herramientas externas midan qué productos consultas para mejorar las promociones?
+        Puedes comprar igual si rechazas. Las métricas internas de Alentó siguen activas.
       </p>
-      <p className="alento-ui-micro mt-1 leading-4 text-white/58">
-        Usamos herramientas de medición para saber qué productos interesan y mejorar nuestras promociones.
-      </p>
-      <div className="mt-2.5 flex gap-2">
-        <button
-          type="button"
-          onClick={() => choose("granted")}
-          className="alento-ui-control h-9 flex-1 rounded-full bg-[#e21a22] px-4 text-white transition hover:bg-[#f01f28]"
-        >
-          Aceptar
-        </button>
-        <button
-          type="button"
-          onClick={() => choose("denied")}
-          className="alento-ui-control h-9 flex-1 rounded-full border border-white/10 bg-white/[0.05] px-4 text-white/72 transition hover:bg-white/[0.08] hover:text-white"
-        >
-          Gracias 😔
-        </button>
+      <div className="mt-3 flex gap-2">
+        {(["granted", "denied"] as const).map((choice) => (
+          <button key={choice} type="button" aria-pressed={consent === choice}
+            onClick={() => choose(choice)}
+            className="min-h-11 flex-1 rounded-full border border-white/30 font-semibold aria-pressed:bg-white aria-pressed:text-black">
+            {choice === "granted" ? "Aceptar" : "Rechazar"}
+          </button>
+        ))}
       </div>
-    </div>
-  );
+      <p role="status" className="mt-2 text-xs">
+        {saveError ? "No se pudo guardar tu decisión en este navegador." :
+          consent === "granted" ? "Medición externa permitida." : "Medición externa desactivada."}
+      </p>
+    </section>
+  ) : null;
+
+  return <TrackingContext.Provider value={option}>{children}</TrackingContext.Provider>;
 }

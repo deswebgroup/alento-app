@@ -248,10 +248,7 @@ Valores:
 - `granted`;
 - `denied`.
 
-El aviso público ofrece:
-
-- **Aceptar**;
-- **Gracias 😔**.
+En /menu, «App, notificaciones y privacidad» permite aceptar, rechazar o cambiar la decisión sin superponer un aviso. Al aceptar se descarta la cola anterior a la decisión. Al revocar se recarga la página para retirar los scripts externos. Las métricas propias siguen independientes.
 
 El consentimiento externo no debe bloquear catálogo, carrito, checkout ni seguimiento.
 
