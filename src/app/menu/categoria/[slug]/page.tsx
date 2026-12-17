@@ -1,3 +1,4 @@
+import { publicComboPricingInclude, publicSeoPrices } from "@/lib/publicSeoPrices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,6 +24,7 @@ async function getCategory(slug: string) {
     },
     include: {
       products: {
+        include: publicComboPricingInclude,
         where: {
           active: true,
           visibleInPos: true,
@@ -42,7 +44,6 @@ async function getCategory(slug: string) {
   };
 }
 
-type SeoCategory = NonNullable<Awaited<ReturnType<typeof getCategory>>>;
 
 function money(value: number) {
   return new Intl.NumberFormat("es-CO", {
@@ -113,25 +114,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
 
   const canonicalUrl = `${SEO_SITE_URL}/menu/categoria/${category.slug}`;
   const description = categorySeoDescription(category.name);
-  const smallestPizzaSize = await prisma.pizzaSize.findFirst({
-    where: { active: true },
-    orderBy: [{ sortOrder: "asc" }, { diameterCm: "asc" }],
-  });
-
-  function displayProductPrice(product: SeoCategory["products"][number]) {
-    if (product.basePrice == null) return null;
-    const base = Number(product.basePrice);
-
-    if (product.type === "PIZZA_SINGLE" && smallestPizzaSize) {
-      return Number(smallestPizzaSize.basePrice) + base;
-    }
-
-    if (product.type === "PIZZA_CUSTOM") {
-      return null;
-    }
-
-    return base;
-  }
+  const prices = await publicSeoPrices(category.products);
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
@@ -140,7 +123,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
     itemListOrder: "https://schema.org/ItemListOrderAscending",
     numberOfItems: category.products.length,
     itemListElement: category.products.map((product, index) => {
-      const price = displayProductPrice(product);
+      const price = prices[index].amount;
       const url = `${SEO_SITE_URL}${productSeoPath(product.id, product.name)}`;
 
       return {
@@ -156,7 +139,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
             "@type": "Brand",
             name: SEO_BUSINESS_NAME,
           },
-          ...(price != null && price > 0
+          ...(product.type !== "PIZZA_CUSTOM" && price != null && price > 0
             ? {
                 offers: {
                   "@type": "Offer",
@@ -257,7 +240,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {category.products.map((product) => (
+            {category.products.map((product, index) => (
               <Link
                 key={product.id}
                 href={productSeoPath(product.id, product.name)}
@@ -285,11 +268,11 @@ export default async function CategorySeoPage({ params }: PageProps) {
                       {product.description}
                     </p>
                   )}
-                  {displayProductPrice(product) != null &&
-                    Number(displayProductPrice(product)) > 0 && (
+                  {prices[index].amount != null &&
+                    Number(prices[index].amount) > 0 && (
                       <b className="mt-3 block text-[13px] text-[#ff3439]">
-                        {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" ? "Desde " : ""}
-                        {money(Number(displayProductPrice(product)))}
+                        {prices[index].from ? "Desde " : ""}
+                        {money(Number(prices[index].amount))}
                       </b>
                     )}
                   <span className="mt-3 inline-flex text-[9px] font-bold text-white/55">

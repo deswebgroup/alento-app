@@ -1,4 +1,4 @@
-import { comboPriceRangeFromRecord } from "@/lib/comboConfiguration";
+import { publicComboPricingInclude, publicSeoPrices } from "@/lib/publicSeoPrices";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -35,8 +35,7 @@ async function getProduct(slug: string) {
     },
     include: {
       category: true,
-      comboPizzaRules:{include:{sizes:{include:{size:true}},flavors:{include:{product:true}}}},
-      comboGroups:{include:{options:{include:{product:true}}}},
+      ...publicComboPricingInclude,
     },
   });
 
@@ -45,30 +44,6 @@ async function getProduct(slug: string) {
   }
 
   return product;
-}
-
-async function productPrice(product: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
-  const basePrice =
-    product.basePrice == null ? null : Number(product.basePrice);
-
-  if (product.type === "COMBO") return comboPriceRangeFromRecord(product)?.finalMin ?? null;
-
-  if (product.type === "PIZZA_CUSTOM") {
-    return null;
-  }
-
-  if (product.type !== "PIZZA_SINGLE") {
-    return basePrice;
-  }
-
-  const smallestSize = await prisma.pizzaSize.findFirst({
-    where: { active: true },
-    orderBy: [{ sortOrder: "asc" }, { diameterCm: "asc" }],
-  });
-
-  if (!smallestSize) return basePrice;
-
-  return Number(smallestSize.basePrice) + (basePrice ?? 0);
 }
 
 function money(value: number) {
@@ -144,7 +119,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
     permanentRedirect(canonicalPath);
   }
 
-  const price = await productPrice(product);
+  const [{ amount: price, from }] = await publicSeoPrices([product]);
   const description = productSeoDescription(
     product.name,
     product.description,
@@ -171,7 +146,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
       name: SEO_BUSINESS_NAME,
     },
     url: canonicalUrl,
-    ...(price != null && price > 0
+    ...(product.type !== "PIZZA_CUSTOM" && price != null && price > 0
       ? {
           offers: {
             "@type": "Offer",
@@ -286,7 +261,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
               {price != null && price > 0 && (
                 <div className="mt-7">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/38">
-                    {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" || (product.type === "COMBO" && (() => { const range = comboPriceRangeFromRecord(product); return range && range.finalMin !== range.finalMax; })()) ? "Desde" : "Precio"}
+                    {from ? "Desde" : "Precio"}
                   </span>
                   <strong className="mt-1 block text-[30px] font-black tracking-[-0.04em] text-[#ff3439]">
                     {money(price)}
