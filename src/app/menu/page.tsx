@@ -1,5 +1,9 @@
 "use client";
 
+import PublicStoreClosedNotice from "@/components/PublicStoreClosedNotice";
+import { InstallOption } from "@/components/PwaInstallPrompt";
+import { TrackingOption } from "@/components/PublicTracking";
+import CustomerPushPrompt from "@/components/CustomerPushPrompt";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import PublicProductConfigurator from "@/components/PublicProductConfigurator";
@@ -521,6 +525,7 @@ export default function PublicMenuPage() {
         </section>
 
         <section className="mx-auto max-w-[1180px] px-3 pt-3 sm:px-4 sm:pt-4 lg:px-7">
+          <PublicStoreClosedNotice />
           <PublicActiveOrderBanner />
         </section>
 
@@ -793,6 +798,15 @@ export default function PublicMenuPage() {
             </div>
           )}
         </section>
+
+        <details className="mx-auto mb-5 max-w-[720px] px-4 text-sm text-white">
+          <summary className="cursor-pointer py-3 font-semibold">App, notificaciones y privacidad</summary>
+          <div className="space-y-3 rounded-2xl border border-white/10 bg-neutral-900 p-4">
+            <InstallOption />
+            <CustomerPushPrompt />
+            <TrackingOption />
+          </div>
+        </details>
 
         {!loading && catalogCategories.length > 0 && (
           <section className="mx-auto max-w-[1320px] px-3 pb-28 sm:px-5 md:pb-20 lg:px-8">

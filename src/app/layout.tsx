@@ -21,7 +21,6 @@ import "./orders-canceled-card.css";
 import AppShell from "@/components/AppShell";
 import PwaRegister from "@/components/PwaRegister";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
-import CustomerPushPrompt from "@/components/CustomerPushPrompt";
 import ClientObservabilityReporter from "@/components/ClientObservabilityReporter";
 import {
   SEO_ADDRESS,
@@ -175,10 +174,10 @@ export default function RootLayout({
           }}
         />
         <PwaRegister />
-        <PwaInstallPrompt />
-        <CustomerPushPrompt />
         <ClientObservabilityReporter />
-        <AppShell>{children}</AppShell>
+        <PwaInstallPrompt>
+          <AppShell>{children}</AppShell>
+        </PwaInstallPrompt>
       </body>
     </html>
   );

@@ -1,5 +1,9 @@
 # Inventario funcional de Alentó App
 
+## Experiencia pública · 2026-12-16
+
+En /menu la invitación comercial se integra al final de la carta en «App, notificaciones y privacidad», junto a instalación manual y consentimiento externo. Se conservan los controles de pedido y perfil. Inicio, carta y carrito comparten PublicStoreClosedNotice en el flujo de la página. /api/public-store-status expone minutesUntilClose desde storeServiceHours en hora de Bogotá. Se indica el cierre durante los últimos 30 minutos o la próxima apertura al cerrar. Validación en producción pendiente.
+
 ## Separación móvil — política inicial de rutas
 
 En rama experimental, se bloquean páginas operativas inventariadas en host cliente y páginas comerciales en Pro mediante redirección a raíz sin caché; cuenta cliente ignora sesión staff. Se conservan rutas firmadas de seguimiento en cliente y reparto en Pro, y web general sin restricciones nuevas. Pruebas unitarias añadidas. Política de páginas por prefijos conocidos, no aislamiento exhaustivo de API ni prueba de identidad APK. Pendientes: inventario completo de handlers y consumidores, enlaces externos, CSRF/proxy, CI e integración, APK Pro, carrito y DAL. No desplegar. Sin migraciones ni cambios de infraestructura.

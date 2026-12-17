@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## Experiencia pública · 2026-12-16
+
+En /menu la invitación comercial se integra al final de la carta en «App, notificaciones y privacidad», junto a instalación manual y consentimiento externo. Se conservan los controles de pedido y perfil. Inicio, carta y carrito comparten PublicStoreClosedNotice en el flujo de la página. /api/public-store-status expone minutesUntilClose desde storeServiceHours en hora de Bogotá. Se indica el cierre durante los últimos 30 minutos o la próxima apertura al cerrar. Validación en producción pendiente.
+
 ## Quality CI #514 aprobado — 2026-12-15
 
 Verificado success del SHA 69f62347606041168008aacd7dc36d177717bd16, run https://github.com/deswebgroup/alento-app/actions/runs/49707637388; todos los pasos incluyendo regresión HTTP (25 casos adicionales) aprobados. Corrección DAL www validada en CI, no producción. Pendientes TLS, revisión final de consumidores y seguridad, autorización de fusión/despliegue y validación real. Sin cambios funcionales en este registro.

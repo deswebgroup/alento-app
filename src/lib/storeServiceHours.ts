@@ -158,6 +158,9 @@ export function getStoreServiceStatus(hoursInput: unknown, now = new Date()) {
     open,
     currentDay: current.day,
     currentDayLabel: SERVICE_DAY_LABELS[current.day],
+    minutesUntilClose: open
+      ? ((openFromPrevious ? previousClose : currentClose) - clock.minute + 1440) % 1440
+      : null,
     closesAt: openFromPrevious ? previous.close : openFromCurrent ? current.close : null,
     nextOpening,
     hours,
