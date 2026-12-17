@@ -223,7 +223,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
   };
 
   return (
-    <main className="min-h-screen bg-[#090909] px-4 pb-24 pt-8 text-white sm:px-6">
+    <main className="bg-[#090909] px-4 pt-8 text-white sm:px-6 md:min-h-screen md:pb-24 max-md:h-[calc(100dvh_-_134px_-_max(12px,env(safe-area-inset-bottom,0px)))] max-md:overflow-y-auto max-md:pb-4">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -269,7 +269,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
               />
             </div>
 
-            <div className="flex flex-col p-6 sm:p-8 lg:p-10">
+            <div className="flex min-w-0 flex-col p-6 sm:p-8 lg:p-10">
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#ff454b]">
                 {product.category?.name || "Menú Alentó"}
               </p>
@@ -294,10 +294,10 @@ export default async function ProductSeoPage({ params }: PageProps) {
                 </div>
               )}
 
-              <div className="mt-7 grid gap-2 sm:grid-cols-2">
+              <div className="mt-7 grid gap-2 md:grid-cols-2">
                 <Link
                   href={menuAnchor}
-                  className="flex h-12 items-center justify-center rounded-full bg-[#e21a22] px-5 text-[11px] font-black text-white transition hover:bg-[#f01f28]"
+                  className="max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(76px_+_max(12px,env(safe-area-inset-bottom,0px)))] max-md:z-[74] flex h-12 items-center justify-center rounded-full bg-[#e21a22] px-5 text-[11px] font-black text-white transition hover:bg-[#f01f28]"
                 >
                   Configurar y pedir
                 </Link>
