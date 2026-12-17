@@ -1,3 +1,4 @@
+import { productCopy } from "@/lib/productCopy";
 import { publicComboPricingInclude, publicSeoPrices } from "@/lib/publicSeoPrices";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -75,6 +76,7 @@ export async function generateMetadata({
     SEO_SHARE_IMAGE;
 
   return {
+    ...(category.products.length ? {} : { robots: { index: false, follow: true, googleBot: { index: false, follow: true } } }),
     title: `${category.name} en Kennedy, Bogotá`,
     description,
     alternates: {
@@ -133,7 +135,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
           "@type": "Product",
           name: product.name,
           url,
-          ...(product.description ? { description: product.description } : {}),
+          description: productCopy(product).body,
           ...(product.imageUrl ? { image: product.imageUrl } : {}),
           brand: {
             "@type": "Brand",
@@ -250,7 +252,8 @@ export default async function CategorySeoPage({ params }: PageProps) {
                   {product.imageUrl ? (
                     <img
                       src={product.imageUrl}
-                      alt={product.name}
+                      alt={productCopy(product).alt}
+                      loading={index < 2 ? "eager" : "lazy"}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.025]"
                     />
                   ) : (
@@ -263,9 +266,9 @@ export default async function CategorySeoPage({ params }: PageProps) {
                   <h3 className="text-[13px] font-black leading-tight">
                     {product.name}
                   </h3>
-                  {product.description && (
+                  {(
                     <p className="mt-1.5 line-clamp-2 text-[9px] leading-4 text-white/38">
-                      {product.description}
+                      {productCopy(product).body}
                     </p>
                   )}
                   {prices[index].amount != null &&
