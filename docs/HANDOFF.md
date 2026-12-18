@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-18 — Corrección Soft 404 del menú
+
+Autorización explícita del responsable. Search Console prueba publicada /menu: obtención correcta, rastreo/indexación permitidos, Soft 404; HTML aportado contiene catálogo vacío. Se extrae consulta y normalización existente de /api/catalog a módulo server-only compartido; /menu dinámico entrega catálogo inicial al componente interactivo, sin duplicar reglas. Enlaces visibles a fichas públicas en sección informativa existente. Error de consulta se propaga al límite de error, no se sustituye por catálogo vacío. API y caché cliente conservadas, sin migraciones ni cambios Android. Base 1ca8ef9, CI previo 50319314528 success. CI nuevo y prueba real Google pendientes; reversión mediante revert. Validar HTML sin JS, precios, carrito, configuradores, navegación y sitemap. No garantiza indexación.
+
 ## 2026-12-18 — Aviso flotante de horarios
 
 Propuesta visual aprobada. Tarjeta flotante no modal, cierre por estado y sesión, consulta de horarios existente, animación limitada con reduced motion. Estados: cerrado, apertura en 15 min, recién abierto 5 min, normal sin aviso, cierre en 15 min. API aditiva basada en horario Bogotá, sin cambiar elegibilidad, SEO, DB ni Android. Base 0f98cdc (CI 50050900473 success). Pruebas unitarias añadidas; ejecución local no disponible, CI y revisión visual pendientes. Reversión mediante revert del commit; despliegue manual.

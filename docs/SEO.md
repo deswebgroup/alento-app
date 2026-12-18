@@ -1,5 +1,9 @@
 # SEO local y orgánico de Alentó Pizza
 
+## 2026-12-18 — Corrección Soft 404 del menú
+
+Autorización explícita del responsable. Search Console prueba publicada /menu: obtención correcta, rastreo/indexación permitidos, Soft 404; HTML aportado contiene catálogo vacío. Se extrae consulta y normalización existente de /api/catalog a módulo server-only compartido; /menu dinámico entrega catálogo inicial al componente interactivo, sin duplicar reglas. Enlaces visibles a fichas públicas en sección informativa existente. Error de consulta se propaga al límite de error, no se sustituye por catálogo vacío. API y caché cliente conservadas, sin migraciones ni cambios Android. Base 1ca8ef9, CI previo 50319314528 success. CI nuevo y prueba real Google pendientes; reversión mediante revert. Validar HTML sin JS, precios, carrito, configuradores, navegación y sitemap. No garantiza indexación.
+
 ## 2026-12-17 — SEO individual: referencia comercial
 
 Aprobado por el responsable: reutilizar precio mínimo del menú para productos configurables, incluyendo Arma tu pizza, dos sabores y combos; título SEO con precio y descripción, imagen y canonical existentes. Categorías y sitemap excluyen insumos/ingredientes; no declarar stock sin evidencia. SEO global, carrito y DB intactos. Base 90c05ee. CI pendiente; validar precios reales (ejemplos solicitados $41.900 y $14.900), rastreo y Search Console tras despliegue manual. Reversión: revert del commit. No se garantiza indexación ni ranking.
