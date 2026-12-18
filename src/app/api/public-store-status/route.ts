@@ -4,6 +4,7 @@ import {
   formatServiceRange,
   formatServiceTime,
   getStoreServiceStatus,
+  getStoreNotice,
   normalizeServiceHours,
   SERVICE_DAY_LABELS,
 } from "@/lib/storeServiceHours";
@@ -29,10 +30,12 @@ export async function GET() {
         : {};
 
     const hours = normalizeServiceHours(store.serviceHours);
-    const status = getStoreServiceStatus(hours);
+    const now = new Date();
+    const status = getStoreServiceStatus(hours, now);
 
     const response = NextResponse.json({
       open: status.open,
+      notice: getStoreNotice(hours, now),
       currentDay: status.currentDay,
       currentDayLabel: status.currentDayLabel,
       closesAt: status.closesAt

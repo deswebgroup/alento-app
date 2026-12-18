@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-18 — Aviso flotante de horarios
+
+Propuesta visual aprobada. Tarjeta flotante no modal, cierre por estado y sesión, consulta de horarios existente, animación limitada con reduced motion. Estados: cerrado, apertura en 15 min, recién abierto 5 min, normal sin aviso, cierre en 15 min. API aditiva basada en horario Bogotá, sin cambiar elegibilidad, SEO, DB ni Android. Base 0f98cdc (CI 50050900473 success). Pruebas unitarias añadidas; ejecución local no disponible, CI y revisión visual pendientes. Reversión mediante revert del commit; despliegue manual.
+
 ## 2026-12-17 — SEO individual: referencia comercial
 
 Aprobado por el responsable: reutilizar precio mínimo del menú para productos configurables, incluyendo Arma tu pizza, dos sabores y combos; título SEO con precio y descripción, imagen y canonical existentes. Categorías y sitemap excluyen insumos/ingredientes; no declarar stock sin evidencia. SEO global, carrito y DB intactos. Base 90c05ee. CI pendiente; validar precios reales (ejemplos solicitados $41.900 y $14.900), rastreo y Search Console tras despliegue manual. Reversión: revert del commit. No se garantiza indexación ni ranking.

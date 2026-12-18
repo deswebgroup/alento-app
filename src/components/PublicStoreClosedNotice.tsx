@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Clock, Store, Hourglass, CheckCircle, CalendarDays, X } from "lucide-react";
 
 type PublicStoreStatus = {
   open: boolean;
+  notice?: { kind: "closed" | "opening" | "opened" | "closing" | "normal"; minutes: number | null };
   currentDay: string;
   currentDayLabel: string;
   closesAt: string | null;
@@ -30,9 +32,11 @@ type PublicStoreStatus = {
 export default function PublicStoreClosedNotice() {
   const [status, setStatus] = useState<PublicStoreStatus | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  useEffect(() => { try { setDismissed(sessionStorage.getItem("alento-store-notice-dismissed") === "1"); } catch {} }, []);
-  function dismiss() { setDismissed(true); try { sessionStorage.setItem("alento-store-notice-dismissed", "1"); } catch {} }
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  useEffect(() => { try { setDismissed(sessionStorage.getItem("alento-store-notice-state-v2")); } catch {} }, []);
+  const kind = status?.notice?.kind ?? (status?.open ? "normal" : "closed");
+  const noticeKey = status ? [status.currentDay, kind, status.closesAt, status.nextOpening?.day, status.nextOpening?.time].join(":") : "";
+  function dismiss() { setDismissed(noticeKey); try { sessionStorage.setItem("alento-store-notice-state-v2", noticeKey); } catch {} }
 
   useEffect(() => {
     let cancelled = false;
@@ -43,11 +47,11 @@ export default function PublicStoreClosedNotice() {
           cache: "no-store",
         });
         const data = await response.json();
-        if (!cancelled && response.ok) {
-          setStatus(data as PublicStoreStatus);
+        if (!cancelled) {
+          setStatus(response.ok ? data as PublicStoreStatus : null);
         }
       } catch {
-        // El aviso no debe bloquear la navegación si falla una consulta.
+        if (!cancelled) setStatus(null);
       }
     }
 
@@ -62,21 +66,26 @@ export default function PublicStoreClosedNotice() {
     };
   }, []);
 
-  if (!status || status.open || dismissed) return null;
-
+  if (!status) return null;
+  const visible = kind !== "normal" && dismissed !== noticeKey;
+  const minutes = status.notice?.minutes;
+  const title = kind === "opening" ? "Pronto abriremos" : kind === "closing" ? "Cerraremos pronto" : kind === "opened" ? "¡Ya estamos atendiendo!" : "Local cerrado";
+  const message = kind === "closing" ? `Cerramos a las ${status.closesAt}. Aún puedes hacer tu pedido.` : kind === "opened" ? "Ya puedes hacer tu pedido." : status.nextOpening ? `Abrimos ${status.nextOpening.relativeLabel.toLowerCase()} a las ${status.nextOpening.timeLabel}.` : "Pedidos pausados por horario.";
+  const Icon = kind === "opening" ? Clock : kind === "closing" ? Hourglass : kind === "opened" ? CheckCircle : Store;
   return (
     <>
-      <section className="bg-[#641719] text-white" aria-label="Estado del local">
-        <div className="mx-auto flex max-w-[1200px] items-center gap-3 px-4 py-2">
-          <span aria-hidden="true" className="text-xl">◷</span>
-          <div className="min-w-0 flex-1">
-            <b className="alento-ui-control">Local cerrado</b>
-            <p className="alento-ui-label text-white/85">{status.nextOpening ? `Abrimos ${status.nextOpening.relativeLabel.toLowerCase()} a las ${status.nextOpening.timeLabel}.` : "Pedidos pausados por horario."}</p>
-          </div>
-          <button type="button" onClick={() => setInfoOpen(true)} className="alento-ui-control min-h-11 rounded-xl bg-white/10 px-3">Horarios</button>
-          <button type="button" onClick={dismiss} aria-label="Ocultar aviso de local cerrado" className="min-h-11 min-w-11 text-xl">×</button>
+      {visible && <section key={noticeKey} className="alento-store-toast" data-state={kind} aria-label="Estado del local">
+        <div className="alento-store-toast-icon"><Icon size={24} aria-hidden="true" /></div>
+        <div className="min-w-0 flex-1" role="status">
+          <b className="alento-ui-status block">{title}</b>
+          <p className="alento-ui-body mt-1 text-white/90">{message}</p>
+          {(kind === "opening" || kind === "closing") && minutes != null && <span className="alento-ui-label mt-1 block">Faltan {minutes} min</span>}
         </div>
-      </section>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <button type="button" onClick={dismiss} aria-label="Ocultar aviso de horario" className="flex min-h-11 min-w-11 items-center justify-center"><X size={20}/></button>
+          <button type="button" onClick={() => setInfoOpen(true)} className="alento-ui-control flex min-h-11 items-center gap-1 rounded-xl bg-white/10 px-2"><CalendarDays size={15}/> Horarios</button>
+        </div>
+      </section>}
 
       {infoOpen && (
         <div
@@ -122,7 +131,7 @@ export default function PublicStoreClosedNotice() {
                     </h3>
                   </div>
                   <span className="rounded-full border border-red-100 bg-red-50 px-3 py-1.5 text-[9px] font-black uppercase text-red-700">
-                    Hoy cerrado
+                    {status.open ? "Abierto" : "Cerrado"}
                   </span>
                 </div>
 
