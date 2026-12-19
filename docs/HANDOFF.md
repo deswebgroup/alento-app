@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Candidato de sesión única de repartidores (fase 1)
+
+Autorizado por responsable: GPS nativo, sesión única y protección de nuevas asignaciones. Fase 1 reutiliza sessionVersion: login DRIVER/DISPATCH incrementa versión atómicamente, logout revoca únicamente versión vigente, sesiones legacy sin versión se rechazan para esos roles. Se invalida fecha GPS general al cambiar sesión. Sin migraciones. Candidato aislado de main; no desplegar: faltan protección de rutas firmadas de pedido, escrituras concurrentes GPS, credencial nativa, asignaciones, pruebas y revisión de integración. Revert del commit como reversión de código; versiones ya revocadas no se restauran. No se modifican datos productivos.
+
+
 ## 2026-12-18 — Aviso de horario compacto
 
 Aprobado sobre capturas reales: inicio conserva exclusivamente tarjeta blanca original; menú, carrito, club y perfil mantienen aviso flotante existente a 8 px del área segura superior, con contraste rojo reforzado, X y horario, sin botón ni modal Horarios duplicado. Se conservan estados dinámicos, sesión, animación accesible y API; no cambia SEO, pedidos, catálogo, DB ni Android. Horarios completos siguen en inicio. Base cd53863, CI previo 50440176508 success. Revisión estática; ejecución local no disponible, CI nuevo y pruebas visuales móvil/escritorio tras despliegue manual pendientes. Reversión mediante revert.

@@ -51,8 +51,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Correo o contraseña incorrectos." }, { status: 401 });
   }
 
-  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
-  await setStaffSession(user);
+  const singleSession = user.roles.some(role => role === "DRIVER" || role === "DISPATCH");
+  const loggedIn = await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      lastLoginAt: new Date(),
+      ...(singleSession ? { sessionVersion: { increment: 1 }, driverLocationUpdatedAt: null } : {}),
+    },
+  });
+  await setStaffSession(loggedIn);
   await Promise.all([
     clearRateLimit("staff-login-ip", ip),
     clearRateLimit("staff-login-email", email),

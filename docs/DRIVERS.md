@@ -1,5 +1,10 @@
 # Repartidores y despacho
 
+## 2026-12-19 — Candidato de sesión única de repartidores (fase 1)
+
+Autorizado por responsable: GPS nativo, sesión única y protección de nuevas asignaciones. Fase 1 reutiliza sessionVersion: login DRIVER/DISPATCH incrementa versión atómicamente, logout revoca únicamente versión vigente, sesiones legacy sin versión se rechazan para esos roles. Se invalida fecha GPS general al cambiar sesión. Sin migraciones. Candidato aislado de main; no desplegar: faltan protección de rutas firmadas de pedido, escrituras concurrentes GPS, credencial nativa, asignaciones, pruebas y revisión de integración. Revert del commit como reversión de código; versiones ya revocadas no se restauran. No se modifican datos productivos.
+
+
 Estado: **IMPLEMENTADO Y OPERATIVO**
 
 Última actualización: **2026-10-24**
