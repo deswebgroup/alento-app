@@ -1,5 +1,9 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-19 — Pro 0.1.4: recuperación del puente
+
+Responsable confirma despliegue web anterior y fallo físico sin canal GPS; autoriza corrección. Reintentos acotados de solicitud de canal por navegación, confirmación BRIDGE_ACK/BRIDGE_CONFIRMED y diagnóstico de resultados sin credenciales. Mismo paquete y firma, versionCode 5. Requiere web compatible, CI y prueba física; no confirma GPS operativo. Reversión por revert y nueva APK con código superior. Sin cambios Clientes, DB o infraestructura.
+
 ## 2026-12-19 — Pro 0.1.3 piloto
 
 Prueba física 0.1.2: acceso y sesión única correctos; activación falla sin permisos. Autorizada corrección: marcador de entrada nativa y repetición acotada de saludo por canal verificado; web main 2bdcb7b captura puerto temprano. Versión 4, mismo paquete y firma. Pendiente CI, despliegue web y pruebas físicas; no afirmar GPS operativo. Reversión mediante revert; no modificar Clientes.

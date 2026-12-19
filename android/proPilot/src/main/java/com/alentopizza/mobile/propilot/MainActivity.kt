@@ -44,6 +44,8 @@ class MainActivity : Activity() {
     private var useOrigin = false
     private var handleUrls = false
     private var channelReady = false
+    private var channelGeneration = 0L
+    private var acknowledged = false
     private var paused = false
     private lateinit var status: TextView
     private lateinit var open: Button
@@ -188,14 +190,29 @@ class MainActivity : Activity() {
                     }
                     override fun onNavigationEvent(navigationEvent: Int, extras: Bundle?) {
                         if (!current(id) || !launched || !useOrigin || !handleUrls) return
-                        if (navigationEvent == NAVIGATION_STARTED || navigationEvent == NAVIGATION_FAILED || navigationEvent == NAVIGATION_ABORTED) channelReady = false
-                        if (navigationEvent == NAVIGATION_FINISHED) pilotSession?.requestPostMessageChannel(origin, origin, Bundle())
+                        if (navigationEvent == NAVIGATION_STARTED || navigationEvent == NAVIGATION_FAILED || navigationEvent == NAVIGATION_ABORTED) {
+                            channelReady = false
+                            acknowledged = false
+                            channelGeneration++
+                        }
+                        if (navigationEvent == NAVIGATION_FINISHED) {
+                            val generation = ++channelGeneration
+                            for (delay in listOf(0L, 1000L, 3000L, 7000L, 12000L)) {
+                                handler.postDelayed({
+                                    if (current(id) && generation == channelGeneration && !acknowledged) {
+                                        val accepted = pilotSession?.requestPostMessageChannel(origin, origin, Bundle()) == true
+                                        android.util.Log.i("AlentoProBridge", "channel request accepted=$accepted")
+                                    }
+                                }, delay)
+                            }
+                        }
                     }
                     override fun onPostMessage(message: String, extras: Bundle?) {
                         if (!current(id) || !channelReady || message.length > 4096) return
                         val data = try { org.json.JSONObject(message) } catch (_: Exception) { return }
                         if (data.optInt("version") != 1) return
                         when (data.optString("type")) {
+                            "BRIDGE_ACK" -> { acknowledged = true; pilotSession?.postMessage("""{"type":"BRIDGE_CONFIRMED","version":1}""", null) }
                             "GPS_STOP" -> stopService(android.content.Intent(this@MainActivity, DriverLocationService::class.java))
                             "GPS_START" -> {
                                 val token = data.optString("token")
@@ -210,9 +227,13 @@ class MainActivity : Activity() {
                     override fun onMessageChannelReady(extras: Bundle?) {
                         if (!current(id) || !launched || !useOrigin || !handleUrls) return
                         channelReady = true
+                        val generation = channelGeneration
                         for (delay in listOf(0L, 500L, 1500L, 3000L, 6000L)) {
                             handler.postDelayed({
-                                if (current(id) && channelReady) pilotSession?.postMessage("""{"type":"ALENTO_PRO_READY","version":1}""", null)
+                                if (current(id) && channelReady && generation == channelGeneration && !acknowledged) {
+                                    val result = pilotSession?.postMessage("""{"type":"ALENTO_PRO_READY","version":1}""", null)
+                                    android.util.Log.i("AlentoProBridge", "hello result=$result")
+                                }
                             }, delay)
                         }
                     }
@@ -242,6 +263,8 @@ class MainActivity : Activity() {
         useOrigin = false
         handleUrls = false
         channelReady = false
+        acknowledged = false
+        channelGeneration++
         launched = false
         paused = false
         val previous = connection
