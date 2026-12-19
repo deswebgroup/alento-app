@@ -1,5 +1,45 @@
 # Repartidores y despacho
 
+## 2026-12-19 — Renovación GPS en respuesta de ubicación
+
+Candidato: solo tras escritura autorizada con sesión vigente y disponibilidad activa, devuelve renewedToken cuando queda menos de una hora de vigencia. Sin caché. Android debe consumirlo; pendiente CI y pruebas de revocación/renovación integradas. No desplegar aún.
+
+
+## 2026-12-19 — Invalidar ubicación anterior al activar
+
+CI #539 aprobado (50506346989). Activación limpia coordenadas y fecha anteriores; escritura de disponibilidad condicionada a versión de sesión vigente y usuario activo. Evita reutilizar ubicación antigua durante arranque. Pendiente CI, revisión de carreras, renovación de credencial y pruebas reales del canal. No desplegar aún.
+
+
+## 2026-12-19 — Botón GPS nativo y confirmación (candidato)
+
+DriverHome recibe saludo por MessagePort del origen Pro, evita watchPosition cuando hay canal, emite GPS_START con credencial y GPS_STOP al desactivar, espera primera coordenada ANDROID posterior al inicio (60 s), intenta revertir disponibilidad ante fallo. Pendiente CI y pruebas físicas, validar transporte real Chrome, navegación SPA, renovación, carreras y bloqueo de asignaciones durante activación. No desplegar todavía.
+
+
+## 2026-12-19 — Asociación digital Pro para canal nativo
+
+Se añade use_as_origin únicamente al certificado piloto Pro existente, sin cambiar Clientes. CI anterior 50503133578 aprobado. Pendiente puente runtime, permisos y validación real; no desplegar aisladamente. PR #32.
+
+
+## 2026-12-19 — Disponibilidad administrativa solo desactivación
+
+Autorizado: retirar activación remota de tienda; el repartidor se activa desde su dispositivo. Mapa muestra texto para inactivos y conserva Desconectar para activos sin pedidos pendientes. API PATCH rechaza active:true (409). Se mantiene protección existente de pedidos asignados. Candidato PR #32; CI nuevo pendiente. Sin cambios en producción. Puente Android aún pendiente.
+
+
+## 2026-12-19 — Credencial GPS nativa (candidato)
+
+PR #32, CI anterior 50501171844 aprobado. Se añade emisión POST /api/repartidor/location/credential exclusivamente Pro, sesión DRIVER/DISPATCH activa y disponible, origen exacto. Bearer firmado con dominio criptográfico separado, alcance ubicación, TTL 12 h, versión de sesión comprobada al escribir; API existente acepta WEB o ANDROID. Sin migración ni secretos nuevos. Pruebas unitarias de credencial añadidas; CI nuevo pendiente. Falta puente TWA verificado, servicio Android, renovación/fin de seguimiento, pruebas integradas y revisión de consumidores de source. No desplegar aún.
+
+
+## 2026-12-19 — Candidato GPS: protección de escrituras y asignación manual
+
+Fase 2: GPS general condiciona escritura a versión vigente, rol, activo y disponibilidad. GPS de pedido exige sesión del conductor además del token firmado; escritura condicionada dentro de transacción. Asignación manual exige disponibilidad y GPS reciente (umbral existente de 120 s), sin bloquear pedido ya asignado. Pendientes: pruebas de concurrencia y consumidores de enlaces firmados, revisión de todas las rutas de asignación, credencial nativa, UI y Android. Sin migraciones ni despliegue. Candidato no apto para producción todavía.
+
+
+## 2026-12-19 — Candidato de sesión única de repartidores (fase 1)
+
+Autorizado por responsable: GPS nativo, sesión única y protección de nuevas asignaciones. Fase 1 reutiliza sessionVersion: login DRIVER/DISPATCH incrementa versión atómicamente, logout revoca únicamente versión vigente, sesiones legacy sin versión se rechazan para esos roles. Se invalida fecha GPS general al cambiar sesión. Sin migraciones. Candidato aislado de main; no desplegar: faltan protección de rutas firmadas de pedido, escrituras concurrentes GPS, credencial nativa, asignaciones, pruebas y revisión de integración. Revert del commit como reversión de código; versiones ya revocadas no se restauran. No se modifican datos productivos.
+
+
 Estado: **IMPLEMENTADO Y OPERATIVO**
 
 Última actualización: **2026-10-24**
@@ -66,7 +106,7 @@ Cuando el repartidor se pone inactivo:
 - se limpian coordenadas generales del servidor;
 - no se permite desactivarlo remotamente si todavía mantiene domicilios activos.
 
-Operación puede activar/desactivar un repartidor mediante `/api/drivers/[id]/availability`.
+Operación solo puede desactivar un repartidor mediante `/api/drivers/[id]/availability`.
 
 ## Solicitudes y autoasignación
 

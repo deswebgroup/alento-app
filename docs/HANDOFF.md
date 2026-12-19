@@ -1,8 +1,57 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Sincronización GPS con main
+
+Apertura y acceso a Pro confirmados por responsable tras despliegue DAL. Main 94cd158, CI #542 aprobado (50508366653). Se preservan ambos historiales documentales y código DAL idéntico. PR #32 sigue candidato; nuevo CI y revisión integración pendientes. Sin despliegue ni fusión a main.
+
 ## 2026-12-19 — Habilitación aislada DAL Pro
 
 Autorización explícita tras error de asociación en APK Pro 0.1.2 firmada. Se incorpora exclusivamente use_as_origin para Pro y expectativa HTTP por host, conservando certificados y Clientes. Base 62e5cf0; candidato PR #32 CI 50507344885 aprobado, PR permanece abierto sin fusionar. Sin cambios GPS, sesión, asignaciones, DB ni infraestructura. CI de main pendiente, despliegue manual y reintento de apertura pendientes. Reversión mediante revert. No probar GPS nativo todavía.
+
+
+## 2026-12-19 — Renovación GPS en respuesta de ubicación
+
+Candidato: solo tras escritura autorizada con sesión vigente y disponibilidad activa, devuelve renewedToken cuando queda menos de una hora de vigencia. Sin caché. Android debe consumirlo; pendiente CI y pruebas de revocación/renovación integradas. No desplegar aún.
+
+
+## 2026-12-19 — Invalidar ubicación anterior al activar
+
+CI #539 aprobado (50506346989). Activación limpia coordenadas y fecha anteriores; escritura de disponibilidad condicionada a versión de sesión vigente y usuario activo. Evita reutilizar ubicación antigua durante arranque. Pendiente CI, revisión de carreras, renovación de credencial y pruebas reales del canal. No desplegar aún.
+
+
+## 2026-12-19 — Botón GPS nativo y confirmación (candidato)
+
+DriverHome recibe saludo por MessagePort del origen Pro, evita watchPosition cuando hay canal, emite GPS_START con credencial y GPS_STOP al desactivar, espera primera coordenada ANDROID posterior al inicio (60 s), intenta revertir disponibilidad ante fallo. Pendiente CI y pruebas físicas, validar transporte real Chrome, navegación SPA, renovación, carreras y bloqueo de asignaciones durante activación. No desplegar todavía.
+
+
+## 2026-12-19 — Corrección CI #537
+
+Run 50503990286 falló en regresión HTTP DAL: expectativa anterior no incluía use_as_origin de Pro. Corrección autorizada: expectativa exacta por host, conserva aislamiento, certificados y pruebas restantes. Prisma, lint, TypeScript, tests y build habían aprobado. Nuevo CI pendiente; sin cambios de runtime ni producción. Reversión conjunta con cambio DAL si procede.
+
+
+## 2026-12-19 — Asociación digital Pro para canal nativo
+
+Se añade use_as_origin únicamente al certificado piloto Pro existente, sin cambiar Clientes. CI anterior 50503133578 aprobado. Pendiente puente runtime, permisos y validación real; no desplegar aisladamente. PR #32.
+
+
+## 2026-12-19 — Disponibilidad administrativa solo desactivación
+
+Autorizado: retirar activación remota de tienda; el repartidor se activa desde su dispositivo. Mapa muestra texto para inactivos y conserva Desconectar para activos sin pedidos pendientes. API PATCH rechaza active:true (409). Se mantiene protección existente de pedidos asignados. Candidato PR #32; CI nuevo pendiente. Sin cambios en producción. Puente Android aún pendiente.
+
+
+## 2026-12-19 — Credencial GPS nativa (candidato)
+
+PR #32, CI anterior 50501171844 aprobado. Se añade emisión POST /api/repartidor/location/credential exclusivamente Pro, sesión DRIVER/DISPATCH activa y disponible, origen exacto. Bearer firmado con dominio criptográfico separado, alcance ubicación, TTL 12 h, versión de sesión comprobada al escribir; API existente acepta WEB o ANDROID. Sin migración ni secretos nuevos. Pruebas unitarias de credencial añadidas; CI nuevo pendiente. Falta puente TWA verificado, servicio Android, renovación/fin de seguimiento, pruebas integradas y revisión de consumidores de source. No desplegar aún.
+
+
+## 2026-12-19 — Candidato GPS: protección de escrituras y asignación manual
+
+Fase 2: GPS general condiciona escritura a versión vigente, rol, activo y disponibilidad. GPS de pedido exige sesión del conductor además del token firmado; escritura condicionada dentro de transacción. Asignación manual exige disponibilidad y GPS reciente (umbral existente de 120 s), sin bloquear pedido ya asignado. Pendientes: pruebas de concurrencia y consumidores de enlaces firmados, revisión de todas las rutas de asignación, credencial nativa, UI y Android. Sin migraciones ni despliegue. Candidato no apto para producción todavía.
+
+
+## 2026-12-19 — Candidato de sesión única de repartidores (fase 1)
+
+Autorizado por responsable: GPS nativo, sesión única y protección de nuevas asignaciones. Fase 1 reutiliza sessionVersion: login DRIVER/DISPATCH incrementa versión atómicamente, logout revoca únicamente versión vigente, sesiones legacy sin versión se rechazan para esos roles. Se invalida fecha GPS general al cambiar sesión. Sin migraciones. Candidato aislado de main; no desplegar: faltan protección de rutas firmadas de pedido, escrituras concurrentes GPS, credencial nativa, asignaciones, pruebas y revisión de integración. Revert del commit como reversión de código; versiones ya revocadas no se restauran. No se modifican datos productivos.
 
 
 ## 2026-12-18 — Aviso de horario compacto

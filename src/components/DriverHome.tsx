@@ -559,6 +559,22 @@ export default function DriverHome({
     return new Map(ordered.map((order, index) => [order.id, index + 1]));
   }, [driver.driverLatitude, driver.driverLongitude, orders, store]);
 
+  const nativeChannel = useRef<MessagePort | null>(null);
+  useEffect(() => {
+    const receive = (event: MessageEvent) => {
+      if (event.origin !== "https://pro.alentopizza.com" || window.location.origin !== event.origin || !event.ports[0]) return;
+      let data;
+      try { data = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch { return; }
+      if (data?.type !== "ALENTO_PRO_READY" || data.version !== 1) return;
+      nativeChannel.current = event.ports[0];
+      nativeChannel.current.start();
+      if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
+      watchRef.current = null;
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, []);
+
   const stopGps = useCallback((clearIntent = false) => {
     if (watchRef.current != null && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchRef.current);
@@ -567,12 +583,13 @@ export default function DriverHome({
     lastGpsSyncRef.current = 0;
 
     if (clearIntent) {
+      nativeChannel.current?.postMessage(JSON.stringify({ type: "GPS_STOP", version: 1 }));
       window.localStorage.removeItem(HOME_GPS_KEY);
     }
   }, []);
 
   const startGps = useCallback(() => {
-    if (watchRef.current != null) return;
+    if (nativeChannel.current || watchRef.current != null) return;
 
     if (!navigator.geolocation) {
       setError("Este dispositivo no permite compartir ubicación.");
@@ -846,7 +863,34 @@ export default function DriverHome({
 
       if (active) {
         window.localStorage.setItem(HOME_GPS_KEY, "1");
-        startGps();
+        if (nativeChannel.current) {
+          try {
+            const issued = await fetch("/api/repartidor/location/credential", { method: "POST", cache: "no-store" });
+            if (!issued.ok) throw new Error("No fue posible autorizar el GPS nativo.");
+            const { token } = await issued.json();
+            const started = Date.now();
+            nativeChannel.current.postMessage(JSON.stringify({ type: "GPS_START", version: 1, token }));
+            let confirmed = false;
+            for (let attempt = 0; attempt < 30; attempt++) {
+              await new Promise(resolve => window.setTimeout(resolve, 2000));
+              const check = await fetch("/api/repartidor/state", { cache: "no-store" });
+              if (!check.ok) throw new Error("No fue posible confirmar la ubicación.");
+              const result = await check.json();
+              if (!result.driver?.driverAvailable) throw new Error("Disponibilidad desactivada.");
+              if (result.driver.driverLocationSource === "ANDROID" && Date.parse(result.driver.driverLocationUpdatedAt) >= started) {
+                setDriver(result.driver);
+                confirmed = true;
+                break;
+              }
+            }
+            if (!confirmed) throw new Error("No se recibió ubicación de Android. Revisa los permisos y el GPS.");
+          } catch (error) {
+            stopGps(true);
+            const rollback = await fetch("/api/repartidor/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: false }) });
+            if (rollback.ok) setDriver((await rollback.json()).driver);
+            throw error;
+          }
+        } else startGps();
       } else {
         stopGps(true);
       }

@@ -158,7 +158,7 @@ export async function getStaffSession() {
 
   if (!user?.active) return null;
   if (
-    session.sessionVersion != null &&
+    (session.sessionVersion != null || user.roles.some(role => role === "DRIVER" || role === "DISPATCH")) &&
     session.sessionVersion !== user.sessionVersion
   ) {
     return null;

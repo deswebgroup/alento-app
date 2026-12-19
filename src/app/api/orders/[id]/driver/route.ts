@@ -7,6 +7,7 @@ import { createDriverOrderToken } from "@/lib/driverTracking";
 import { getDriverDeliveryCapacity } from "@/lib/driverCapacity";
 import { orderCode as formatOrderCode } from "@/lib/orderCode";
 import { isInKitchenWindow } from "@/lib/orderScheduling";
+import { DRIVER_LOCATION_MAX_AGE_MS } from "@/lib/driverAcceptanceZone";
 
 export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
@@ -53,6 +54,10 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
         name: true,
         whatsappCountryCode: true,
         whatsappPhone: true,
+        driverAvailable: true,
+        driverLatitude: true,
+        driverLongitude: true,
+        driverLocationUpdatedAt: true,
       },
     }),
   ]);
@@ -74,6 +79,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
   if (!driver) return NextResponse.json({ error: "El repartidor no está disponible." }, { status: 404 });
+  if (order.driverId !== driver.id && (!driver.driverAvailable || driver.driverLatitude == null || driver.driverLongitude == null || !driver.driverLocationUpdatedAt || Date.now() - driver.driverLocationUpdatedAt.getTime() > DRIVER_LOCATION_MAX_AGE_MS)) {
+    return NextResponse.json({ error: "El repartidor debe estar activo y compartir una ubicación reciente antes de recibir un nuevo domicilio." }, { status: 409 });
+  }
   if (!driver.whatsappPhone) {
     return NextResponse.json({ error: "El repartidor no tiene número de WhatsApp configurado." }, { status: 409 });
   }
