@@ -1,5 +1,14 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Sincronización GPS con main
+
+Apertura y acceso a Pro confirmados por responsable tras despliegue DAL. Main 94cd158, CI #542 aprobado (50508366653). Se preservan ambos historiales documentales y código DAL idéntico. PR #32 sigue candidato; nuevo CI y revisión integración pendientes. Sin despliegue ni fusión a main.
+
+## 2026-12-19 — Habilitación aislada DAL Pro
+
+Autorización explícita tras error de asociación en APK Pro 0.1.2 firmada. Se incorpora exclusivamente use_as_origin para Pro y expectativa HTTP por host, conservando certificados y Clientes. Base 62e5cf0; candidato PR #32 CI 50507344885 aprobado, PR permanece abierto sin fusionar. Sin cambios GPS, sesión, asignaciones, DB ni infraestructura. CI de main pendiente, despliegue manual y reintento de apertura pendientes. Reversión mediante revert. No probar GPS nativo todavía.
+
+
 ## 2026-12-19 — Renovación GPS en respuesta de ubicación
 
 Candidato: solo tras escritura autorizada con sesión vigente y disponibilidad activa, devuelve renewedToken cuando queda menos de una hora de vigencia. Sin caché. Android debe consumirlo; pendiente CI y pruebas de revocación/renovación integradas. No desplegar aún.
