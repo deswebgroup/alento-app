@@ -43,6 +43,10 @@ export async function PATCH(
     );
   }
 
+  if (body.active) {
+    return NextResponse.json({ error: "El repartidor debe activarse desde su propio dispositivo." }, { status: 409 });
+  }
+
   const driver = await prisma.user.findFirst({
     where: {
       id: driverId,

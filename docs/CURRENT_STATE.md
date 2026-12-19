@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-19 — Disponibilidad administrativa solo desactivación
+
+Autorizado: retirar activación remota de tienda; el repartidor se activa desde su dispositivo. Mapa muestra texto para inactivos y conserva Desconectar para activos sin pedidos pendientes. API PATCH rechaza active:true (409). Se mantiene protección existente de pedidos asignados. Candidato PR #32; CI nuevo pendiente. Sin cambios en producción. Puente Android aún pendiente.
+
+
 ## 2026-12-19 — Credencial GPS nativa (candidato)
 
 PR #32, CI anterior 50501171844 aprobado. Se añade emisión POST /api/repartidor/location/credential exclusivamente Pro, sesión DRIVER/DISPATCH activa y disponible, origen exacto. Bearer firmado con dominio criptográfico separado, alcance ubicación, TTL 12 h, versión de sesión comprobada al escribir; API existente acepta WEB o ANDROID. Sin migración ni secretos nuevos. Pruebas unitarias de credencial añadidas; CI nuevo pendiente. Falta puente TWA verificado, servicio Android, renovación/fin de seguimiento, pruebas integradas y revisión de consumidores de source. No desplegar aún.
