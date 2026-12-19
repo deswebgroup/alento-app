@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
+import { accessEnvironment } from "@/lib/accessEnvironment";
+import { readNativeGpsCredential, nativeGpsSecret } from "@/lib/driverNativeCredential";
 
 function finite(value: unknown) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireStaffSession(["DRIVER", "DISPATCH"]);
+    const authorization = request.headers.get("authorization");
+    const native = authorization !== null;
+    const session = native
+      ? (accessEnvironment(request.headers.get("host")) === "pro" && authorization.startsWith("Bearer ")
+        ? readNativeGpsCredential(authorization.slice(7), nativeGpsSecret()) : null)
+      : await requireStaffSession(["DRIVER", "DISPATCH"]);
+    if (!session) return NextResponse.json({ error: "Sesión no vigente." }, { status: 401 });
     const userId = session.userId;
-    const source = "WEB";
+    const source = native ? "ANDROID" : "WEB";
 
     const body = await request.json().catch(() => ({}));
     const latitude = finite(body?.latitude);

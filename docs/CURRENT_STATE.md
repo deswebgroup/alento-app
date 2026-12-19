@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-19 — Credencial GPS nativa (candidato)
+
+PR #32, CI anterior 50501171844 aprobado. Se añade emisión POST /api/repartidor/location/credential exclusivamente Pro, sesión DRIVER/DISPATCH activa y disponible, origen exacto. Bearer firmado con dominio criptográfico separado, alcance ubicación, TTL 12 h, versión de sesión comprobada al escribir; API existente acepta WEB o ANDROID. Sin migración ni secretos nuevos. Pruebas unitarias de credencial añadidas; CI nuevo pendiente. Falta puente TWA verificado, servicio Android, renovación/fin de seguimiento, pruebas integradas y revisión de consumidores de source. No desplegar aún.
+
+
 ## 2026-12-19 — Candidato GPS: protección de escrituras y asignación manual
 
 Fase 2: GPS general condiciona escritura a versión vigente, rol, activo y disponibilidad. GPS de pedido exige sesión del conductor además del token firmado; escritura condicionada dentro de transacción. Asignación manual exige disponibilidad y GPS reciente (umbral existente de 120 s), sin bloquear pedido ya asignado. Pendientes: pruebas de concurrencia y consumidores de enlaces firmados, revisión de todas las rutas de asignación, credencial nativa, UI y Android. Sin migraciones ni despliegue. Candidato no apto para producción todavía.
