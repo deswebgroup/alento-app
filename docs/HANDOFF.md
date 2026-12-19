@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Invalidar ubicación anterior al activar
+
+CI #539 aprobado (50506346989). Activación limpia coordenadas y fecha anteriores; escritura de disponibilidad condicionada a versión de sesión vigente y usuario activo. Evita reutilizar ubicación antigua durante arranque. Pendiente CI, revisión de carreras, renovación de credencial y pruebas reales del canal. No desplegar aún.
+
+
 ## 2026-12-19 — Botón GPS nativo y confirmación (candidato)
 
 DriverHome recibe saludo por MessagePort del origen Pro, evita watchPosition cuando hay canal, emite GPS_START con credencial y GPS_STOP al desactivar, espera primera coordenada ANDROID posterior al inicio (60 s), intenta revertir disponibilidad ante fallo. Pendiente CI y pruebas físicas, validar transporte real Chrome, navegación SPA, renovación, carreras y bloqueo de asignaciones durante activación. No desplegar todavía.

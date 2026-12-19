@@ -82,9 +82,9 @@ export async function POST(request: NextRequest) {
     }
 
     const driver = await prisma.user.update({
-      where: { id: session.userId },
+      where: { id: session.userId, sessionVersion: session.sessionVersion, active: true },
       data: body.active
-        ? { driverAvailable: true }
+        ? { driverAvailable: true, driverLatitude: null, driverLongitude: null, driverLocationAccuracy: null, driverLocationUpdatedAt: null, driverLocationSource: null }
         : {
             driverAvailable: false,
             driverLatitude: null,
