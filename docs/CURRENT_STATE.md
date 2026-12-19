@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-19 — Habilitación aislada DAL Pro
+
+Autorización explícita tras error de asociación en APK Pro 0.1.2 firmada. Se incorpora exclusivamente use_as_origin para Pro y expectativa HTTP por host, conservando certificados y Clientes. Base 62e5cf0; candidato PR #32 CI 50507344885 aprobado, PR permanece abierto sin fusionar. Sin cambios GPS, sesión, asignaciones, DB ni infraestructura. CI de main pendiente, despliegue manual y reintento de apertura pendientes. Reversión mediante revert. No probar GPS nativo todavía.
+
+
 ## 2026-12-18 — Aviso de horario compacto
 
 Aprobado sobre capturas reales: inicio conserva exclusivamente tarjeta blanca original; menú, carrito, club y perfil mantienen aviso flotante existente a 8 px del área segura superior, con contraste rojo reforzado, X y horario, sin botón ni modal Horarios duplicado. Se conservan estados dinámicos, sesión, animación accesible y API; no cambia SEO, pedidos, catálogo, DB ni Android. Horarios completos siguen en inicio. Base cd53863, CI previo 50440176508 success. Revisión estática; ejecución local no disponible, CI nuevo y pruebas visuales móvil/escritorio tras despliegue manual pendientes. Reversión mediante revert.

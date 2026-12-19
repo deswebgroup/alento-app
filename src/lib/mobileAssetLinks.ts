@@ -3,7 +3,8 @@ import customer from "../../public/.well-known/assetlinks.json";
 export const proAssetLinks = [
   {
     "relation": [
-      "delegate_permission/common.handle_all_urls"
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.use_as_origin"
     ],
     "target": {
       "namespace": "android_app",
