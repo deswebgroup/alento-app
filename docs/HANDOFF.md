@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Botón GPS nativo y confirmación (candidato)
+
+DriverHome recibe saludo por MessagePort del origen Pro, evita watchPosition cuando hay canal, emite GPS_START con credencial y GPS_STOP al desactivar, espera primera coordenada ANDROID posterior al inicio (60 s), intenta revertir disponibilidad ante fallo. Pendiente CI y pruebas físicas, validar transporte real Chrome, navegación SPA, renovación, carreras y bloqueo de asignaciones durante activación. No desplegar todavía.
+
+
 ## 2026-12-19 — Corrección CI #537
 
 Run 50503990286 falló en regresión HTTP DAL: expectativa anterior no incluía use_as_origin de Pro. Corrección autorizada: expectativa exacta por host, conserva aislamiento, certificados y pruebas restantes. Prisma, lint, TypeScript, tests y build habían aprobado. Nuevo CI pendiente; sin cambios de runtime ni producción. Reversión conjunta con cambio DAL si procede.
