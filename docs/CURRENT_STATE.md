@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-19 — Corrección CI #537
+
+Run 50503990286 falló en regresión HTTP DAL: expectativa anterior no incluía use_as_origin de Pro. Corrección autorizada: expectativa exacta por host, conserva aislamiento, certificados y pruebas restantes. Prisma, lint, TypeScript, tests y build habían aprobado. Nuevo CI pendiente; sin cambios de runtime ni producción. Reversión conjunta con cambio DAL si procede.
+
+
 ## 2026-12-19 — Asociación digital Pro para canal nativo
 
 Se añade use_as_origin únicamente al certificado piloto Pro existente, sin cambiar Clientes. CI anterior 50503133578 aprobado. Pendiente puente runtime, permisos y validación real; no desplegar aisladamente. PR #32.

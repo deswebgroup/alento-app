@@ -98,7 +98,9 @@ try {
     const links = JSON.parse(response.body);
     assert.deepEqual(links.map(link => link.target.package_name), pkg ? [pkg] : []);
     if (pkg) {
-      assert.deepEqual(links[0].relation, ["delegate_permission/common.handle_all_urls"]);
+      assert.deepEqual(links[0].relation, host === proHost
+        ? ["delegate_permission/common.handle_all_urls", "delegate_permission/common.use_as_origin"]
+        : ["delegate_permission/common.handle_all_urls"], "DAL relations " + host);
       assert.deepEqual(links[0].target.sha256_cert_fingerprints, [host === proHost ? "EF:00:A8:B3:E2:66:58:CF:58:CF:55:52:38:60:80:D7:FC:AF:BD:67:78:14:B5:FC:A6:7D:45:1A:58:74:43:1D" : "B9:BD:72:9B:0F:EE:7C:E8:6D:C5:04:21:67:46:47:9D:37:EE:B3:7D:97:E5:E4:06:B3:EF:64:E1:6F:C7:B3:3C"]);
     }
   }
