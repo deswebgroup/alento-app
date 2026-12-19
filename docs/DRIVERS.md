@@ -1,5 +1,10 @@
 # Repartidores y despacho
 
+## 2026-12-19 — Asociación digital Pro para canal nativo
+
+Se añade use_as_origin únicamente al certificado piloto Pro existente, sin cambiar Clientes. CI anterior 50503133578 aprobado. Pendiente puente runtime, permisos y validación real; no desplegar aisladamente. PR #32.
+
+
 ## 2026-12-19 — Disponibilidad administrativa solo desactivación
 
 Autorizado: retirar activación remota de tienda; el repartidor se activa desde su dispositivo. Mapa muestra texto para inactivos y conserva Desconectar para activos sin pedidos pendientes. API PATCH rechaza active:true (409). Se mantiene protección existente de pedidos asignados. Candidato PR #32; CI nuevo pendiente. Sin cambios en producción. Puente Android aún pendiente.
