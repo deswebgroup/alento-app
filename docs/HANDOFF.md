@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Pro 0.1.3 piloto
+
+Prueba física 0.1.2: acceso y sesión única correctos; activación falla sin permisos. Autorizada corrección: marcador de entrada nativa y repetición acotada de saludo por canal verificado; web main 2bdcb7b captura puerto temprano. Versión 4, mismo paquete y firma. Pendiente CI, despliegue web y pruebas físicas; no afirmar GPS operativo. Reversión mediante revert; no modificar Clientes.
+
+
 ## 2026-12-19 — Renovación GPS Android
 
 Servicio consume renewedToken únicamente en respuesta HTTPS 200 de API fija; detiene ante 401/403/404/409. Credencial en memoria. Backend candidato 37e5d143. CI pendiente; falta validación física del canal, ciclo de vida y renovación. No instalar todavía.

@@ -35,7 +35,7 @@ import androidx.browser.trusted.TrustedWebActivityIntentBuilder
 /** Supervised public browsing only. The website retains all its normal permissions and actions. */
 class MainActivity : Activity() {
     private val origin = Uri.parse(PilotTarget.ORIGIN)
-    private val home = Uri.parse(PilotTarget.HOME)
+    private val home = Uri.parse(PilotTarget.HOME).buildUpon().appendQueryParameter("nativePro", "1").build()
     private val handler = Handler(Looper.getMainLooper())
     private var connection: CustomTabsServiceConnection? = null
     private var bound = false
@@ -210,7 +210,11 @@ class MainActivity : Activity() {
                     override fun onMessageChannelReady(extras: Bundle?) {
                         if (!current(id) || !launched || !useOrigin || !handleUrls) return
                         channelReady = true
-                        pilotSession?.postMessage("""{"type":"ALENTO_PRO_READY","version":1}""", null)
+                        for (delay in listOf(0L, 500L, 1500L, 3000L, 6000L)) {
+                            handler.postDelayed({
+                                if (current(id) && channelReady) pilotSession?.postMessage("""{"type":"ALENTO_PRO_READY","version":1}""", null)
+                            }, delay)
+                        }
                     }
                 }
                 val s = client.newSession(callback)
