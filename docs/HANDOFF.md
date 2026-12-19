@@ -1,5 +1,9 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Recuperación del puente Pro 0.1.4
+
+Responsable confirma despliegue anterior y fallo físico BRIDGE sin permisos; autoriza corrección. Web responde BRIDGE_ACK al saludo, reconoce BRIDGE_CONFIRMED y espera hasta 15 s antes de rechazar activación nativa. Conserva compatibilidad con saludo anterior y GPS web. Android en rama móvil reintenta solicitud y registra resultados. Sin cambios API, DB o infraestructura. CI y prueba física pendientes; revertir si regresión.
+
 ## 2026-12-19 — Corrección Quality CI #545
 
 Fallo de lint por script síncrono en layout (run 50511482066). Se sustituye por next/script beforeInteractive, sin desactivar reglas ni modificar contrato GPS. Corrección solicitada por responsable dentro del alcance aprobado. Android 0.1.3 no cambia. Nuevo CI pendiente; despliegue manual solo tras éxito y validación física pendiente. Reversión mediante revert.

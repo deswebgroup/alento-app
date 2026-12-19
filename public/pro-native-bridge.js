@@ -11,7 +11,10 @@
     port.onmessage = message => {
       let data;
       try { data = JSON.parse(message.data); } catch { return; }
-      if (data.type !== "ALENTO_PRO_READY" || data.version !== 1) return;
+      if (data.version !== 1) return;
+      if (data.type === "ALENTO_PRO_READY") {
+        port.postMessage(JSON.stringify({ type: "BRIDGE_ACK", version: 1 }));
+      } else if (data.type !== "BRIDGE_CONFIRMED") return;
       sessionStorage.setItem("alento-pro-native", "1");
       window.alentoProPort = port;
       window.dispatchEvent(new Event("alento-pro-ready"));

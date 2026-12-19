@@ -1,5 +1,9 @@
 # Repartidores y despacho
 
+## 2026-12-19 — Recuperación del puente Pro 0.1.4
+
+Responsable confirma despliegue anterior y fallo físico BRIDGE sin permisos; autoriza corrección. Web responde BRIDGE_ACK al saludo, reconoce BRIDGE_CONFIRMED y espera hasta 15 s antes de rechazar activación nativa. Conserva compatibilidad con saludo anterior y GPS web. Android en rama móvil reintenta solicitud y registra resultados. Sin cambios API, DB o infraestructura. CI y prueba física pendientes; revertir si regresión.
+
 ## 2026-12-19 — Corrección piloto canal GPS
 
 PR #32 fusionado 7a7ef87; responsable confirma acceso y revocación de sesión en dos teléfonos, falla activación sin diálogo. Corrección autorizada: capturar puerto antes de hidratación y conservarlo entre rutas SPA, reconocer saludo por puerto y bloquear fallback en contexto nativo identificado. PWA normal conserva GPS web. Pendiente CI y prueba física; no se confirma solución todavía. Sin DB ni infraestructura. Revertir commit si regresión.

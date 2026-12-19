@@ -845,8 +845,19 @@ export default function DriverHome({
     if (busyAvailability || active === driver.driverAvailable) return;
 
     if (active && expectsNative() && !nativeChannel.current) {
-      setError("No se pudo conectar con el GPS de Alentó Pro. Cierra y vuelve a abrir la aplicación.");
-      return;
+      setBusyAvailability(true);
+      setError("");
+      try {
+        for (let attempt = 0; attempt < 15 && !nativeChannel.current; attempt++) {
+          await new Promise(resolve => window.setTimeout(resolve, 1000));
+        }
+        if (!nativeChannel.current) {
+          setError("No se estableció el canal GPS de Alentó Pro (BRIDGE_TIMEOUT). Reabre la aplicación.");
+          return;
+        }
+      } finally {
+        setBusyAvailability(false);
+      }
     }
     setBusyAvailability(true);
     setError("");
