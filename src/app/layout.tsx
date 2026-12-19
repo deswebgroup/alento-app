@@ -167,6 +167,7 @@ export default function RootLayout({
   return (
     <html lang="es-CO">
       <body>
+        <script src="/pro-native-bridge.js" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

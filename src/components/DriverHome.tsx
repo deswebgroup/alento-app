@@ -560,19 +560,19 @@ export default function DriverHome({
   }, [driver.driverLatitude, driver.driverLongitude, orders, store]);
 
   const nativeChannel = useRef<MessagePort | null>(null);
+  const expectsNative = () => window.location.origin === "https://pro.alentopizza.com" &&
+    (window.sessionStorage.getItem("alento-pro-native") === "1" || document.referrer.startsWith("android-app://com.alentopizza.mobile.pro.pilot"));
   useEffect(() => {
-    const receive = (event: MessageEvent) => {
-      if (event.origin !== "https://pro.alentopizza.com" || window.location.origin !== event.origin || !event.ports[0]) return;
-      let data;
-      try { data = typeof event.data === "string" ? JSON.parse(event.data) : event.data; } catch { return; }
-      if (data?.type !== "ALENTO_PRO_READY" || data.version !== 1) return;
-      nativeChannel.current = event.ports[0];
-      nativeChannel.current.start();
+    const receive = () => {
+      const bridge = (window as Window & { alentoProPort?: MessagePort }).alentoProPort;
+      if (!bridge) return;
+      nativeChannel.current = bridge;
       if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
       watchRef.current = null;
     };
-    window.addEventListener("message", receive);
-    return () => window.removeEventListener("message", receive);
+    receive();
+    window.addEventListener("alento-pro-ready", receive);
+    return () => window.removeEventListener("alento-pro-ready", receive);
   }, []);
 
   const stopGps = useCallback((clearIntent = false) => {
@@ -589,7 +589,7 @@ export default function DriverHome({
   }, []);
 
   const startGps = useCallback(() => {
-    if (nativeChannel.current || watchRef.current != null) return;
+    if (nativeChannel.current || expectsNative() || watchRef.current != null) return;
 
     if (!navigator.geolocation) {
       setError("Este dispositivo no permite compartir ubicación.");
@@ -844,6 +844,10 @@ export default function DriverHome({
   async function changeAvailability(active: boolean) {
     if (busyAvailability || active === driver.driverAvailable) return;
 
+    if (active && expectsNative() && !nativeChannel.current) {
+      setError("No se pudo conectar con el GPS de Alentó Pro. Cierra y vuelve a abrir la aplicación.");
+      return;
+    }
     setBusyAvailability(true);
     setError("");
 

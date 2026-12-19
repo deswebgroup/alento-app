@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Corrección piloto canal GPS
+
+PR #32 fusionado 7a7ef87; responsable confirma acceso y revocación de sesión en dos teléfonos, falla activación sin diálogo. Corrección autorizada: capturar puerto antes de hidratación y conservarlo entre rutas SPA, reconocer saludo por puerto y bloquear fallback en contexto nativo identificado. PWA normal conserva GPS web. Pendiente CI y prueba física; no se confirma solución todavía. Sin DB ni infraestructura. Revertir commit si regresión.
+
+
 ## 2026-12-19 — Sincronización GPS con main
 
 Apertura y acceso a Pro confirmados por responsable tras despliegue DAL. Main 94cd158, CI #542 aprobado (50508366653). Se preservan ambos historiales documentales y código DAL idéntico. PR #32 sigue candidato; nuevo CI y revisión integración pendientes. Sin despliegue ni fusión a main.

@@ -1,5 +1,10 @@
 # Repartidores y despacho
 
+## 2026-12-19 — Corrección piloto canal GPS
+
+PR #32 fusionado 7a7ef87; responsable confirma acceso y revocación de sesión en dos teléfonos, falla activación sin diálogo. Corrección autorizada: capturar puerto antes de hidratación y conservarlo entre rutas SPA, reconocer saludo por puerto y bloquear fallback en contexto nativo identificado. PWA normal conserva GPS web. Pendiente CI y prueba física; no se confirma solución todavía. Sin DB ni infraestructura. Revertir commit si regresión.
+
+
 ## 2026-12-19 — Renovación GPS en respuesta de ubicación
 
 Candidato: solo tras escritura autorizada con sesión vigente y disponibilidad activa, devuelve renewedToken cuando queda menos de una hora de vigencia. Sin caché. Android debe consumirlo; pendiente CI y pruebas de revocación/renovación integradas. No desplegar aún.
