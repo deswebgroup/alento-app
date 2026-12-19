@@ -1,5 +1,10 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-19 — Pro 0.1.2-pilot / código 3, componente GPS interno
+
+Autorizados permisos de ubicación precisa/aproximada, servicio foreground location y notificaciones. Servicio interno no exportado, no sticky, notificación con detener, envío HTTPS a API existente con Bearer limitado, sin redirecciones ni reenvío de ubicaciones antiguas. Todavía NO conectado al flujo TWA ni solicita permisos en runtime: falta puente de origen verificado y activación por disponibilidad, renovación y pruebas. No firmar/instalar este candidato para validar GPS completo. Backend candidato PR #32 CI 50501666652 aprobado. CI Android pendiente. Sin cambios main ni infraestructura.
+
+
 ## 2026-12-19 — Pro: icono unificado, primer cambio autorizado
 
 Responsable autorizó GPS nativo durante disponibilidad laboral y mismo icono de Clientes. Este commit únicamente cambia referencia del icono a alento_icon (blob idéntico a Clientes), versión 0.1.1-pilot code 2 y verificador de APK. Paquete y firma sin cambios. GPS aún no implementado: TWA no comparte automáticamente cookies con servicio nativo; endpoint /api/repartidor/location exige sesión staff y driverAvailable. Diseñar enlace autenticado revocable, reutilizar endpoint y validar parada/ubicación obsoleta antes de incorporar permisos. No guardar contraseñas ni copiar cookies. Main 62e5cf0, Quality CI 50441237149 success. Sin cambios web, DB o infraestructura; CI Android y firma/prueba física pendientes. Reversión por revert y build superior.
