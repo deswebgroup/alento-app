@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import "./pos-polish.css";
 import "./product-config-polish.css";
@@ -167,7 +168,7 @@ export default function RootLayout({
   return (
     <html lang="es-CO">
       <body>
-        <script src="/pro-native-bridge.js" />
+        <Script src="/pro-native-bridge.js" strategy="beforeInteractive" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Corrección Quality CI #545
+
+Fallo de lint por script síncrono en layout (run 50511482066). Se sustituye por next/script beforeInteractive, sin desactivar reglas ni modificar contrato GPS. Corrección solicitada por responsable dentro del alcance aprobado. Android 0.1.3 no cambia. Nuevo CI pendiente; despliegue manual solo tras éxito y validación física pendiente. Reversión mediante revert.
+
+
 ## 2026-12-19 — Corrección piloto canal GPS
 
 PR #32 fusionado 7a7ef87; responsable confirma acceso y revocación de sesión en dos teléfonos, falla activación sin diálogo. Corrección autorizada: capturar puerto antes de hidratación y conservarlo entre rutas SPA, reconocer saludo por puerto y bloquear fallback en contexto nativo identificado. PWA normal conserva GPS web. Pendiente CI y prueba física; no se confirma solución todavía. Sin DB ni infraestructura. Revertir commit si regresión.
