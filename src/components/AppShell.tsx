@@ -375,7 +375,6 @@ export default function AppShell({
 
     return (
       <>
-        {pathname === "/" && <PublicStoreClosedNotice />}
         {children}
         {publicTrackingSurface && <PublicTracking />}
       </>

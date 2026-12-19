@@ -1,5 +1,9 @@
 # Sistema visual y tipográfico de Alentó
 
+## 2026-12-18 — Aviso de horario compacto
+
+Aprobado sobre capturas reales: inicio conserva exclusivamente tarjeta blanca original; menú, carrito, club y perfil mantienen aviso flotante existente a 8 px del área segura superior, con contraste rojo reforzado, X y horario, sin botón ni modal Horarios duplicado. Se conservan estados dinámicos, sesión, animación accesible y API; no cambia SEO, pedidos, catálogo, DB ni Android. Horarios completos siguen en inicio. Base cd53863, CI previo 50440176508 success. Revisión estática; ejecución local no disponible, CI nuevo y pruebas visuales móvil/escritorio tras despliegue manual pendientes. Reversión mediante revert.
+
 Última actualización del sistema de compra y carrito: 2026-12-13.
 
 Este documento es la fuente canónica para tipografía operativa en superficies internas de Alentó App.

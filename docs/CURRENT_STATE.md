@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## 2026-12-18 — Aviso de horario compacto
+
+Aprobado sobre capturas reales: inicio conserva exclusivamente tarjeta blanca original; menú, carrito, club y perfil mantienen aviso flotante existente a 8 px del área segura superior, con contraste rojo reforzado, X y horario, sin botón ni modal Horarios duplicado. Se conservan estados dinámicos, sesión, animación accesible y API; no cambia SEO, pedidos, catálogo, DB ni Android. Horarios completos siguen en inicio. Base cd53863, CI previo 50440176508 success. Revisión estática; ejecución local no disponible, CI nuevo y pruebas visuales móvil/escritorio tras despliegue manual pendientes. Reversión mediante revert.
+
 ## 2026-12-18 — Disponibilidad comercial en SEO
 
 Autorización explícita del responsable: producto público activo y habilitado equivale a disponible; horario del local independiente. Offer declara InStock únicamente en fichas y categorías que ya filtran productos públicos activos, sin modificar precio mínimo, catálogo, inventario, pagos ni checkout. Productos deshabilitados siguen excluidos. Cobertura por bandas de distancia y tarifa real permanece en /domicilios; no se declara shippingDetails para toda Bogotá ni se inventa política de devoluciones o reseñas. Pendiente validar política comercial y compatibilidad de cobertura radial con Google. Evidencia Search Console aportada: /menu y cinco páginas adicionales aptas para indexación; categoría pizzas ya indexada, 14 elementos válidos; antojos 2, bebidas 11, Ginger 1. Soft 404 no detectado en prueba publicada del menú. Base f0461cf, CI 50323026663 success. Sin ejecución local ni pruebas nuevas; CI del cambio y validación tras despliegue manual pendientes. Reversión mediante revert.
