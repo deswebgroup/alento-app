@@ -56,8 +56,8 @@ export async function POST(request: NextRequest) {
     }
 
     const updatedAt = new Date();
-    await prisma.user.update({
-      where: { id: driver.id },
+    const written = await prisma.user.updateMany({
+      where: { id: driver.id, active: true, driverAvailable: true, sessionVersion: session.sessionVersion, roles: { hasSome: ["DRIVER", "DISPATCH"] } },
       data: {
         driverLatitude: latitude,
         driverLongitude: longitude,
@@ -67,6 +67,8 @@ export async function POST(request: NextRequest) {
         driverLocationSource: source,
       },
     });
+
+    if (written.count !== 1) return NextResponse.json({ error: "Sesión o disponibilidad no vigente." }, { status: 409 });
 
     return NextResponse.json({
       location: {

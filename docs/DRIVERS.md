@@ -1,5 +1,10 @@
 # Repartidores y despacho
 
+## 2026-12-19 — Candidato GPS: protección de escrituras y asignación manual
+
+Fase 2: GPS general condiciona escritura a versión vigente, rol, activo y disponibilidad. GPS de pedido exige sesión del conductor además del token firmado; escritura condicionada dentro de transacción. Asignación manual exige disponibilidad y GPS reciente (umbral existente de 120 s), sin bloquear pedido ya asignado. Pendientes: pruebas de concurrencia y consumidores de enlaces firmados, revisión de todas las rutas de asignación, credencial nativa, UI y Android. Sin migraciones ni despliegue. Candidato no apto para producción todavía.
+
+
 ## 2026-12-19 — Candidato de sesión única de repartidores (fase 1)
 
 Autorizado por responsable: GPS nativo, sesión única y protección de nuevas asignaciones. Fase 1 reutiliza sessionVersion: login DRIVER/DISPATCH incrementa versión atómicamente, logout revoca únicamente versión vigente, sesiones legacy sin versión se rechazan para esos roles. Se invalida fecha GPS general al cambiar sesión. Sin migraciones. Candidato aislado de main; no desplegar: faltan protección de rutas firmadas de pedido, escrituras concurrentes GPS, credencial nativa, asignaciones, pruebas y revisión de integración. Revert del commit como reversión de código; versiones ya revocadas no se restauran. No se modifican datos productivos.
