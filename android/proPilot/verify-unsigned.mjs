@@ -14,7 +14,7 @@ for(const line of aapt("dump","permissions",apk).split("\n").filter(l=>l.include
  if(!match||!allowed.has(match[1]))throw Error("Permiso no autorizado: "+line);
 }
 const manifest=aapt("dump","xmltree",apk,"AndroidManifest.xml");
-if(manifest.includes("PostMessageService")||manifest.includes("android.intent.action.VIEW"))throw Error("Puente o filtro de app links inesperado");
+if(!manifest.includes("androidx.browser.customtabs.PostMessageService")||manifest.includes("android.intent.action.VIEW"))throw Error("Canal requerido o filtro de app links inesperado");
 let signed=false;
 try {execFileSync(join(tools,"apksigner"),["verify",apk],{stdio:"ignore"});signed=true;} catch(e){if(e.status===null)throw e;}
 if(signed)throw Error("No se debe firmar en CI");

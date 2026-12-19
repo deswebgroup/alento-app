@@ -1,5 +1,10 @@
 # Estado actual del proyecto
 
+## 2026-12-19 — Canal Pro verificado, fase parcial
+
+Doble validación DAL y saludo postMessage versionado; verificador exige PostMessageService. Pendientes comandos, permisos runtime y confirmación GPS. No instalar ni desplegar. CI pendiente. Backend PR #32 CI #538 aprobado.
+
+
 ## 2026-12-19 — Pro 0.1.2-pilot / código 3, componente GPS interno
 
 Autorizados permisos de ubicación precisa/aproximada, servicio foreground location y notificaciones. Servicio interno no exportado, no sticky, notificación con detener, envío HTTPS a API existente con Bearer limitado, sin redirecciones ni reenvío de ubicaciones antiguas. Todavía NO conectado al flujo TWA ni solicita permisos en runtime: falta puente de origen verificado y activación por disponibilidad, renovación y pruebas. No firmar/instalar este candidato para validar GPS completo. Backend candidato PR #32 CI 50501666652 aprobado. CI Android pendiente. Sin cambios main ni infraestructura.

@@ -41,6 +41,9 @@ class MainActivity : Activity() {
     private var bound = false
     private var attempt = 0L
     private var launched = false
+    private var useOrigin = false
+    private var handleUrls = false
+    private var channelReady = false
     private var paused = false
     private lateinit var status: TextView
     private lateinit var open: Button
@@ -167,11 +170,14 @@ class MainActivity : Activity() {
                 client.warmup(0)
                 val callback = object : CustomTabsCallback() {
                     override fun onRelationshipValidationResult(relation: Int, requestedOrigin: Uri, result: Boolean, extras: Bundle?) {
-                        if (!current(id) || !foreground || launched || relation != CustomTabsService.RELATION_HANDLE_ALL_URLS) return
+                        if (!current(id) || !foreground || launched || relation !in listOf(CustomTabsService.RELATION_HANDLE_ALL_URLS, CustomTabsService.RELATION_USE_AS_ORIGIN)) return
                         if (!PilotTarget.accepts(requestedOrigin.toString(), result)) {
                             fail("No se confirmó la asociación con el dominio oficial.")
                             return
                         }
+                        if (relation == CustomTabsService.RELATION_USE_AS_ORIGIN) useOrigin = true
+                        if (relation == CustomTabsService.RELATION_HANDLE_ALL_URLS) handleUrls = true
+                        if (!useOrigin || !handleUrls) return
                         val verified = pilotSession ?: return
                         handler.removeCallbacks(timeout)
                         launched = true
@@ -180,11 +186,21 @@ class MainActivity : Activity() {
                             TrustedWebActivityIntentBuilder(home).build(verified).launchTrustedWebActivity(this@MainActivity)
                         } catch (_: RuntimeException) { fail("No se pudo abrir la aplicación web.") }
                     }
+                    override fun onNavigationEvent(navigationEvent: Int, extras: Bundle?) {
+                        if (!current(id) || !launched || !useOrigin || !handleUrls) return
+                        if (navigationEvent == NAVIGATION_STARTED || navigationEvent == NAVIGATION_FAILED || navigationEvent == NAVIGATION_ABORTED) channelReady = false
+                        if (navigationEvent == NAVIGATION_FINISHED) pilotSession?.requestPostMessageChannel(origin, origin, Bundle())
+                    }
+                    override fun onMessageChannelReady(extras: Bundle?) {
+                        if (!current(id) || !launched || !useOrigin || !handleUrls) return
+                        channelReady = true
+                        pilotSession?.postMessage("""{"type":"ALENTO_PRO_READY","version":1}""", null)
+                    }
                 }
                 val s = client.newSession(callback)
                 if (s == null) { fail("No se pudo iniciar la sesión del navegador."); return }
                 pilotSession = s
-                if (!s.validateRelationship(CustomTabsService.RELATION_HANDLE_ALL_URLS, origin, null)) {
+                if (!s.validateRelationship(CustomTabsService.RELATION_HANDLE_ALL_URLS, origin, null) || !s.validateRelationship(CustomTabsService.RELATION_USE_AS_ORIGIN, origin, null)) {
                     fail("El navegador no admite la verificación del dominio.")
                 }
             }
@@ -203,6 +219,9 @@ class MainActivity : Activity() {
         attempt++
         handler.removeCallbacks(timeout)
         pilotSession = null
+        useOrigin = false
+        handleUrls = false
+        channelReady = false
         launched = false
         paused = false
         val previous = connection
