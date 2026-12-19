@@ -3,7 +3,7 @@
     <queries>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
     </queries>
-    <application android:label="Alentó Pro" android:icon="@drawable/alento_pro_icon" android:allowBackup="false"
+    <application android:label="Alentó Pro" android:icon="@drawable/alento_icon" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

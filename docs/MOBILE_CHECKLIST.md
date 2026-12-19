@@ -1,5 +1,10 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-19 — Pro: icono unificado, primer cambio autorizado
+
+Responsable autorizó GPS nativo durante disponibilidad laboral y mismo icono de Clientes. Este commit únicamente cambia referencia del icono a alento_icon (blob idéntico a Clientes), versión 0.1.1-pilot code 2 y verificador de APK. Paquete y firma sin cambios. GPS aún no implementado: TWA no comparte automáticamente cookies con servicio nativo; endpoint /api/repartidor/location exige sesión staff y driverAvailable. Diseñar enlace autenticado revocable, reutilizar endpoint y validar parada/ubicación obsoleta antes de incorporar permisos. No guardar contraseñas ni copiar cookies. Main 62e5cf0, Quality CI 50441237149 success. Sin cambios web, DB o infraestructura; CI Android y firma/prueba física pendientes. Reversión por revert y build superior.
+
+
 ## 2026-12-15 (Bogotá) — Corrección CI #517 de Push individual
 
 PR #27, CI #517 (https://github.com/deswebgroup/alento-app/actions/runs/49718058006) falló TS2345 por requestId nullable en testIndividual. Dependencias, Prisma, migraciones efímeras, consistencia y lint aprobados; tests, build y regresión HTTP omitidos. Responsable autorizó corregir exclusivamente tipo string | null. Commit web 5868aea4c06bc40ca52edb6976fee00832888fb8 publicado y verificado en feat/push-targeted-delivery; Nuevo Quality CI run 49718507838 (in_progress, sin conclusión) al consultar. Sin pruebas locales, envío real, fusión ni despliegue. Main conserva 7852a966. Sin cambios Android, DB ni infraestructura. Próximo: verificar CI exacto y revisión de integración, solicitar autorización específica de fusión y validar en producción únicamente dispositivo propio. Revert de corrección en rama candidata si necesario.

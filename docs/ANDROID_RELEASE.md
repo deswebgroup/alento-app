@@ -1,5 +1,10 @@
 # Android — compilación y publicación
 
+## 2026-12-19 — Pro: icono unificado, primer cambio autorizado
+
+Responsable autorizó GPS nativo durante disponibilidad laboral y mismo icono de Clientes. Este commit únicamente cambia referencia del icono a alento_icon (blob idéntico a Clientes), versión 0.1.1-pilot code 2 y verificador de APK. Paquete y firma sin cambios. GPS aún no implementado: TWA no comparte automáticamente cookies con servicio nativo; endpoint /api/repartidor/location exige sesión staff y driverAvailable. Diseñar enlace autenticado revocable, reutilizar endpoint y validar parada/ubicación obsoleta antes de incorporar permisos. No guardar contraseñas ni copiar cookies. Main 62e5cf0, Quality CI 50441237149 success. Sin cambios web, DB o infraestructura; CI Android y firma/prueba física pendientes. Reversión por revert y build superior.
+
+
 ## Validación real Clientes 0.1.4 — 2026-12-15 (Bogotá)
 
 Responsable reporta 9/9 correctas: actualización sin desinstalar, apertura automática, sin barra navegador, inicio, login exclusivamente WhatsApp, OTP, menú/carrito, persistencia sesión y recuperación conexión. Build 5, commit be0a1e9aab0c5af4ffc79d69c0389f7a3c8758b5; Android Customer Pilot CI #7 (49714528786) y Lab #16 (49714528785) success verificados. Artefacto 16960899188. Dominio clientes.alentopizza.com validado funcionalmente por responsable; Pro Google Maps previamente confirmado. Etapa migración Clientes cerrada para alcance probado; no se probaron pedidos reales, pagos ni Push. Siguiente: analizar Push Clientes por nuevo origen y reutilizar infraestructura existente, propuesta y aprobación antes de cambios funcionales. GPS nativo Pro pendiente. Sin cambios de producción en este registro.
