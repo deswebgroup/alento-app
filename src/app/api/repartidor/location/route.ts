@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
 import { accessEnvironment } from "@/lib/accessEnvironment";
-import { readNativeGpsCredential, nativeGpsSecret } from "@/lib/driverNativeCredential";
+import { readNativeGpsCredential, nativeGpsSecret, issueNativeGpsCredential } from "@/lib/driverNativeCredential";
 
 function finite(value: unknown) {
   if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
@@ -79,7 +79,11 @@ export async function POST(request: NextRequest) {
 
     if (written.count !== 1) return NextResponse.json({ error: "Sesión o disponibilidad no vigente." }, { status: 409 });
 
+    const renewedToken = native && "exp" in session && typeof session.exp === "number" && session.exp - Date.now() < 60 * 60 * 1000
+      ? issueNativeGpsCredential(session.userId, session.sessionVersion, nativeGpsSecret())
+      : undefined;
     return NextResponse.json({
+      renewedToken,
       location: {
         latitude,
         longitude,
@@ -88,7 +92,7 @@ export async function POST(request: NextRequest) {
         updatedAt: updatedAt.toISOString(),
         source,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const forbidden = error instanceof Error && error.message === "FORBIDDEN";
     return NextResponse.json(
