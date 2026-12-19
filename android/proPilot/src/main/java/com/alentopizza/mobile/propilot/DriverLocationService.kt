@@ -63,7 +63,13 @@ class DriverLocationService : Service(), LocationListener {
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.doOutput = true
                 connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-                if (connection.responseCode in listOf(401, 403, 409)) stopSelf()
+                val status = connection.responseCode
+                if (status in listOf(401, 403, 404, 409)) stopSelf()
+                else if (status == 200) {
+                    val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val renewed = response.optString("renewedToken", "")
+                    if (renewed.isNotBlank() && renewed.length <= 2048 && credential == token) credential = renewed
+                }
             } catch (_: java.io.IOException) {
                 // Next fresh location retries; never replay stale coordinates.
             } finally { connection?.disconnect(); busy.set(false) }

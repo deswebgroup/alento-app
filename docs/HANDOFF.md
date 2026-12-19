@@ -1,5 +1,10 @@
 # Handoff y continuidad del proyecto
 
+## 2026-12-19 — Renovación GPS Android
+
+Servicio consume renewedToken únicamente en respuesta HTTPS 200 de API fija; detiene ante 401/403/404/409. Credencial en memoria. Backend candidato 37e5d143. CI pendiente; falta validación física del canal, ciclo de vida y renovación. No instalar todavía.
+
+
 ## 2026-12-19 — Comandos GPS y consentimiento Android (candidato parcial)
 
 Canal verificado acepta GPS_START y GPS_STOP v1; actividad interna solicita ubicación precisa y notificaciones con consentimiento explícito antes de iniciar servicio foreground. Falta extremo web, confirmación de primera coordenada aceptada y pruebas de ciclo de vida. CI pendiente. No instalar ni desplegar.
