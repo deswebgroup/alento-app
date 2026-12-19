@@ -1,5 +1,10 @@
 # Alentó Mobile — checklist maestro y punto de reanudación
 
+## 2026-12-19 — Comandos GPS y consentimiento Android (candidato parcial)
+
+Canal verificado acepta GPS_START y GPS_STOP v1; actividad interna solicita ubicación precisa y notificaciones con consentimiento explícito antes de iniciar servicio foreground. Falta extremo web, confirmación de primera coordenada aceptada y pruebas de ciclo de vida. CI pendiente. No instalar ni desplegar.
+
+
 ## 2026-12-19 — Canal Pro verificado, fase parcial
 
 Doble validación DAL y saludo postMessage versionado; verificador exige PostMessageService. Pendientes comandos, permisos runtime y confirmación GPS. No instalar ni desplegar. CI pendiente. Backend PR #32 CI #538 aprobado.

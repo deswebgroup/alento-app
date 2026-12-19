@@ -11,6 +11,7 @@
     <application android:label="Alentó Pro" android:icon="@drawable/alento_icon" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
         <service android:name="androidx.browser.customtabs.PostMessageService" android:exported="true" />
+        <activity android:name=".GpsPermissionActivity" android:exported="false" />
         <service android:name=".DriverLocationService" android:exported="false" android:foregroundServiceType="location" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

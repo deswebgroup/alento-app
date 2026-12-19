@@ -191,6 +191,22 @@ class MainActivity : Activity() {
                         if (navigationEvent == NAVIGATION_STARTED || navigationEvent == NAVIGATION_FAILED || navigationEvent == NAVIGATION_ABORTED) channelReady = false
                         if (navigationEvent == NAVIGATION_FINISHED) pilotSession?.requestPostMessageChannel(origin, origin, Bundle())
                     }
+                    override fun onPostMessage(message: String, extras: Bundle?) {
+                        if (!current(id) || !channelReady || message.length > 4096) return
+                        val data = try { org.json.JSONObject(message) } catch (_: Exception) { return }
+                        if (data.optInt("version") != 1) return
+                        when (data.optString("type")) {
+                            "GPS_STOP" -> stopService(android.content.Intent(this@MainActivity, DriverLocationService::class.java))
+                            "GPS_START" -> {
+                                val token = data.optString("token")
+                                if (token.isBlank() || token.length > 2048) return
+                                val intent = android.content.Intent(this@MainActivity, GpsPermissionActivity::class.java).putExtra("credential", token)
+                                try { startActivity(intent) } catch (_: RuntimeException) {
+                                    pilotSession?.postMessage("""{"type":"GPS_ERROR","version":1}""", null)
+                                }
+                            }
+                        }
+                    }
                     override fun onMessageChannelReady(extras: Bundle?) {
                         if (!current(id) || !launched || !useOrigin || !handleUrls) return
                         channelReady = true
