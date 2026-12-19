@@ -161,6 +161,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
             url: canonicalUrl,
             priceCurrency: "COP",
             price,
+            availability: "https://schema.org/InStock",
             seller: {
               "@id": `${SEO_SITE_URL}/#business`,
             },

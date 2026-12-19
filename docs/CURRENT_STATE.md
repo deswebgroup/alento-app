@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## 2026-12-18 — Disponibilidad comercial en SEO
+
+Autorización explícita del responsable: producto público activo y habilitado equivale a disponible; horario del local independiente. Offer declara InStock únicamente en fichas y categorías que ya filtran productos públicos activos, sin modificar precio mínimo, catálogo, inventario, pagos ni checkout. Productos deshabilitados siguen excluidos. Cobertura por bandas de distancia y tarifa real permanece en /domicilios; no se declara shippingDetails para toda Bogotá ni se inventa política de devoluciones o reseñas. Pendiente validar política comercial y compatibilidad de cobertura radial con Google. Evidencia Search Console aportada: /menu y cinco páginas adicionales aptas para indexación; categoría pizzas ya indexada, 14 elementos válidos; antojos 2, bebidas 11, Ginger 1. Soft 404 no detectado en prueba publicada del menú. Base f0461cf, CI 50323026663 success. Sin ejecución local ni pruebas nuevas; CI del cambio y validación tras despliegue manual pendientes. Reversión mediante revert.
+
 ## 2026-12-18 — Corrección Soft 404 del menú
 
 Autorización explícita del responsable. Search Console prueba publicada /menu: obtención correcta, rastreo/indexación permitidos, Soft 404; HTML aportado contiene catálogo vacío. Se extrae consulta y normalización existente de /api/catalog a módulo server-only compartido; /menu dinámico entrega catálogo inicial al componente interactivo, sin duplicar reglas. Enlaces visibles a fichas públicas en sección informativa existente. Error de consulta se propaga al límite de error, no se sustituye por catálogo vacío. API y caché cliente conservadas, sin migraciones ni cambios Android. Base 1ca8ef9, CI previo 50319314528 success. CI nuevo y prueba real Google pendientes; reversión mediante revert. Validar HTML sin JS, precios, carrito, configuradores, navegación y sitemap. No garantiza indexación.

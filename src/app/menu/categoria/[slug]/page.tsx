@@ -153,6 +153,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
                   url,
                   priceCurrency: "COP",
                   price,
+                  availability: "https://schema.org/InStock",
                 },
               }
             : {}),
