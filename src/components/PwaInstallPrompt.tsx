@@ -52,11 +52,18 @@ export default function PwaInstallPrompt() {
   const [visible, setVisible] = useState(false);
   const [isIos, setIsIos] = useState(false);
   const [installed, setInstalled] = useState(false);
-  const [dismissedPath, setDismissedPath] = useState("");
+  const [dismissed, setDismissed] = useState(false);
+  const storageKey = "alento-pwa-install-prompt-v1";
 
   useEffect(() => {
     const standalone = isStandalone();
     setInstalled(standalone);
+    try {
+      const alreadyAsked = window.localStorage.getItem(storageKey) === "1";
+      setDismissed(alreadyAsked || standalone);
+    } catch {
+      setDismissed(standalone);
+    }
 
     const ios =
       /iPad|iPhone|iPod/.test(navigator.userAgent) &&
@@ -71,6 +78,8 @@ export default function PwaInstallPrompt() {
 
     const handleInstalled = () => {
       setInstalled(true);
+      setDismissed(true);
+      try { window.localStorage.setItem(storageKey, "1"); } catch {}
       setVisible(false);
       setInstallEvent(null);
     };
@@ -89,7 +98,7 @@ export default function PwaInstallPrompt() {
       installed ||
       !isMobile() ||
       !isPublicAppPath(pathname) ||
-      dismissedPath === pathname
+      dismissed
     ) {
       setVisible(false);
       return;
@@ -106,7 +115,7 @@ export default function PwaInstallPrompt() {
     );
 
     return () => window.clearTimeout(timer);
-  }, [pathname, installEvent, isIos, installed, dismissedPath]);
+  }, [pathname, installEvent, isIos, installed, dismissed]);
 
   async function install() {
     if (!installEvent) return;
@@ -116,14 +125,13 @@ export default function PwaInstallPrompt() {
 
     setVisible(false);
     setInstallEvent(null);
-
-    if (choice.outcome === "dismissed") {
-      setDismissedPath(pathname);
-    }
+    setDismissed(true);
+    try { window.localStorage.setItem(storageKey, "1"); } catch {}
   }
 
   function dismiss() {
-    setDismissedPath(pathname);
+    setDismissed(true);
+    try { window.localStorage.setItem(storageKey, "1"); } catch {}
     setVisible(false);
   }
 
