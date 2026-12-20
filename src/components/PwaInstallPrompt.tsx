@@ -121,7 +121,7 @@ export default function PwaInstallPrompt() {
     if (!installEvent) return;
 
     await installEvent.prompt();
-    const choice = await installEvent.userChoice;
+    await installEvent.userChoice;
 
     setVisible(false);
     setInstallEvent(null);
