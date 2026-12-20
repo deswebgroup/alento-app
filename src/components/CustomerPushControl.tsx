@@ -74,7 +74,7 @@ export default function CustomerPushControl({ mode = "profile", trackingToken }:
     finally { setBusy(false); }
   }
 
-  if (dismissed || (campaign && (state === "loading" || state === "unsupported" || state === "unconfigured" || state === "denied" || active || preferences.internalDevice))) return null;
+  if (dismissed || (tracking && (state === "loading" || state === "unsupported" || state === "unconfigured" || state === "denied" || active)) || (campaign && (state === "loading" || state === "unsupported" || state === "unconfigured" || state === "denied" || active || preferences.internalDevice))) return null;
   const available = state === "off" || state === "on";
   const panel = (
     <section className="rounded-2xl border border-white/10 bg-[#171717] p-4 text-white" aria-label="Preferencias de notificaciones">
