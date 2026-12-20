@@ -14,6 +14,7 @@ export default function CustomerPushControl({ mode = "profile", trackingToken }:
   const [marketing, setMarketing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const trackingDismissKey = trackingToken ? `alento-order-push-dismissed:${trackingToken}` : "";
   const [message, setMessage] = useState("");
   const tracking = mode === "tracking";
   const campaign = mode === "marketing";
@@ -33,13 +34,17 @@ export default function CustomerPushControl({ mode = "profile", trackingToken }:
         if (!cancelled) { setState("unconfigured"); setMessage(error instanceof Error ? error.message : "No fue posible consultar las notificaciones."); }
       }
     }
-    try { if (campaign && sessionStorage.getItem("alento-push-marketing-dismissed") === "1") setDismissed(true); } catch {}
+    try {
+      if (campaign && sessionStorage.getItem("alento-push-marketing-dismissed") === "1") setDismissed(true);
+      if (tracking && trackingDismissKey && localStorage.getItem(trackingDismissKey) === "1") setDismissed(true);
+    } catch {}
     void load();
     return () => { cancelled = true; };
-  }, [trackingToken, campaign]);
+  }, [trackingToken, campaign, tracking, trackingDismissKey]);
 
   function dismiss() {
     if (campaign) { try { sessionStorage.setItem("alento-push-marketing-dismissed", "1"); } catch {} }
+    if (tracking && trackingDismissKey) { try { localStorage.setItem(trackingDismissKey, "1"); } catch {} }
     setDismissed(true);
   }
 
@@ -71,7 +76,7 @@ export default function CustomerPushControl({ mode = "profile", trackingToken }:
 
   if (dismissed || (campaign && (state === "loading" || state === "unsupported" || state === "unconfigured" || state === "denied" || active || preferences.internalDevice))) return null;
   const available = state === "off" || state === "on";
-  return (
+  const panel = (
     <section className="rounded-2xl border border-white/10 bg-[#171717] p-4 text-white" aria-label="Preferencias de notificaciones">
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e21a22]/15 text-[#ff454b]">{active ? <CheckCircle2 size={24}/> : <BellRing size={24}/>}</span>
@@ -100,4 +105,19 @@ export default function CustomerPushControl({ mode = "profile", trackingToken }:
       {(tracking || campaign) && !active && <button type="button" disabled={busy} onClick={dismiss} className="mt-1 min-h-11 w-full text-sm font-semibold text-white/80 underline underline-offset-4">Ahora no</button>}
     </section>
   );
+
+  if (tracking) return (
+    <div className="fixed inset-0 z-[210] flex items-end justify-center bg-black/60 p-3 backdrop-blur-[2px] sm:items-center" role="presentation">
+      <div role="dialog" aria-modal="true" aria-labelledby="order-push-dialog-title" className="w-full max-w-md rounded-3xl border border-white/10 bg-[#171717] p-5 text-white shadow-2xl">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e21a22]/15 text-[#ff454b]"><BellRing size={24}/></span><h2 id="order-push-dialog-title" className="text-lg font-extrabold">Notificaciones de tu pedido</h2></div>
+          <button type="button" onClick={dismiss} className="min-h-11 min-w-11 rounded-full text-2xl text-white/70" aria-label="Cerrar">×</button>
+        </div>
+        <p className="mb-4 text-sm leading-relaxed text-white/80">¿Quieres que te avisemos cuando tu pedido cambie de estado? Tú decides si activar las notificaciones.</p>
+        {panel}
+      </div>
+    </div>
+  );
+
+  return panel;
 }
