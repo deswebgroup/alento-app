@@ -1,17 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireStaffSession } from "@/lib/auth";
+import { accessEnvironment } from "@/lib/accessEnvironment";
+import { readNativeGpsCredential, nativeGpsSecret, issueNativeGpsCredential } from "@/lib/driverNativeCredential";
 
 function finite(value: unknown) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await requireStaffSession(["DRIVER", "DISPATCH"]);
+    const authorization = request.headers.get("authorization");
+    const native = authorization !== null;
+    const session = native
+      ? (accessEnvironment(request.headers.get("host")) === "pro" && authorization.startsWith("Bearer ")
+        ? readNativeGpsCredential(authorization.slice(7), nativeGpsSecret()) : null)
+      : await requireStaffSession(["DRIVER", "DISPATCH"]);
+    if (!session) return NextResponse.json({ error: "Sesión no vigente." }, { status: 401 });
     const userId = session.userId;
-    const source = "WEB";
+    const source = native ? "ANDROID" : "WEB";
 
     const body = await request.json().catch(() => ({}));
     const latitude = finite(body?.latitude);
@@ -56,8 +65,8 @@ export async function POST(request: NextRequest) {
     }
 
     const updatedAt = new Date();
-    await prisma.user.update({
-      where: { id: driver.id },
+    const written = await prisma.user.updateMany({
+      where: { id: driver.id, active: true, driverAvailable: true, sessionVersion: session.sessionVersion, roles: { hasSome: ["DRIVER", "DISPATCH"] } },
       data: {
         driverLatitude: latitude,
         driverLongitude: longitude,
@@ -68,7 +77,13 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    if (written.count !== 1) return NextResponse.json({ error: "Sesión o disponibilidad no vigente." }, { status: 409 });
+
+    const renewedToken = native && "exp" in session && typeof session.exp === "number" && session.exp - Date.now() < 60 * 60 * 1000
+      ? issueNativeGpsCredential(session.userId, session.sessionVersion, nativeGpsSecret())
+      : undefined;
     return NextResponse.json({
+      renewedToken,
       location: {
         latitude,
         longitude,
@@ -77,7 +92,7 @@ export async function POST(request: NextRequest) {
         updatedAt: updatedAt.toISOString(),
         source,
       },
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     const forbidden = error instanceof Error && error.message === "FORBIDDEN";
     return NextResponse.json(

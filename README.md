@@ -420,7 +420,7 @@ Piezas vigentes:
 - hero de `/menu`: `1920 × 730 px`;
 - logo del menú: `600 × 180 px`.
 
-La configuración vive en `AppSetting` bajo `public.home` y actualmente conserva `brand`, `landing` y `menuHero`.
+La configuración pública vigente se lee de `AppSetting` bajo `public.home.v2`, con fallback a `public.home` histórico. Conserva `landing` y `menuHero`; los archivos nuevos se almacenan en `PublicVisualImage` (original privado y derivados WebP publicados). Ver `docs/CONFIGURATION.md`.
 
 Rutas de menú:
 

@@ -362,9 +362,9 @@ export default function AppShell({
     if (publicNavActive) {
       return (
         <>
-          {children}
-          {publicTrackingSurface && <PublicTracking />}
           <PublicStoreClosedNotice />
+          {children}
+          {publicTrackingSurface && <PublicTracking showPreferences={publicNavActive === "profile"} />}
           <PublicMobileNav
             active={publicNavActive}
             cartCount={publicCartCount}

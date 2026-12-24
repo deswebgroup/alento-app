@@ -357,3 +357,8 @@ Resumen comercial y campañas recientes, así como GET anterior, excluyen archiv
 ### Claridad del panel de audiencias
 
 Diseño aprobado del resumen Push: separación de audiencias disponibles y composición, iconos de interfaz, conteos explícitos de dispositivos, clientes identificados únicos, explicación de permisos y estado vacío de audiencia comercial. El total incluye vinculados y sin vincular; no debe sumarse otra vez. Los equipos no clasificables pueden quedar fuera del desglose móvil/PC. El acceso desde el resumen restablece filtros anteriores para mostrar la audiencia seleccionada. Se reutilizan datos de la API y las mismas descripciones en creación de campaña. No se cambia la elegibilidad, los permisos, las métricas de archivo, el motor Push ni el esquema de base de datos. Sin logos generados. Validación visual pendiente de despliegue.
+
+
+### Invitación de autorización en seguimiento (2026-12-20)
+
+En `/seguimiento/[token]`, `CustomerPushControl` presenta el consentimiento como diálogo emergente responsive, en lugar de una tarjeta fija en el flujo. La acción «Ahora no» o cerrar guarda una marca local asociada al token del pedido (`alento-order-push-dismissed:<token>`), por lo que no se repite al recargar o volver al mismo seguimiento desde ese navegador. Otro pedido conserva su consentimiento independiente. Si ya está activo, no se muestra invitación; la autorización nativa continúa ocurriendo solo tras pulsar explícitamente el botón de activación. No se cambia el motor Push, las suscripciones, la API, el esquema ni el consentimiento comercial.

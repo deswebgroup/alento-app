@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { accessEnvironment } from "@/lib/accessEnvironment";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getCustomerSession, getStaffSession } from "@/lib/auth";
@@ -22,7 +24,9 @@ function staffHome(roles: string[]) {
 }
 
 export default async function CustomerAccountPage() {
-  const staffSession = await getStaffSession();
+  const environment = accessEnvironment((await headers()).get("host"));
+  if (environment === "pro") redirect("/");
+  const staffSession = environment === "customer" ? null : await getStaffSession();
   if (staffSession) redirect(staffHome(staffSession.roles));
 
   const session = await getCustomerSession();
@@ -66,6 +70,7 @@ export default async function CustomerAccountPage() {
           />
 
           <CustomerPushControl />
+          <div id="alento-privacy-preferences" />
 
           <section className="rounded-[24px] border border-white/10 bg-white p-5 text-neutral-950 shadow-[0_16px_40px_rgba(0,0,0,.20)]">
             <div className="flex items-center justify-between gap-3">

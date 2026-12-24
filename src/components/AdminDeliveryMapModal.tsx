@@ -1198,38 +1198,19 @@ export default function AdminDeliveryMapModal({
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          disabled={
-                            busy ||
-                            (driver.available && !canDisconnect)
-                          }
-                          onClick={() =>
-                            void setDriverAvailability(
-                              driver,
-                              !driver.available,
-                            )
-                          }
-                          className={
-                            "h-9 shrink-0 rounded-xl border px-3 text-[9px] font-black transition disabled:cursor-not-allowed disabled:opacity-35 " +
-                            (driver.available
-                              ? "border-red-400/20 bg-red-400/10 text-red-200 hover:bg-red-400/15"
-                              : "border-emerald-400/20 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/15")
-                          }
-                          title={
-                            driver.available && !canDisconnect
-                              ? "Desasigna o finaliza sus pedidos antes de desconectarlo"
-                              : driver.available
-                                ? "Desconectar del reparto"
-                                : "Activar para reparto"
-                          }
-                        >
-                          {busy
-                            ? "Guardando…"
-                            : driver.available
-                              ? "Desconectar"
-                              : "Activar"}
-                        </button>
+                        {driver.available ? (
+                          <button
+                            type="button"
+                            disabled={busy || !canDisconnect}
+                            onClick={() => void setDriverAvailability(driver, false)}
+                            className="h-9 shrink-0 rounded-xl border border-red-400/20 bg-red-400/10 px-3 text-[10px] font-black text-red-200 hover:bg-red-400/15 disabled:cursor-not-allowed disabled:opacity-35"
+                            title={!canDisconnect ? "Desasigna o finaliza sus pedidos antes de desconectarlo" : "Desconectar del reparto"}
+                          >
+                            {busy ? "Guardando…" : "Desconectar"}
+                          </button>
+                        ) : (
+                          <span className="max-w-[112px] text-right text-[10px] text-white/60">Se activa desde su celular</span>
+                        )}
                       </div>
 
                       {driver.available && liveDriver && (

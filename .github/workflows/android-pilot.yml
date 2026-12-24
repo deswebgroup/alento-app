@@ -1,7 +1,7 @@
 name: Android Alento Pizza Pilot CI
 on:
   push:
-    branches: [feat/alento-mobile-foundation]
+    branches: [main, feat/alento-mobile-foundation]
     paths:
       - "android/pilot/**"
       - "android/settings.gradle.kts"
@@ -9,6 +9,11 @@ on:
       - "android/gradle.properties"
       - "android/ci/gradle-retry.sh"
       - ".github/workflows/android-pilot.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-pilot.yml'
 permissions:
   contents: read
 jobs:

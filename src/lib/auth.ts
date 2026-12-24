@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "crypto";
-import { cookies } from "next/headers";
+import { accessEnvironment, sessionAllowed, type AccessEnvironment } from "@/lib/accessEnvironment";
+import { cookies, headers } from "next/headers";
 import type { UserRole } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -19,6 +20,7 @@ type StaffSession = {
   roles: UserRole[];
   sessionVersion?: number;
   exp: number;
+  audience?: AccessEnvironment;
 };
 
 type CustomerSession = {
@@ -27,6 +29,7 @@ type CustomerSession = {
   accountId: number;
   phoneE164: string;
   exp: number;
+  audience?: AccessEnvironment;
 };
 
 export type AuthSession = StaffSession | CustomerSession;
@@ -108,7 +111,10 @@ export async function setStaffSession(user: {
   sessionVersion: number;
 }) {
   const exp = Date.now() + STAFF_SESSION_MAX_AGE_SECONDS * 1000;
+  const audience = accessEnvironment((await headers()).get("host"));
+  if (!sessionAllowed(audience, "staff", audience)) throw new Error("FORBIDDEN");
   const token = sign({
+    audience,
     kind: "staff",
     userId: user.id,
     email: user.email,
@@ -136,7 +142,7 @@ export async function clearStaffSession() {
 export async function getStaffSession() {
   const store = await cookies();
   const session = verifySessionToken(store.get(STAFF_COOKIE)?.value);
-  if (session?.kind !== "staff") return null;
+  if (session?.kind !== "staff" || !sessionAllowed(accessEnvironment((await headers()).get("host")), "staff", session.audience)) return null;
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
@@ -152,7 +158,7 @@ export async function getStaffSession() {
 
   if (!user?.active) return null;
   if (
-    session.sessionVersion != null &&
+    (session.sessionVersion != null || user.roles.some(role => role === "DRIVER" || role === "DISPATCH")) &&
     session.sessionVersion !== user.sessionVersion
   ) {
     return null;
@@ -184,7 +190,10 @@ export async function setCustomerSession(account: {
   phoneE164: string;
 }) {
   const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const audience = accessEnvironment((await headers()).get("host"));
+  if (!sessionAllowed(audience, "customer", audience)) throw new Error("FORBIDDEN");
   const token = sign({
+    audience,
     kind: "customer",
     customerId: account.customerId,
     accountId: account.id,
@@ -210,7 +219,7 @@ export async function clearCustomerSession() {
 export async function getCustomerSession() {
   const store = await cookies();
   const session = verifySessionToken(store.get(CUSTOMER_COOKIE)?.value);
-  if (session?.kind !== "customer") return null;
+  if (session?.kind !== "customer" || !sessionAllowed(accessEnvironment((await headers()).get("host")), "customer", session.audience)) return null;
 
   const account = await prisma.customerAccount.findUnique({
     where: { id: session.accountId },

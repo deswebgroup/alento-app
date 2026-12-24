@@ -1,5 +1,13 @@
 # Arquitectura de Alentó App
 
+## 2026-12-24 — Integración única aprobada (PR #33)
+
+Se conserva main web 007b32b íntegro y se integra únicamente APK Pizza 0.1.5 (code 6), paquete existente y origen https://alentopizza.com. Se retiran del árbol activo core/customer/staff/proPilot/lab y sus CI; historial recuperable en 11de9ef. GPS nativo no conectado: fuentes Kotlin de referencia en ese SHA, no activar permisos ni puente hasta validar transporte y API. CI previo Android 51658377415 y 51658377419 verde; CI integración pendiente. Restricciones web antiguas se conservan temporalmente hasta revisar consumidores y transición de dominios; no retirar DNS ni EasyPanel. Reversión por revert del merge. Siguiente: CI exacto, limpieza web de dominios y validación física.
+
+## Separación móvil — primera entrega parcial
+
+Alcance aprobado por responsable. Rama feat/mobile-access-isolation desde 279f987 (Quality CI 49679352822 success). Primera entrega: identificación por Host exacto, login compartido con modo fijo, raíz Pro redirige a login o módulo por rol, raíz cliente no prioriza staff, middleware bloquea autenticación cruzada. Sin cambios de cookies, schema, DNS ni EasyPanel. No constituye aislamiento completo: faltan inventario y control de rutas/API, excepciones middleware, CSRF/proxy, carrito, DAL, SEO, pruebas de integración y APK Pro. Host no prueba identidad de APK. No desplegar ni fusionar. Pruebas unitarias añadidas; ejecución CI pendiente. Reversión: descartar rama. Siguiente: completar políticas y pruebas antes de habilitar orígenes. 
+
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 Producción desde 2026-11-29: nueva VPS, repositorio oficial vigente `deswebgroup/alento-app` y rama `main`. EasyPanel `app_alento`, PostgreSQL 18 y app en red privada; notifier retirado según corte del 2026-12-08. Chatwoot y Make permanecen externos. Ver `docs/MASTER_MIGRATION_GUIDE.md` (registro de ejecución), `docs/INSTALLATION_AND_RECOVERY.md` y `docs/BACKUPS_AND_RECOVERY.md`. WhatsApp y Push reales confirmados por el responsable; backups horario y diario manuales exitosos. Pendientes: verificar ejecuciones automáticas, restore aislado, Make, y ausencia de escrituras/polling del origen.
@@ -551,3 +559,6 @@ Corrección de publicidad (2026-12-14): ruta exacta `/api/cocina/pantalla/config
 
 
 Publicidad original (2026-12-14): `KitchenDisplayImage` almacena bytes inmutables deduplicados por SHA-256; `kitchen.customer_display.v2` almacena referencias/orden/rotación y conserva fallback a clave histórica. API protegida existente añade POST binario y GET de archivo privado con ETag; TV decodifica y precarga original. Ver KITCHEN.md.
+
+
+Imágenes públicas (2026-12-15): `PublicVisualImage` almacena originales privados y derivados WebP por SHA-256. `public.home.v2` guarda referencias con fallback histórico. `readPublicHomeSettings` unifica consumidores Home, Menú y Home 2; GET `/api/public-home` conserva contrato. ADMIN POST binario y PUT de cambios en `/api/public-home-admin`, excepción exacta de middleware con autorización directa. GET público solo derivados publicados, caché por hash. Ver CONFIGURATION.md.

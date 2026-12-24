@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AlentoMobile"
-include(":core", ":customer", ":staff", ":pilot", ":proPilot")
+include(":pilot")

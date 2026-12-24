@@ -1,3 +1,4 @@
+import { accessEnvironment, crossOriginMutation } from "@/lib/accessEnvironment";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -8,6 +9,7 @@ import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_SETTING_KEY, DISPLAY_ORIGINAL_SETTING
 import { inspectDisplayOriginal } from "@/lib/kitchenDisplayOriginals";
 import type { Prisma } from "@prisma/client";
 import { logError } from "@/lib/observability";
+import { BodyTooLarge, readLimitedBytes } from "@/lib/readLimitedBody";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,29 +33,6 @@ function summary(settings: DisplaySettings) {
   return { seconds: settings.seconds, slides: settings.slides.map(({ id, active, original }) => original ? { id, active, sha256: original.sha256 } : { id, active }) };
 }
 
-class BodyTooLarge extends Error {}
-async function readLimitedBytes(request: NextRequest, maxBytes: number): Promise<Buffer> {
-  if (Number(request.headers.get("content-length") || 0) > maxBytes) throw new BodyTooLarge();
-  if (!request.body) throw new Error("INVALID");
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > maxBytes) {
-        await reader.cancel().catch(() => undefined);
-        throw new BodyTooLarge();
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks, bytes);
-}
 
 const originalSelect = { id: true, filename: true, contentType: true, sizeBytes: true, width: true, height: true } as const;
 function originalMetadata(row: { id: string; filename: string; contentType: string; sizeBytes: number; width: number; height: number }): OriginalImage {
@@ -79,6 +58,11 @@ class LibraryFull extends Error {}
 export async function POST(request: NextRequest) {
   const { requestId, headers } = responseContext();
   if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
   try { await requireStaffSession(["ADMIN"]); }
   catch (error) { return denied(error, headers); }
   let bytes: Buffer;
@@ -117,6 +101,11 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const { requestId, headers } = responseContext();
   if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
   let session;
   try { session = await requireStaffSession(["ADMIN", "KITCHEN"]); }
   catch (error) { return denied(error, headers); }
@@ -156,6 +145,11 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const { requestId, headers } = responseContext();
   if (request.headers.has("next-action")) return new NextResponse(null, { status: 404, headers });
+  const host = request.headers.get("host");
+  const environment = accessEnvironment(host);
+  if (environment === "customer" || crossOriginMutation(environment, request.method, host, request.headers.get("origin"), request.headers.get("sec-fetch-site"))) {
+    return NextResponse.json({ error: "Acceso no disponible en este entorno." }, { status: 403, headers });
+  }
   let session;
   try { session = await requireStaffSession(["ADMIN"]); }
   catch (error) { return denied(error, headers); }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Gift, Snowflake } from "lucide-react";
-import { prisma } from "@/lib/prisma";
-import { normalizePublicHomeSettings, PUBLIC_HOME_SETTING_KEY } from "@/lib/publicHome";
+import { readPublicHomeSettings } from "@/lib/publicHomeStorage";
+import { publicVisualVariant } from "@/lib/publicHome";
 import { SEO_ICON } from "@/lib/seo";
 import { HolidayLights } from "./Home2Shell";
 import styles from "./home2.module.css";
@@ -9,8 +9,7 @@ import styles from "./home2.module.css";
 const FALLBACK_INTRO_IMAGE = "https://storage.googleapis.com/glide-prod.appspot.com/uploads-v2/ka91FhewP8WCQ2jD9VzF/pub/CpQ55KIWphJs8CeomkY3.png";
 
 export default async function Home2Page() {
-  const saved = await prisma.appSetting.findUnique({ where: { key: PUBLIC_HOME_SETTING_KEY } });
-  const { landing } = normalizePublicHomeSettings(saved?.value);
+  const { landing } = await readPublicHomeSettings();
   const mobile = landing.mobileImageUrl || FALLBACK_INTRO_IMAGE;
   const desktop = landing.desktopImageUrl || landing.mobileImageUrl || FALLBACK_INTRO_IMAGE;
   return (
@@ -18,10 +17,11 @@ export default async function Home2Page() {
       <HolidayLights />
       <div className={styles.welcomeArt}>
         <picture>
+          <source media="(min-width: 1920px)" srcSet={publicVisualVariant(desktop, "high")} />
           <source media="(min-width: 900px)" srcSet={desktop} />
           {/* Se utiliza la imagen original configurada; no se altera el archivo. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={mobile} alt="Imagen de bienvenida de Alentó Pizza" />
+          <img src={publicVisualVariant(mobile, "small")} alt="Imagen de bienvenida de Alentó Pizza" />
         </picture>
       </div>
       <div className={styles.welcomeCopy}>

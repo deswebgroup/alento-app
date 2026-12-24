@@ -382,3 +382,6 @@ El RPO de una hora y RTO de dos horas son objetivos, no garantías. Revisar logs
 
 
 Publicidad original (2026-12-14): `KitchenDisplayImage` y claves AppSetting se incluyen en backup lógico PostgreSQL existente. Confirmar tamaño/espacio y copia remota reciente antes del despliegue; en restauración aislada verificar presencia e integridad SHA-256 de los archivos. No se crean volúmenes externos. Ver KITCHEN.md.
+
+
+Imágenes públicas (2026-12-15): tabla `PublicVisualImage` y `AppSetting` incluidas en backup lógico existente. Cuota propia ~2 GiB; validar espacio y crecimiento de backups, restauración aislada e integridad SHA-256 de originales. No crear volúmenes ni eliminar archivos automáticamente.

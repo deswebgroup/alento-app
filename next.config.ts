@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/:path*",
+        source: "/:path((?!\\.well-known/assetlinks\\.json$).*)",
         has: [{ type: "host", value: "www.alentopizza.com" }],
         destination: "https://alentopizza.com/:path*",
         permanent: true,

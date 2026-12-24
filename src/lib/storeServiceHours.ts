@@ -163,3 +163,26 @@ export function getStoreServiceStatus(hoursInput: unknown, now = new Date()) {
     hours,
   };
 }
+
+/** Presentation only: never changes checkout eligibility. */
+export function getStoreNotice(hoursInput: unknown, now = new Date()) {
+  const status = getStoreServiceStatus(hoursInput, now);
+  const clock = currentBogotaClock(now);
+  const index = SERVICE_DAY_ORDER.indexOf(clock.day);
+  const current = status.hours[index];
+  const previous = status.hours[(index + 6) % 7];
+  const overnight = previous.enabled && toMinutes(previous.close) < toMinutes(previous.open) && clock.minute < toMinutes(previous.close);
+  if (status.open && status.closesAt) {
+    const close = toMinutes(status.closesAt);
+    const remaining = (close - clock.minute + 1440) % 1440;
+    if (remaining <= 15) return { kind: "closing" as const, minutes: remaining };
+    const elapsed = overnight ? clock.minute + 1440 - toMinutes(previous.open) : clock.minute - toMinutes(current.open);
+    if (elapsed >= 0 && elapsed < 5) return { kind: "opened" as const, minutes: elapsed };
+    return { kind: "normal" as const, minutes: null };
+  }
+  if (status.nextOpening?.relativeLabel === "Hoy") {
+    const remaining = toMinutes(status.nextOpening.time) - clock.minute;
+    if (remaining > 0 && remaining <= 15) return { kind: "opening" as const, minutes: remaining };
+  }
+  return { kind: "closed" as const, minutes: null };
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.alentopizza.mobile.customer.pilot",
+      "sha256_cert_fingerprints": [
+        "B9:BD:72:9B:0F:EE:7C:E8:6D:C5:04:21:67:46:47:9D:37:EE:B3:7D:97:E5:E4:06:B3:EF:64:E1:6F:C7:B3:3C"
+      ]
+    }
+  }
+]

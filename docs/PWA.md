@@ -79,3 +79,8 @@ Puntos clave:
 El sistema ya no rastrea “instalaciones PWA de clientes” como métrica de negocio. El alcance útil se mide por suscripciones Push reales desde el módulo Notificaciones.
 
 En iPhone/iPad, Web Push requiere usar Alentó como web app añadida a la pantalla de inicio y conceder permiso desde esa instalación.
+
+
+## Invitación de instalación (2026-12-20)
+
+`PwaInstallPrompt` muestra una invitación automática una sola vez por navegador mediante la marca local `alento-pwa-install-prompt-v1`. La decisión se conserva al navegar y recargar. Cerrar la invitación o responder al diálogo nativo marca el aviso como atendido; `appinstalled` también lo cierra. En iOS, la guía de Añadir a pantalla de inicio sigue siendo manual y se muestra una sola vez. La instalación no se fuerza ni se vuelve a preguntar en visitas posteriores. No se registra una instalación de negocio ni se sincronizan datos.

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Star, Gift } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { CLUB_ALENTO_SETTING_KEY, normalizeClubAlentoSettings } from "@/lib/clubAlento";
-import { normalizePublicHomeSettings, PUBLIC_HOME_SETTING_KEY } from "@/lib/publicHome";
+import { readPublicHomeSettings } from "@/lib/publicHomeStorage";
 import { isHome2Section } from "@/lib/home2Preview";
 import Home2Catalog from "../Home2Catalog";
 import Home2Cart from "../Home2Cart";
@@ -14,8 +14,7 @@ export default async function Home2SectionPage({ params }: { params: Promise<{ s
   const { section } = await params;
   if (!isHome2Section(section)) notFound();
   if (section === "menu") {
-    const saved = await prisma.appSetting.findUnique({ where: { key: PUBLIC_HOME_SETTING_KEY } });
-    const { menuHero } = normalizePublicHomeSettings(saved?.value);
+    const { menuHero } = await readPublicHomeSettings();
     return <Home2Catalog heroImage={menuHero.active ? menuHero.imageUrl : undefined} />;
   }
   if (section === "cart") return <Home2Cart />;

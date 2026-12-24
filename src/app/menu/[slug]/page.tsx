@@ -1,4 +1,5 @@
 import { comboPriceRangeFromRecord } from "@/lib/comboConfiguration";
+import { getSeoPriceContext, publicSeoProductWhere, seoReference } from "@/lib/publicProductSeo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -30,8 +31,7 @@ async function getProduct(slug: string) {
   const product = await prisma.product.findFirst({
     where: {
       id,
-      active: true,
-      visibleInPos: true,
+      ...publicSeoProductWhere,
     },
     include: {
       category: true,
@@ -48,27 +48,8 @@ async function getProduct(slug: string) {
 }
 
 async function productPrice(product: NonNullable<Awaited<ReturnType<typeof getProduct>>>) {
-  const basePrice =
-    product.basePrice == null ? null : Number(product.basePrice);
-
-  if (product.type === "COMBO") return comboPriceRangeFromRecord(product)?.finalMin ?? null;
-
-  if (product.type === "PIZZA_CUSTOM") {
-    return null;
-  }
-
-  if (product.type !== "PIZZA_SINGLE") {
-    return basePrice;
-  }
-
-  const smallestSize = await prisma.pizzaSize.findFirst({
-    where: { active: true },
-    orderBy: [{ sortOrder: "asc" }, { diameterCm: "asc" }],
-  });
-
-  if (!smallestSize) return basePrice;
-
-  return Number(smallestSize.basePrice) + (basePrice ?? 0);
+  const range = product.type === "COMBO" ? comboPriceRangeFromRecord(product) : null;
+  return seoReference({ ...product, basePrice: product.type === "COMBO" ? range?.finalMin ?? null : product.basePrice == null ? null : Number(product.basePrice) }, await getSeoPriceContext(), range?.finalMax);
 }
 
 function money(value: number) {
@@ -94,6 +75,8 @@ export async function generateMetadata({
   }
 
   const canonical = productSeoPath(product.id, product.name);
+  const { price, from } = await productPrice(product);
+  const priceText = price == null ? "" : `${from ? "Desde " : ""}${money(price)}`;
   const description = productSeoDescription(
     product.name,
     product.description,
@@ -102,8 +85,8 @@ export async function generateMetadata({
   const image = product.imageUrl || product.imageUrl2 || SEO_SHARE_IMAGE;
 
   return {
-    title: `${product.name} en Kennedy, Bogotá`,
-    description,
+    title: `${product.name}${priceText ? ` ${priceText}` : ""} en Kennedy, Bogotá`,
+    description: priceText ? `${priceText}. ${description}` : description,
     alternates: {
       canonical,
     },
@@ -144,7 +127,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
     permanentRedirect(canonicalPath);
   }
 
-  const price = await productPrice(product);
+  const { price, from } = await productPrice(product);
   const description = productSeoDescription(
     product.name,
     product.description,
@@ -286,7 +269,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
               {price != null && price > 0 && (
                 <div className="mt-7">
                   <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/38">
-                    {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" || (product.type === "COMBO" && (() => { const range = comboPriceRangeFromRecord(product); return range && range.finalMin !== range.finalMax; })()) ? "Desde" : "Precio"}
+                    {from ? "Desde" : "Precio"}
                   </span>
                   <strong className="mt-1 block text-[30px] font-black tracking-[-0.04em] text-[#ff3439]">
                     {money(price)}

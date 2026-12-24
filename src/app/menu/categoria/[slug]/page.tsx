@@ -1,3 +1,5 @@
+import { comboPriceRangeFromRecord } from "@/lib/comboConfiguration";
+import { getSeoPriceContext, seoReference } from "@/lib/publicProductSeo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +19,7 @@ type PageProps = {
 async function getCategory(slug: string) {
   const category = await prisma.category.findFirst({
     where: {
-      slug,
+      slug: { equals: slug, notIn: ["insumos", "ingredientes", "destacados"] },
       active: true,
       visibleInPos: true,
     },
@@ -27,6 +29,7 @@ async function getCategory(slug: string) {
           active: true,
           visibleInPos: true,
         },
+        include: { comboPizzaRules: { include: { sizes: { include: { size: true } }, flavors: { include: { product: true } } } }, comboGroups: { include: { options: { include: { product: true } } } } },
         orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       },
     },
@@ -113,25 +116,12 @@ export default async function CategorySeoPage({ params }: PageProps) {
 
   const canonicalUrl = `${SEO_SITE_URL}/menu/categoria/${category.slug}`;
   const description = categorySeoDescription(category.name);
-  const smallestPizzaSize = await prisma.pizzaSize.findFirst({
-    where: { active: true },
-    orderBy: [{ sortOrder: "asc" }, { diameterCm: "asc" }],
-  });
-
-  function displayProductPrice(product: SeoCategory["products"][number]) {
-    if (product.basePrice == null) return null;
-    const base = Number(product.basePrice);
-
-    if (product.type === "PIZZA_SINGLE" && smallestPizzaSize) {
-      return Number(smallestPizzaSize.basePrice) + base;
-    }
-
-    if (product.type === "PIZZA_CUSTOM") {
-      return null;
-    }
-
-    return base;
+  const context = await getSeoPriceContext();
+  function reference(product: SeoCategory["products"][number]) {
+    const range = product.type === "COMBO" ? comboPriceRangeFromRecord(product) : null;
+    return seoReference({ ...product, basePrice: product.type === "COMBO" ? range?.finalMin ?? null : product.basePrice == null ? null : Number(product.basePrice) }, context, range?.finalMax);
   }
+  function displayProductPrice(product: SeoCategory["products"][number]) { return reference(product).price; }
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
@@ -288,7 +278,7 @@ export default async function CategorySeoPage({ params }: PageProps) {
                   {displayProductPrice(product) != null &&
                     Number(displayProductPrice(product)) > 0 && (
                       <b className="mt-3 block text-[13px] text-[#ff3439]">
-                        {product.type === "PIZZA_SINGLE" || product.type === "PIZZA_CUSTOM" ? "Desde " : ""}
+                        {reference(product).from ? "Desde " : ""}
                         {money(Number(displayProductPrice(product)))}
                       </b>
                     )}

@@ -1,5 +1,9 @@
 # Sistema visual y tipográfico de Alentó
 
+## 2026-12-18 — Aviso de horario compacto
+
+Aprobado sobre capturas reales: inicio conserva exclusivamente tarjeta blanca original; menú, carrito, club y perfil mantienen aviso flotante existente a 8 px del área segura superior, con contraste rojo reforzado, X y horario, sin botón ni modal Horarios duplicado. Se conservan estados dinámicos, sesión, animación accesible y API; no cambia SEO, pedidos, catálogo, DB ni Android. Horarios completos siguen en inicio. Base cd53863, CI previo 50440176508 success. Revisión estática; ejecución local no disponible, CI nuevo y pruebas visuales móvil/escritorio tras despliegue manual pendientes. Reversión mediante revert.
+
 Última actualización del sistema de compra y carrito: 2026-12-13.
 
 Este documento es la fuente canónica para tipografía operativa en superficies internas de Alentó App.
@@ -426,3 +430,11 @@ Sustituye la presentación vertical de secciones de la iteración anterior: cuad
 
 
 La integración de 2026-12-14 sustituye la pantalla independiente: usar `PersonalizationPanel` con tarjetas amplias, dos columnas desde md y modales existentes. Ver CONFIGURATION.md.
+
+
+Personalización pública (2026-12-15): conservar cuadrícula de dos tarjetas y modales existentes. Miniatura optimizada, vista original ADMIN, metadatos formato/resolución/peso y aviso de proporción. La web sirve derivados proporcionales según viewport y conserva comportamiento visual público anterior. Ver CONFIGURATION.md.
+
+
+### Avisos flotantes operativos (2026-12-15)
+
+`ToastProvider` + `useToast`, estilos `.alento-ui-toast*`: avisos no bloqueantes de resultado, arriba a la derecha y ancho adaptable en móvil; éxito 4 s, advertencia 5 s, error 8 s, cierre manual, pausa cursor/foco, aria-alert/status y reducción de movimiento. En modal nativo, el toast usa portal dentro del diálogo y popover manual; no se deben duplicar banners persistentes. Mantener estados de carga fallida, borradores, datos desactualizados y confirmaciones sensibles como contexto; no convertir confirmaciones en avisos temporales. Cerrar editor únicamente después de confirmar guardado, nunca ante fallo. Adoptado inicialmente en Configuración y Personalización; extensión a otros módulos requiere alcance aprobado. Ver CONFIGURATION.md.

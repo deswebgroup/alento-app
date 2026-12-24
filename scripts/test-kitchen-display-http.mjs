@@ -1,6 +1,7 @@
 // Regression through the real production-mode Next server; CI database only.
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import { request as httpRequest } from "node:http";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { PrismaClient } from "@prisma/client";
@@ -17,9 +18,9 @@ const url = origin + "/api/cocina/pantalla/configuracion";
 const legacyKey = "kitchen.customer_display";
 const key = "kitchen.customer_display.v2";
 const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3100"], { stdio: "inherit", env: process.env });
-function cookie(user, sessionVersion = user.sessionVersion) {
+function cookie(user, sessionVersion = user.sessionVersion, audience) {
   const payload = Buffer.from(JSON.stringify({
-    kind: "staff", userId: user.id, email: user.email, name: user.name,
+    kind: "staff", audience, userId: user.id, email: user.email, name: user.name,
     roles: user.roles, sessionVersion, exp: Date.now() + 3600000,
   })).toString("base64url");
   return "alento_staff_session=" + payload + "." + createHmac("sha256", secret).update(payload).digest("base64url");
@@ -51,6 +52,65 @@ try {
   const kitchen = await prisma.user.create({ data: { name: "CI Kitchen", email: "display-ci-kitchen@example.invalid", passwordHash: "not-a-login", roles: ["KITCHEN"] } });
   const adminCookie = cookie(admin);
   const kitchenCookie = cookie(kitchen);
+
+  // Explicit Host via node:http (fetch may rewrite Host). No real login, OTP or push.
+  async function isolation(path, host, expected, { method = "GET", auth, origin: requestOrigin } = {}) {
+    const status = await new Promise((resolve, reject) => {
+      const req = httpRequest(origin + path, {
+        method, headers: { host, ...(auth ? { cookie: auth } : {}), ...(requestOrigin ? { origin: requestOrigin } : {}) },
+        timeout: 25000,
+      }, res => { res.resume(); res.on("end", () => resolve(res.statusCode)); });
+      req.on("error", reject);
+      req.on("timeout", () => req.destroy(new Error("Isolation HTTP timeout")));
+      req.end();
+    });
+    assert.equal(status, expected, method + " " + host + path);
+  }
+  const customerHost = "clientes.alentopizza.com";
+  const proHost = "pro.alentopizza.com";
+  const webHost = "alentopizza.com";
+  const proCookie = cookie(admin, admin.sessionVersion, "pro");
+  await isolation("/api/auth/staff/login", customerHost, 403, { method: "POST" });
+  await isolation("/api/auth/customer/verify", proHost, 403, { method: "POST" });
+  await isolation("/api/cocina/pantalla/configuracion", customerHost, 403, { auth: adminCookie });
+  await isolation("/api/cocina/pantalla/configuracion", proHost, 401, { auth: adminCookie });
+  await isolation("/api/cocina/pantalla/configuracion", proHost, 200, { auth: proCookie });
+  await isolation("/api/cocina/pantalla/configuracion", webHost, 401, { auth: proCookie });
+  await isolation("/api/cocina/pantalla/configuracion", webHost, 200, { auth: adminCookie });
+  await isolation("/api/public-home-admin", proHost, 403, { method: "PUT", auth: proCookie, origin: "https://clientes.alentopizza.com" });
+  await isolation("/api/club-settings", customerHost, 200);
+  await isolation("/api/club-settings", customerHost, 403, { method: "PUT" });
+  await isolation("/api/catalog", proHost, 200);
+  await isolation("/api/push?scope=staff", customerHost, 403);
+  await isolation("/api/push", proHost, 403);
+  await isolation("/api/public-checkout/eligibility", proHost, 403, { method: "POST" });
+  for (const [host, pkg] of [[webHost, "com.alentopizza.mobile.customer.pilot"], ["www.alentopizza.com", "com.alentopizza.mobile.customer.pilot"], [customerHost, "com.alentopizza.mobile.customer.pilot"], [proHost, "com.alentopizza.mobile.pro.pilot"], ["unknown.example", null]]) {
+    const response = await new Promise((resolve, reject) => {
+      const req = httpRequest(origin + "/.well-known/assetlinks.json", { headers: { host }, timeout: 25000 }, res => {
+        let body = ""; res.setEncoding("utf8"); res.on("data", chunk => body += chunk);
+        res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body }));
+      });
+      req.on("error", reject); req.on("timeout", () => req.destroy(new Error("DAL timeout"))); req.end();
+    });
+    assert.equal(response.status, 200, "DAL " + host);
+    assert.match(response.headers["content-type"], /^application\/json/);
+    assert.equal(response.headers["cache-control"], "no-store");
+    const links = JSON.parse(response.body);
+    assert.deepEqual(links.map(link => link.target.package_name), pkg ? [pkg] : []);
+    if (pkg) {
+      assert.deepEqual(links[0].relation, host === proHost
+        ? ["delegate_permission/common.handle_all_urls", "delegate_permission/common.use_as_origin"]
+        : ["delegate_permission/common.handle_all_urls"], "DAL relations " + host);
+      assert.deepEqual(links[0].target.sha256_cert_fingerprints, [host === proHost ? "EF:00:A8:B3:E2:66:58:CF:58:CF:55:52:38:60:80:D7:FC:AF:BD:67:78:14:B5:FC:A6:7D:45:1A:58:74:43:1D" : "B9:BD:72:9B:0F:EE:7C:E8:6D:C5:04:21:67:46:47:9D:37:EE:B3:7D:97:E5:E4:06:B3:EF:64:E1:6F:C7:B3:3C"]);
+    }
+  }
+  for (const host of ["www.alentopizza.com", "pos.alentopizza.com"]) {
+    for (const path of ["/", "/menu", "/.well-known/assetlinks.json/other"]) {
+      await isolation(path, host, 308);
+    }
+  }
+  console.log("Mobile access isolation HTTP regression passed (14 cases + 5 DAL hosts + 6 redirects).");
+
   // El enlace histórico abre la sección integrada, sin alterar permisos.
   const legacyPage = await fetch(origin + "/personalizacion", { headers: { cookie: adminCookie }, redirect: "manual", signal: AbortSignal.timeout(25000) });
   assert.equal(legacyPage.status, 307);
@@ -165,6 +225,67 @@ try {
   assert.deepEqual(await prisma.appSetting.findUnique({ where: { key: "public.home" } }), homeBefore);
   const latestAudit = await prisma.auditLog.findFirst({ where: { action: "KITCHEN_DISPLAY_SETTINGS_UPDATED", entityId: key }, orderBy: { id: "desc" } });
   assert.deepEqual(latestAudit.after, { seconds: 10, slides: [{ id: settings.slides[0].id, active: true }, ...newSlides.map(slide => ({ id: slide.id, active: slide.active, sha256: slide.original.sha256 }))] });
+  // Public personalization: independent originals, staged upload and atomic reference publication.
+  const publicAdmin = origin + "/api/public-home-admin";
+  const publicSettingsUrl = origin + "/api/public-home";
+  const historic = { landing: { mobileImageUrl: "data:image/webp;base64," + image.toString("base64"), desktopImageUrl: "" }, menuHero: { active: false, imageUrl: "" } };
+  await prisma.appSetting.upsert({ where: { key: "public.home" }, create: { key: "public.home", value: historic }, update: { value: historic } });
+  assert.deepEqual((await (await fetch(publicSettingsUrl)).json()).settings, historic);
+  assert.deepEqual((await request(200, { target: publicAdmin, auth: adminCookie })).settings, historic);
+  const publicOriginal = fixtures[0];
+  async function uploadPublic(fixture, auth, expected, extra = {}) {
+    const res = await fetch(publicAdmin, { method: "POST", headers: { ...(auth ? { cookie: auth } : {}), "content-type": fixture.mime, "x-image-name": encodeURIComponent(fixture.name), ...extra }, body: fixture.data, signal: AbortSignal.timeout(90000) });
+    assert.equal(res.status, expected, "public upload " + fixture.name);
+    return expected === 404 ? null : res.json();
+  }
+  // Small bodies for denial tests avoid sending unnecessarily large unauthenticated uploads.
+  await uploadPublic(fixtures[1], undefined, 401);
+  await uploadPublic(fixtures[1], kitchenCookie, 403);
+  await uploadPublic(fixtures[1], adminCookie, 404, { "next-action": "invalid" });
+  await uploadPublic({ ...fixtures[1], mime: "image/png" }, adminCookie, 400);
+  await uploadPublic(fixtures[1], cookie(admin, admin.sessionVersion + 1), 401);
+  const uploadedPublic = await uploadPublic(publicOriginal, adminCookie, 201);
+  const publicHash = createHash("sha256").update(publicOriginal.data).digest("hex");
+  assert.equal(uploadedPublic.original.sha256, publicHash);
+  const originalUrl = publicAdmin + "?image=" + publicHash;
+  assert.equal((await fetch(originalUrl)).status, 401);
+  assert.equal((await fetch(originalUrl, { headers: { cookie: kitchenCookie } })).status, 403);
+  const originalResponse = await fetch(originalUrl, { headers: { cookie: adminCookie } });
+  assert.equal(originalResponse.status, 200);
+  assert.equal(originalResponse.headers.get("content-type"), publicOriginal.mime);
+  assert.deepEqual(Buffer.from(await originalResponse.arrayBuffer()), publicOriginal.data);
+  const publicRow = await prisma.publicVisualImage.findUnique({ where: { id: publicHash } });
+  assert.deepEqual(Buffer.from(publicRow.data), publicOriginal.data);
+  assert.equal((await fetch(origin + uploadedPublic.imageUrl)).status, 404);
+  assert.deepEqual((await (await fetch(publicSettingsUrl)).json()).settings, historic);
+  assert.equal((await uploadPublic(publicOriginal, adminCookie, 201)).original.sha256, publicHash);
+  assert.equal(await prisma.publicVisualImage.count(), 1);
+  const savePublic = changes => request(200, { target: publicAdmin, auth: adminCookie, method: "PUT", body: JSON.stringify({ changes }) });
+  await request(400, { target: publicAdmin, auth: adminCookie, method: "PUT", body: JSON.stringify({ changes: { menuHero: "/api/public-visual-images/" + "0".repeat(64) } }) });
+  const published = (await savePublic({ landingDesktop: uploadedPublic.imageUrl, menuHero: uploadedPublic.imageUrl })).settings;
+  assert.deepEqual(published, { landing: { ...historic.landing, desktopImageUrl: uploadedPublic.imageUrl }, menuHero: { active: true, imageUrl: uploadedPublic.imageUrl } });
+  assert.deepEqual((await (await fetch(publicSettingsUrl)).json()).settings, published);
+  for (const [variant, limit, width] of [["small", 2, 1080], ["standard", 3, 1920], ["high", 5, 3840]]) {
+    const res = await fetch(origin + uploadedPublic.imageUrl + "?variant=" + variant);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("content-type"), "image/webp");
+    const bytes = Buffer.from(await res.arrayBuffer());
+    assert.ok(bytes.length <= limit * 1024 * 1024);
+    assert.equal((await sharp(bytes).metadata()).width, width);
+    assert.ok(res.headers.get("cache-control").includes("immutable"));
+    assert.equal((await fetch(origin + uploadedPublic.imageUrl + "?variant=" + variant, { headers: { "if-none-match": res.headers.get("etag") } })).status, 304);
+  }
+  assert.equal((await fetch(origin + uploadedPublic.imageUrl + "?variant=original")).status, 404);
+  const reset = (await savePublic({ menuHero: "" })).settings;
+  assert.deepEqual(reset.menuHero, { active: false, imageUrl: "" });
+  assert.equal(reset.landing.desktopImageUrl, uploadedPublic.imageUrl);
+  assert.deepEqual((await prisma.appSetting.findUnique({ where: { key: "public.home" } })).value, historic);
+  assert.deepEqual((await prisma.appSetting.findUnique({ where: { key } })).value, mixed);
+  const publicAudit = await prisma.auditLog.findFirst({ where: { action: "PUBLIC_HOME_SETTINGS_UPDATED", entityId: "public.home.v2" }, orderBy: { id: "desc" } });
+  assert.ok(publicAudit);
+  assert.ok(!JSON.stringify(publicAudit.after).includes("data:image"));
+  assert.equal(publicAudit.after.menuHero, "");
+  console.log("Public visual HTTP regression passed: original SHA-256, staged publishing, variants, roles, historical compatibility and independent TV settings.");
   console.log("Kitchen display HTTP regression passed: legacy " + Buffer.byteLength(body) + " bytes, original PNG " + png.length + " bytes, SHA-256 verified.");
 } finally {
   server.kill("SIGTERM");

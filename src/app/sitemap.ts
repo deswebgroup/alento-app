@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { publicSeoProductWhere } from "@/lib/publicProductSeo";
 import { prisma } from "@/lib/prisma";
 import { productSeoPath, SEO_SITE_URL } from "@/lib/seo";
 
@@ -20,8 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
     prisma.product.findMany({
       where: {
-        active: true,
-        visibleInPos: true,
+        ...publicSeoProductWhere,
       },
       select: {
         id: true,

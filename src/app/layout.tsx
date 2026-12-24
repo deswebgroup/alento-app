@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import "./pos-polish.css";
 import "./product-config-polish.css";
@@ -21,7 +22,6 @@ import "./orders-canceled-card.css";
 import AppShell from "@/components/AppShell";
 import PwaRegister from "@/components/PwaRegister";
 import PwaInstallPrompt from "@/components/PwaInstallPrompt";
-import CustomerPushPrompt from "@/components/CustomerPushPrompt";
 import ClientObservabilityReporter from "@/components/ClientObservabilityReporter";
 import {
   SEO_ADDRESS,
@@ -168,6 +168,7 @@ export default function RootLayout({
   return (
     <html lang="es-CO">
       <body>
+        <Script src="/pro-native-bridge.js" strategy="beforeInteractive" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -176,7 +177,6 @@ export default function RootLayout({
         />
         <PwaRegister />
         <PwaInstallPrompt />
-        <CustomerPushPrompt />
         <ClientObservabilityReporter />
         <AppShell>{children}</AppShell>
       </body>

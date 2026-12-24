@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useToast } from "@/components/ToastProvider";
+import { afterConfirmedSave } from "@/lib/toastFeedback";
 import { ArrowDown, ArrowUp, CheckCircle2, Clock3, ExternalLink, ImagePlus, Monitor, Save, Trash2 } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { DEFAULT_DISPLAY_SETTINGS, DISPLAY_ROTATION_OPTIONS, MAX_DISPLAY_SLIDES, MAX_ORIGINAL_BYTES, ORIGINAL_CONTENT_TYPES, displayImageUrl, parseOriginalImage, parseDisplaySettings, type DisplaySettings } from "@/lib/kitchenDisplay";
@@ -20,13 +22,13 @@ async function readSettingsResponse(response: Response): Promise<DisplaySettings
   return settings;
 }
 export type KitchenDisplaySummary = { active: number; total: number; seconds: number; dirty: boolean; busy: boolean; previews: string[]; status: "loading" | "error" | "ready" };
-export default function KitchenDisplaySettings({ onSummaryChange, inDialog = false, onRequestClose }: { onSummaryChange?: (summary: KitchenDisplaySummary | null) => void; inDialog?: boolean; onRequestClose?: () => void }) {
+export default function KitchenDisplaySettings({ onSummaryChange, inDialog = false, onRequestClose, onSaved }: { onSummaryChange?: (summary: KitchenDisplaySummary | null) => void; inDialog?: boolean; onRequestClose?: () => void; onSaved?: () => void }) {
+  const { notify } = useToast();
   const [settings, setSettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
   const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [uploadProgress, setUploadProgress] = useState("");
   const dirty = !!saved && JSON.stringify(settings) !== saved;
   const activeCount = settings.slides.filter(slide => slide.active).length;
@@ -42,10 +44,10 @@ export default function KitchenDisplaySettings({ onSummaryChange, inDialog = fal
     fetch(endpoint, { cache: "no-store" }).then(async response => {
       const loaded = await readSettingsResponse(response);
       if (!disposed) { setSettings(loaded); setSaved(JSON.stringify(loaded)); }
-    }).catch(() => { if (!disposed) setError("No fue posible cargar las imágenes. Recarga la página."); })
+    }).catch(e => { if (!disposed) { const message = e instanceof Error ? e.message : "No fue posible cargar las imágenes."; setLoadError(message); notify({ tone: "error", title: "No fue posible cargar", message }); } })
       .finally(() => { if (!disposed) setLoading(false); });
     return () => { disposed = true; };
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -58,7 +60,7 @@ export default function KitchenDisplaySettings({ onSummaryChange, inDialog = fal
     const chosen = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!chosen.length) return;
-    setBusy(true); setError(""); setMessage("");
+    setBusy(true);
     try {
       if (chosen.length + settings.slides.length > MAX_DISPLAY_SLIDES) throw new Error("Puedes guardar hasta seis imágenes.");
       for (let i = 0; i < chosen.length; i++) {
@@ -78,8 +80,8 @@ export default function KitchenDisplaySettings({ onSummaryChange, inDialog = fal
         if (!original || data?.imageUrl !== displayImageUrl(original.sha256)) throw new Error("Respuesta inesperada al cargar la imagen.");
         setSettings(current => ({ ...current, slides: [...current.slides, { id: crypto.randomUUID(), active: true, imageUrl: displayImageUrl(original.sha256), original }] }));
       }
-      setMessage("Originales cargados. Guarda la pantalla cliente para aplicar los cambios.");
-    } catch (e) { setError(e instanceof Error ? e.message : "No fue posible preparar la imagen."); }
+      notify({ tone: "warning", title: "Imágenes cargadas", message: "Guarda la pantalla cliente para aplicar los cambios." });
+    } catch (e) { notify({ tone: "error", title: "No fue posible cargar", message: e instanceof Error ? e.message : "No fue posible preparar la imagen." }); }
     finally { setBusy(false); setUploadProgress(""); }
   }
 
@@ -93,12 +95,18 @@ export default function KitchenDisplaySettings({ onSummaryChange, inDialog = fal
     });
   }
   async function save() {
-    setBusy(true); setError(""); setMessage("");
+    if (!dirty || busy) return;
+    setBusy(true);
     try {
-      const response = await fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings }) });
-      const updated = await readSettingsResponse(response);
-      setSettings(updated); setSaved(JSON.stringify(updated)); setMessage("Pantalla cliente actualizada.");
-    } catch (e) { setError(e instanceof Error ? e.message : "No fue posible guardar."); }
+      await afterConfirmedSave(async () => {
+        const response = await fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings }) });
+        return readSettingsResponse(response);
+      }, updated => {
+        setSettings(updated); setSaved(JSON.stringify(updated));
+        onSaved?.();
+        notify({ tone: "success", title: "Cambios guardados", message: "Pantalla cliente actualizada correctamente." });
+      });
+    } catch (e) { notify({ tone: "error", title: "No fue posible guardar", message: (e instanceof Error ? e.message : "No fue posible guardar.") + " Tus cambios se conservan." }); }
     finally { setBusy(false); }
   }
 
@@ -166,8 +174,7 @@ export default function KitchenDisplaySettings({ onSummaryChange, inDialog = fal
               </article>)}
             </div>
           </>}
-          {error && <p role="alert" className="alento-ui-body rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
-          {message && <p role="status" className="alento-ui-body rounded-xl bg-emerald-50 p-3 text-emerald-800">{message}</p>}
+          {!saved && loadError && <p role="alert" className="alento-ui-body rounded-xl bg-neutral-50 p-3 text-neutral-700">No fue posible cargar la configuración. Recarga la página para reintentar.</p>}
         </>}
       </div>
       {saved && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 bg-white px-4 py-3">
@@ -177,7 +184,7 @@ export default function KitchenDisplaySettings({ onSummaryChange, inDialog = fal
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {inDialog && <button type="button" disabled={busy} onClick={onRequestClose} className="alento-ui-personalization-button">Cerrar</button>}
-          {dirty && <button type="button" disabled={busy} onClick={() => { setSettings(JSON.parse(saved)); setError(""); setMessage(""); }} className="alento-ui-personalization-button">Descartar</button>}
+          {dirty && <button type="button" disabled={busy} onClick={() => { setSettings(JSON.parse(saved)); }} className="alento-ui-personalization-button">Descartar</button>}
           <button type="button" disabled={!dirty || busy} onClick={() => void save()} className="alento-ui-personalization-button alento-ui-personalization-button-primary"><Save size={17} aria-hidden="true" /> {busy && !uploadProgress ? "Procesando..." : "Guardar pantalla cliente"}</button>
         </div>
       </div>}

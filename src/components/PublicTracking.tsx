@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { TrackingSettings } from "@/lib/trackingSettings";
 
 const CONSENT_KEY = "alento_tracking_consent_v1";
@@ -316,7 +317,7 @@ function forwardEvent(
   target.clarity?.("event", eventName);
 }
 
-export default function PublicTracking() {
+export default function PublicTracking({ showPreferences = false }: { showPreferences?: boolean }) {
   const [settings, setSettings] =
     useState<PublicTrackingSettings | null>(null);
   const [consent, setConsent] = useState<
@@ -343,7 +344,7 @@ export default function PublicTracking() {
 
   const allowed = useMemo(() => {
     if (!settings?.enabled || !settings.hasExternalTracking) return false;
-    return !settings.requireConsent || consent === "granted";
+    return consent === "granted";
   }, [consent, settings]);
 
   useEffect(() => {
@@ -391,48 +392,32 @@ export default function PublicTracking() {
     setConsent(next);
     try {
       window.localStorage.setItem(CONSENT_KEY, next);
-    } catch {}
+    } catch { return; }
+    // Reload to stop previously loaded third-party scripts on withdrawal.
+    window.location.reload();
   }
 
   if (
+    !showPreferences ||
     !settings?.enabled ||
-    !settings.hasExternalTracking ||
-    !settings.requireConsent ||
-    consent
+    !settings.hasExternalTracking
   ) {
     return null;
   }
 
-  return (
-    <div
-      className="fixed left-1/2 z-[220] w-[min(92vw,440px)] -translate-x-1/2 rounded-[18px] border border-white/12 bg-[#101011]/97 p-3.5 text-white shadow-[0_20px_55px_rgba(0,0,0,.42)] backdrop-blur-xl md:bottom-5"
-      style={{
-        bottom:
-          "calc(env(safe-area-inset-bottom, 0px) + 96px)",
-      }}
-    >
-      <p className="alento-ui-control font-bold">
-        🍕 Ayúdanos a mejorar tu experiencia
-      </p>
-      <p className="alento-ui-micro mt-1 leading-4 text-white/58">
-        Usamos herramientas de medición para saber qué productos interesan y mejorar nuestras promociones.
-      </p>
-      <div className="mt-2.5 flex gap-2">
-        <button
-          type="button"
-          onClick={() => choose("granted")}
-          className="alento-ui-control h-9 flex-1 rounded-full bg-[#e21a22] px-4 text-white transition hover:bg-[#f01f28]"
-        >
-          Aceptar
-        </button>
-        <button
-          type="button"
-          onClick={() => choose("denied")}
-          className="alento-ui-control h-9 flex-1 rounded-full border border-white/10 bg-white/[0.05] px-4 text-white/72 transition hover:bg-white/[0.08] hover:text-white"
-        >
-          Gracias 😔
-        </button>
+  const slot = document.getElementById("alento-privacy-preferences");
+  if (!slot) return null;
+  return createPortal(
+    <section className="text-white" aria-label="Privacidad y métricas">
+      <div className="mx-auto max-w-[760px] rounded-2xl border border-white/10 bg-[#171717] p-4">
+        <h2 className="alento-ui-status">Privacidad y métricas</h2>
+        <p className="alento-ui-body mt-1 text-white/70">Comparte datos de uso voluntariamente para ayudarnos a mejorar. Puedes cambiar tu decisión.</p>
+        <p className="alento-ui-label mt-3" role="status">{consent === "granted" ? "Medición permitida" : consent === "denied" ? "Medición rechazada" : "Sin autorización"}</p>
+        <div className="mt-3 flex gap-2">
+          <button type="button" onClick={() => choose("granted")} disabled={consent === "granted"} className="alento-ui-control min-h-11 flex-1 rounded-xl bg-[#e21a22] px-3 disabled:opacity-50">Permitir</button>
+          <button type="button" onClick={() => choose("denied")} disabled={consent === "denied"} className="alento-ui-control min-h-11 flex-1 rounded-xl border border-white/20 px-3 disabled:opacity-50">No permitir</button>
+        </div>
       </div>
-    </div>
+    </section>, slot
   );
 }

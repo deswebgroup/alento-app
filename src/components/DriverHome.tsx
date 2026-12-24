@@ -559,6 +559,22 @@ export default function DriverHome({
     return new Map(ordered.map((order, index) => [order.id, index + 1]));
   }, [driver.driverLatitude, driver.driverLongitude, orders, store]);
 
+  const nativeChannel = useRef<MessagePort | null>(null);
+  const expectsNative = () => window.location.origin === "https://pro.alentopizza.com" &&
+    (window.sessionStorage.getItem("alento-pro-native") === "1" || document.referrer.startsWith("android-app://com.alentopizza.mobile.pro.pilot"));
+  useEffect(() => {
+    const receive = () => {
+      const bridge = (window as Window & { alentoProPort?: MessagePort }).alentoProPort;
+      if (!bridge) return;
+      nativeChannel.current = bridge;
+      if (watchRef.current != null) navigator.geolocation.clearWatch(watchRef.current);
+      watchRef.current = null;
+    };
+    receive();
+    window.addEventListener("alento-pro-ready", receive);
+    return () => window.removeEventListener("alento-pro-ready", receive);
+  }, []);
+
   const stopGps = useCallback((clearIntent = false) => {
     if (watchRef.current != null && navigator.geolocation) {
       navigator.geolocation.clearWatch(watchRef.current);
@@ -567,12 +583,13 @@ export default function DriverHome({
     lastGpsSyncRef.current = 0;
 
     if (clearIntent) {
+      nativeChannel.current?.postMessage(JSON.stringify({ type: "GPS_STOP", version: 1 }));
       window.localStorage.removeItem(HOME_GPS_KEY);
     }
   }, []);
 
   const startGps = useCallback(() => {
-    if (watchRef.current != null) return;
+    if (nativeChannel.current || expectsNative() || watchRef.current != null) return;
 
     if (!navigator.geolocation) {
       setError("Este dispositivo no permite compartir ubicación.");
@@ -827,6 +844,21 @@ export default function DriverHome({
   async function changeAvailability(active: boolean) {
     if (busyAvailability || active === driver.driverAvailable) return;
 
+    if (active && expectsNative() && !nativeChannel.current) {
+      setBusyAvailability(true);
+      setError("");
+      try {
+        for (let attempt = 0; attempt < 15 && !nativeChannel.current; attempt++) {
+          await new Promise(resolve => window.setTimeout(resolve, 1000));
+        }
+        if (!nativeChannel.current) {
+          setError("No se estableció el canal GPS de Alentó Pro (BRIDGE_TIMEOUT). Reabre la aplicación.");
+          return;
+        }
+      } finally {
+        setBusyAvailability(false);
+      }
+    }
     setBusyAvailability(true);
     setError("");
 
@@ -846,7 +878,34 @@ export default function DriverHome({
 
       if (active) {
         window.localStorage.setItem(HOME_GPS_KEY, "1");
-        startGps();
+        if (nativeChannel.current) {
+          try {
+            const issued = await fetch("/api/repartidor/location/credential", { method: "POST", cache: "no-store" });
+            if (!issued.ok) throw new Error("No fue posible autorizar el GPS nativo.");
+            const { token } = await issued.json();
+            const started = Date.now();
+            nativeChannel.current.postMessage(JSON.stringify({ type: "GPS_START", version: 1, token }));
+            let confirmed = false;
+            for (let attempt = 0; attempt < 30; attempt++) {
+              await new Promise(resolve => window.setTimeout(resolve, 2000));
+              const check = await fetch("/api/repartidor/state", { cache: "no-store" });
+              if (!check.ok) throw new Error("No fue posible confirmar la ubicación.");
+              const result = await check.json();
+              if (!result.driver?.driverAvailable) throw new Error("Disponibilidad desactivada.");
+              if (result.driver.driverLocationSource === "ANDROID" && Date.parse(result.driver.driverLocationUpdatedAt) >= started) {
+                setDriver(result.driver);
+                confirmed = true;
+                break;
+              }
+            }
+            if (!confirmed) throw new Error("No se recibió ubicación de Android. Revisa los permisos y el GPS.");
+          } catch (error) {
+            stopGps(true);
+            const rollback = await fetch("/api/repartidor/state", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ active: false }) });
+            if (rollback.ok) setDriver((await rollback.json()).driver);
+            throw error;
+          }
+        } else startGps();
       } else {
         stopGps(true);
       }

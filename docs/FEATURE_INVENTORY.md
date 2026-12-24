@@ -1,5 +1,9 @@
 # Inventario funcional de Alentó App
 
+## Separación móvil — política inicial de rutas
+
+En rama experimental, se bloquean páginas operativas inventariadas en host cliente y páginas comerciales en Pro mediante redirección a raíz sin caché; cuenta cliente ignora sesión staff. Se conservan rutas firmadas de seguimiento en cliente y reparto en Pro, y web general sin restricciones nuevas. Pruebas unitarias añadidas. Política de páginas por prefijos conocidos, no aislamiento exhaustivo de API ni prueba de identidad APK. Pendientes: inventario completo de handlers y consumidores, enlaces externos, CSRF/proxy, CI e integración, APK Pro, carrito y DAL. No desplegar. Sin migraciones ni cambios de infraestructura.
+
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 Última actualización de continuidad y compra/POS: **2026-12-13**
@@ -353,3 +357,6 @@ Ver KITCHEN.md; GET protegido `/api/cocina/pantalla`, GET/PUT `/api/cocina/panta
 
 
 Pantalla cliente: publicidad original PNG/JPG/WebP hasta 20 MiB, Full HD/4K, precarga y compatibilidad histórica (2026-12-14). Ver KITCHEN.md; CI y validación productiva pendientes.
+
+
+Personalización pública (2026-12-15): carga original hasta 20 MiB, derivados adaptativos, publicación de referencias, metadatos y compatibilidad histórica; Home/Menú/Home 2. Ver CONFIGURATION.md. CI y validación productiva pendientes.

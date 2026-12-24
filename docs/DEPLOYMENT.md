@@ -492,3 +492,6 @@ Publicidad Full HD (2026-12-14): Quality CI añade regresión HTTP real tras bui
 
 
 Publicidad original (2026-12-14): migración aditiva `20261214000000_kitchen_display_original_images`. Verificar backup remoto recuperable, espacio y CI exacto incl. migración y smoke HTTP original, desplegar únicamente alento-app; prisma migrate deploy al arrancar. Rollback código conserva tabla y v2; anterior muestra promociones históricas. No eliminar columnas/tabla ni restaurar sobre producción. Ver KITCHEN.md.
+
+
+Imágenes públicas (2026-12-15): migración aditiva `20261215000000_public_visual_original_images`, sin variables nuevas. Verificar backup, espacio libre/RAM, CI exacto incl. pruebas HTTP, arranque `prisma migrate deploy`, desplegar solo alento-app. Probar guardado de originales y experiencia pública. Rollback de código conserva tabla y configuración v2; anterior utiliza clave histórica. No borrar datos. Ver CONFIGURATION.md.

@@ -1,5 +1,9 @@
 # AGENTS.md — Reglas obligatorias de desarrollo de Alentó App
 
+## Continuidad de Alentó Mobile (obligatoria)
+
+- Una APK Alentó Pizza, dominio alentopizza.com, main como fuente única tras PR #33. CI Android independiente. Revisar docs/MOBILE_CHECKLIST.md, SHA y CI exactos. Roles y API canónicos; GPS nativo como capacidad del mismo flujo, no duplicar negocio. No activar hasta validar transporte, permisos y revocación.
+
 > Continuidad: verificar SHA de main y CI reales, leer [estado vigente](docs/CURRENT_STATE.md) y [handoff](docs/HANDOFF.md). Las notas históricas de CI pendiente no sustituyen resultados posteriores. Reutilizar configuración y carrito integral cliente/POS; no crear modales, tarjetas o motores comerciales paralelos. Propuesta visual y autorización previa para nuevos cambios. Distinguir publicación, CI, despliegue y validación real.
 
 Alentó App está en producción. Estas reglas aplican a cualquier implementación, corrección o refactorización dentro del repositorio.
@@ -54,7 +58,7 @@ Antes de implementar algo relacionado con estos temas, revisar primero estas fue
 - Web Push del personal: `src/lib/driverPush.ts` como motor server-side compartido y `src/lib/webPushClient.ts` como cliente compartido.
 - Alertas de nuevos pedidos en Cocina: `src/lib/kitchenPush.ts` + `src/components/KitchenOrderAlerts.tsx`.
 - Campañas manuales PWA: `src/lib/pushCampaigns.ts` + `src/components/PushCampaignManager.tsx` + `/api/push-campaigns`.
-- Repartidor oficial: PWA en `/repartidor`; ubicación vía `navigator.geolocation.watchPosition()` y `/api/repartidor/location`. No crear un camino Android/nativo paralelo.
+- Repartidor oficial: PWA en `/repartidor`; ubicación vía `navigator.geolocation.watchPosition()` y `/api/repartidor/location`. GPS nativo autorizado como capacidad del mismo flujo, sin duplicar reglas ni API; mantener GPS web.
 - Arquitectura canónica de notificaciones Push: `docs/PUSH_NOTIFICATIONS.md`.
 - Observabilidad de producción: `src/lib/observability.ts` + `src/instrumentation.ts` + `/api/health` + `/salud-sistema`. Documento canónico: `docs/OBSERVABILITY.md`.
 - Errores frontend: `src/lib/clientObservability.ts` + `src/components/ClientObservabilityReporter.tsx`. No crear reportadores paralelos.

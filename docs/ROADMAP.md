@@ -1,5 +1,13 @@
 # Roadmap de implementación
 
+## 2026-12-24 — Integración única aprobada (PR #33)
+
+Se conserva main web 007b32b íntegro y se integra únicamente APK Pizza 0.1.5 (code 6), paquete existente y origen https://alentopizza.com. Se retiran del árbol activo core/customer/staff/proPilot/lab y sus CI; historial recuperable en 11de9ef. GPS nativo no conectado: fuentes Kotlin de referencia en ese SHA, no activar permisos ni puente hasta validar transporte y API. CI previo Android 51658377415 y 51658377419 verde; CI integración pendiente. Restricciones web antiguas se conservan temporalmente hasta revisar consumidores y transición de dominios; no retirar DNS ni EasyPanel. Reversión por revert del merge. Siguiente: CI exacto, limpieza web de dominios y validación física.
+
+## Alentó Mobile — línea de desarrollo paralela
+
+Objetivo aprobado: dos apps Android (clientes y colaboradores) mediante TWA + Kotlin, un solo sistema comercial y sin detener el desarrollo web. Seguir [checklist maestro y estado móvil](https://github.com/deswebgroup/alento-app/blob/feat/alento-mobile-foundation/docs/MOBILE_CHECKLIST.md) en la rama experimental. Etapas: base Android y APK aislados → integración segura y sesiones → cumplimiento Google Play → notificaciones nativas y Wallet → publicación controlada → GPS operativo, QR, impresión y otras extensiones. Cada etapa requiere propuesta, aprobación, pruebas y evidencia; no implica permiso de fusión ni despliegue. El CI móvil es independiente y las mejoras web continúan por main.
+
 > **Vigencia 2026-12-08 (corrección posterior):** El responsable confirmó mediante captura el despliegue de 459e8aec y la eliminación de alento-notifier en EasyPanel (Quality CI #469 aprobado). Servicios visibles: alento-app, alento-db, n8n, n8n-db y n8n-runner. Notificaciones: Alentó App → n8n → Meta/WhatsApp; reseñas programadas internamente. Se conserva la Dashboard App de Chatwoot como integración independiente de consulta, con CHATWOOT_DASHBOARD_KEY; no reinstalar el notifier ni el antiguo código de envío Chatwoot. Los registros anteriores que indican retirar la Dashboard App quedan sustituidos. Ver HANDOFF.md y DEPLOYMENT.md.
 
 ### Continuidad operativa — 2026-11-29
@@ -306,3 +314,6 @@ Pantalla cliente de Cocina (2026-12-14): propuesta aprobada; primera implementac
 
 
 Pantalla cliente: responsable confirma funcionamiento del guardado anterior; mejora de originales aprobada e implementada. Pendientes CI exacto, despliegue manual y validación de nitidez/rotación en monitor. Ver KITCHEN.md.
+
+
+Personalización pública (2026-12-15): mejora de calidad y guardado aprobada, CI exacto y despliegue/validación pendientes; sin cambios Android ni otros procesos. Ver CONFIGURATION.md.
