@@ -1,0 +1,12 @@
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+lab-release/
+
+*.p12
+*.pfx
+pilot-output/

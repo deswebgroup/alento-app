@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## 2026-12-24 — Integración única aprobada (PR #33)
+
+Se conserva main web 007b32b íntegro y se integra únicamente APK Pizza 0.1.5 (code 6), paquete existente y origen https://alentopizza.com. Se retiran del árbol activo core/customer/staff/proPilot/lab y sus CI; historial recuperable en 11de9ef. GPS nativo no conectado: fuentes Kotlin de referencia en ese SHA, no activar permisos ni puente hasta validar transporte y API. CI previo Android 51658377415 y 51658377419 verde; CI integración pendiente. Restricciones web antiguas se conservan temporalmente hasta revisar consumidores y transición de dominios; no retirar DNS ni EasyPanel. Reversión por revert del merge. Siguiente: CI exacto, limpieza web de dominios y validación física.
+
 ## 2026-12-19 — Recuperación del puente Pro 0.1.4
 
 Responsable confirma despliegue anterior y fallo físico BRIDGE sin permisos; autoriza corrección. Web responde BRIDGE_ACK al saludo, reconoce BRIDGE_CONFIRMED y espera hasta 15 s antes de rechazar activación nativa. Conserva compatibilidad con saludo anterior y GPS web. Android en rama móvil reintenta solicitud y registra resultados. Sin cambios API, DB o infraestructura. CI y prueba física pendientes; revertir si regresión.

@@ -2,10 +2,7 @@
 
 ## Continuidad de Alentó Mobile (obligatoria)
 
-- Main es la fuente de verdad web y operativa. El laboratorio Android vive en `feat/alento-mobile-foundation` hasta fusión expresamente aprobada. El CI Android no bloquea las actualizaciones web.
-- Al comenzar una tarea, localizar la línea móvil mediante [MOBILE_CHECKLIST.md](https://github.com/deswebgroup/alento-app/blob/feat/alento-mobile-foundation/docs/MOBILE_CHECKLIST.md); para tareas móviles revisar punta, commits, CI y artefactos exactos de la rama, además de main, AGENTS, HANDOFF y CURRENT_STATE. En tareas web considerar compatibilidad con las capacidades móviles sin congelar el desarrollo.
-- En una conversación nueva, usar la primera actividad pendiente del checklist como punto de reanudación, no asumir compilación o despliegue por una nota histórica. Actualizar checklist y HANDOFF/CURRENT_STATE de la rama móvil tras cada avance; mantener en main la referencia canónica y registrar cambios de fase/ubicación sin duplicar estados.
-- Mantener aislamiento, contratos versionados, roles server-side y degradación segura; no fusionar Android, activar permisos/integraciones, desplegar ni cambiar infraestructura sin autorización específica. La regla GPS oficial de este documento permanece vigente hasta revisión y aprobación separada.
+- Una APK Alentó Pizza, dominio alentopizza.com, main como fuente única tras PR #33. CI Android independiente. Revisar docs/MOBILE_CHECKLIST.md, SHA y CI exactos. Roles y API canónicos; GPS nativo como capacidad del mismo flujo, no duplicar negocio. No activar hasta validar transporte, permisos y revocación.
 
 > Continuidad: verificar SHA de main y CI reales, leer [estado vigente](docs/CURRENT_STATE.md) y [handoff](docs/HANDOFF.md). Las notas históricas de CI pendiente no sustituyen resultados posteriores. Reutilizar configuración y carrito integral cliente/POS; no crear modales, tarjetas o motores comerciales paralelos. Propuesta visual y autorización previa para nuevos cambios. Distinguir publicación, CI, despliegue y validación real.
 
@@ -61,7 +58,7 @@ Antes de implementar algo relacionado con estos temas, revisar primero estas fue
 - Web Push del personal: `src/lib/driverPush.ts` como motor server-side compartido y `src/lib/webPushClient.ts` como cliente compartido.
 - Alertas de nuevos pedidos en Cocina: `src/lib/kitchenPush.ts` + `src/components/KitchenOrderAlerts.tsx`.
 - Campañas manuales PWA: `src/lib/pushCampaigns.ts` + `src/components/PushCampaignManager.tsx` + `/api/push-campaigns`.
-- Repartidor oficial: PWA en `/repartidor`; ubicación vía `navigator.geolocation.watchPosition()` y `/api/repartidor/location`. No crear un camino Android/nativo paralelo.
+- Repartidor oficial: PWA en `/repartidor`; ubicación vía `navigator.geolocation.watchPosition()` y `/api/repartidor/location`. GPS nativo autorizado como capacidad del mismo flujo, sin duplicar reglas ni API; mantener GPS web.
 - Arquitectura canónica de notificaciones Push: `docs/PUSH_NOTIFICATIONS.md`.
 - Observabilidad de producción: `src/lib/observability.ts` + `src/instrumentation.ts` + `/api/health` + `/salud-sistema`. Documento canónico: `docs/OBSERVABILITY.md`.
 - Errores frontend: `src/lib/clientObservability.ts` + `src/components/ClientObservabilityReporter.tsx`. No crear reportadores paralelos.

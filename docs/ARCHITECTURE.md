@@ -1,5 +1,9 @@
 # Arquitectura de Alentó App
 
+## 2026-12-24 — Integración única aprobada (PR #33)
+
+Se conserva main web 007b32b íntegro y se integra únicamente APK Pizza 0.1.5 (code 6), paquete existente y origen https://alentopizza.com. Se retiran del árbol activo core/customer/staff/proPilot/lab y sus CI; historial recuperable en 11de9ef. GPS nativo no conectado: fuentes Kotlin de referencia en ese SHA, no activar permisos ni puente hasta validar transporte y API. CI previo Android 51658377415 y 51658377419 verde; CI integración pendiente. Restricciones web antiguas se conservan temporalmente hasta revisar consumidores y transición de dominios; no retirar DNS ni EasyPanel. Reversión por revert del merge. Siguiente: CI exacto, limpieza web de dominios y validación física.
+
 ## Separación móvil — primera entrega parcial
 
 Alcance aprobado por responsable. Rama feat/mobile-access-isolation desde 279f987 (Quality CI 49679352822 success). Primera entrega: identificación por Host exacto, login compartido con modo fijo, raíz Pro redirige a login o módulo por rol, raíz cliente no prioriza staff, middleware bloquea autenticación cruzada. Sin cambios de cookies, schema, DNS ni EasyPanel. No constituye aislamiento completo: faltan inventario y control de rutas/API, excepciones middleware, CSRF/proxy, carrito, DAL, SEO, pruebas de integración y APK Pro. Host no prueba identidad de APK. No desplegar ni fusionar. Pruebas unitarias añadidas; ejecución CI pendiente. Reversión: descartar rama. Siguiente: completar políticas y pruebas antes de habilitar orígenes. 

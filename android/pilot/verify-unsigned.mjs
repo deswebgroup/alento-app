@@ -1,0 +1,26 @@
+import {execFileSync} from "node:child_process";
+import {mkdirSync,copyFileSync,writeFileSync,readFileSync} from "node:fs";
+import {join} from "node:path";
+import {createHash} from "node:crypto";
+const sdk=process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+if(!sdk)throw Error("SDK no disponible");
+const tools=join(sdk,"build-tools","35.0.0"),apk="pilot/build/outputs/apk/release/pilot-release-unsigned.apk";
+const aapt=(...args)=>execFileSync(join(tools,"aapt"),args,{encoding:"utf8"});
+const pkg="com.alentopizza.mobile.customer.pilot",badging=aapt("dump","badging",apk);
+if(!badging.includes("package: name='"+pkg+"'")||!badging.includes("versionName='0.1.5-pilot'")||!badging.includes("versionCode='6'")||badging.includes("application-debuggable"))throw Error("APK piloto no corresponde");
+const allowed=new Set(["android.permission.INTERNET","android.permission.ACCESS_NETWORK_STATE",pkg+".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"]);
+for(const line of aapt("dump","permissions",apk).split("\n").filter(l=>l.includes("uses-permission"))){
+ const match=line.match(/uses-permission[^:]*:\s*name='([^']+)'/);
+ if(!match||!allowed.has(match[1]))throw Error("Permiso no autorizado: "+line);
+}
+const manifest=aapt("dump","xmltree",apk,"AndroidManifest.xml");
+if(manifest.includes("PostMessageService")||manifest.includes("android.intent.action.VIEW"))throw Error("Puente o filtro de app links inesperado");
+let signed=false;
+try {execFileSync(join(tools,"apksigner"),["verify",apk],{stdio:"ignore"});signed=true;} catch(e){if(e.status===null)throw e;}
+if(signed)throw Error("No se debe firmar en CI");
+mkdirSync("pilot-output",{recursive:true});
+copyFileSync(apk,"pilot-output/alento-pizza-pilot-unsigned.apk");
+copyFileSync("pilot/sign-pilot.ps1","pilot-output/sign-pilot.ps1");
+writeFileSync("pilot-output/BUILD.txt","SHA: "+(process.env.GITHUB_SHA||"local")+"\nPaquete piloto no firmado. No instalar ni publicar.\n");
+const names=["alento-pizza-pilot-unsigned.apk","sign-pilot.ps1","BUILD.txt"];
+writeFileSync("pilot-output/SHA256SUMS.txt",names.map(n=>createHash("sha256").update(readFileSync("pilot-output/"+n)).digest("hex")+"  "+n).join("\n")+"\n");
