@@ -1,5 +1,9 @@
 # Alentó Mobile — arquitectura propuesta y laboratorio
 
+## 2026-12-24 — Decisión vigente: APK única Alentó Pizza
+
+Responsable aprueba unificación y reutilización del piloto Pizza. Sustituye decisión de dos aplicaciones y dominios separados. Origen único https://alentopizza.com, mismo paquete com.alentopizza.mobile.customer.pilot y firma existente, candidato 0.1.5-pilot code 6. Roles y autenticación web existentes; no duplicar negocio. Primera fase solo cambia origen, versión, pruebas de origen y CI del piloto. GPS nativo aún no integrado: validar transporte aislado antes de reutilizar servicio Kotlin y API canónica; permisos bajo demanda, detener al desactivar/revocar, conservar GPS web. BRIDGE_TIMEOUT 0.1.4 Pro confirmado físicamente incluso con permisos manuales; causa no confirmada. Pro y dominios anteriores quedan históricos, no retirar hasta inventario y validación; sin cambios main, DNS, DB o EasyPanel en esta fase. CI, firma, DAL raíz y prueba física pendientes; no afirmar APK operativa. Reversión por revert y build superior. Siguiente: verificar CI exacto, asociación raíz y navegación/roles; luego propuesta técnica del puente GPS.
+
 Fecha: 2026-12-14. Responsable aprobó iniciar la fase aislada, sin frenar cambios de la web en main. Base b4a6d66d6c8749e29913ddf124d7bf4504212211; Quality CI de base: https://github.com/deswebgroup/alento-app/actions/runs/49408615455 (aprobado antes de esta incorporación). Rama feat/alento-mobile-foundation. No fusionar ni desplegar sin autorización específica.
 
 ## Decisión

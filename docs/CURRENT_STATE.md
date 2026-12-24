@@ -1,5 +1,9 @@
 # Estado actual del proyecto
 
+## 2026-12-24 — Decisión vigente: APK única Alentó Pizza
+
+Responsable aprueba unificación y reutilización del piloto Pizza. Sustituye decisión de dos aplicaciones y dominios separados. Origen único https://alentopizza.com, mismo paquete com.alentopizza.mobile.customer.pilot y firma existente, candidato 0.1.5-pilot code 6. Roles y autenticación web existentes; no duplicar negocio. Primera fase solo cambia origen, versión, pruebas de origen y CI del piloto. GPS nativo aún no integrado: validar transporte aislado antes de reutilizar servicio Kotlin y API canónica; permisos bajo demanda, detener al desactivar/revocar, conservar GPS web. BRIDGE_TIMEOUT 0.1.4 Pro confirmado físicamente incluso con permisos manuales; causa no confirmada. Pro y dominios anteriores quedan históricos, no retirar hasta inventario y validación; sin cambios main, DNS, DB o EasyPanel en esta fase. CI, firma, DAL raíz y prueba física pendientes; no afirmar APK operativa. Reversión por revert y build superior. Siguiente: verificar CI exacto, asociación raíz y navegación/roles; luego propuesta técnica del puente GPS.
+
 ## 2026-12-19 — Pro 0.1.4: recuperación del puente
 
 Responsable confirma despliegue web anterior y fallo físico sin canal GPS; autoriza corrección. Reintentos acotados de solicitud de canal por navegación, confirmación BRIDGE_ACK/BRIDGE_CONFIRMED y diagnóstico de resultados sin credenciales. Mismo paquete y firma, versionCode 5. Requiere web compatible, CI y prueba física; no confirma GPS operativo. Reversión por revert y nueva APK con código superior. Sin cambios Clientes, DB o infraestructura.

@@ -1,5 +1,9 @@
 # Alentó Mobile — laboratorio (no producción)
 
+## 2026-12-24 — Decisión vigente: APK única Alentó Pizza
+
+Responsable aprueba unificación y reutilización del piloto Pizza. Sustituye decisión de dos aplicaciones y dominios separados. Origen único https://alentopizza.com, mismo paquete com.alentopizza.mobile.customer.pilot y firma existente, candidato 0.1.5-pilot code 6. Roles y autenticación web existentes; no duplicar negocio. Primera fase solo cambia origen, versión, pruebas de origen y CI del piloto. GPS nativo aún no integrado: validar transporte aislado antes de reutilizar servicio Kotlin y API canónica; permisos bajo demanda, detener al desactivar/revocar, conservar GPS web. BRIDGE_TIMEOUT 0.1.4 Pro confirmado físicamente incluso con permisos manuales; causa no confirmada. Pro y dominios anteriores quedan históricos, no retirar hasta inventario y validación; sin cambios main, DNS, DB o EasyPanel en esta fase. CI, firma, DAL raíz y prueba física pendientes; no afirmar APK operativa. Reversión por revert y build superior. Siguiente: verificar CI exacto, asociación raíz y navegación/roles; luego propuesta técnica del puente GPS.
+
 Dos aplicaciones de prueba independientes con Kotlin y AndroidX Browser (TWA). Gradle 8.13, JDK 17, AGP 8.13.2, Kotlin 2.2.21 y SDK 36. IDs temporales `com.alentopizza.mobile.customer.lab` y `com.alentopizza.mobile.staff.lab`; no publicar. Solo debug: no firma de publicación, no deep links ni permisos sensibles. No se modifica la web, Prisma, EasyPanel ni Quality CI.
 
 Desde android/: `gradle :core:testDebugUnitTest :customer:lintDebug :staff:lintDebug :customer:assembleDebug :staff:assembleDebug`. El workflow Android Lab CI es independiente y genera APK debug **con conexión deshabilitada**. No contiene credenciales. No se entrega AAB de producción en esta etapa.

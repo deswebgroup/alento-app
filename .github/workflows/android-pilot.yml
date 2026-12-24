@@ -1,4 +1,4 @@
-name: Android Customer Pilot CI
+name: Android Alento Pizza Pilot CI
 on:
   push:
     branches: [feat/alento-mobile-foundation]
@@ -38,6 +38,6 @@ jobs:
       - run: node pilot/verify-unsigned.mjs
       - uses: actions/upload-artifact@v4
         with:
-          name: alento-customer-pilot-unsigned
+          name: alento-pizza-pilot-unsigned
           path: android/pilot-output/
           if-no-files-found: error
